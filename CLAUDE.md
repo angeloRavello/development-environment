@@ -113,6 +113,8 @@ For each call: **target missing** → copy, nothing to back up. **Target already
 
 `neovim/install.ps1` clones [LazyVim/starter](https://github.com/LazyVim/starter) into `~/.config/nvim` and **keeps `.git`** (an earlier version of this repo deleted it right after cloning specifically to detach from upstream, which meant it could only ever be cloned once — the current version deliberately reverses that so it can be kept in sync). Logic: `.git` present → `git -C <path> pull --ff-only`; `.git` absent but the directory exists (leftover from the old delete-`.git` behavior) → remove and re-clone fresh (self-healing migration); neither → clone fresh. `Sync-DotLink` for this repo's own `config/lua/config`/`lua/plugins` overrides always runs *after* the clone/pull, never before, so they land on top of whatever LazyVim's starter currently looks like.
 
+Markdown (`neovim/config/lua/plugins/markdown.lua`): markdownlint-cli2 *diagnostics* are off by default and toggled with `<leader>uM` (`vim.g.markdownlint`, read by a LazyVim-specific nvim-lint `condition`); *formatting* (`markdownlint-cli2 --fix` through conform) always runs. Both use the deployed `.markdownlint-cli2.yaml` via `--config`. The conform `condition` override is load-bearing: LazyVim's markdown extra only runs that formatter when markdownlint diagnostics already exist, so without it, turning the linter off would silently turn formatting off too.
+
 ## WezTerm is pinned to nightly — the one tool-specific exception
 
 Every other portable tool in this repo installs the latest stable release. `wezterm/install.ps1` deliberately always installs the **nightly** build instead, on both OSes — scoped to wezterm only.
