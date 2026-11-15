@@ -56,8 +56,17 @@ bootstrap/
   paths.env      - DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR config (see below)
 <tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, yazi, tmux, lazygit, neovim
   install.ps1    - installs the tool + deploys its own config via Sync-DotLink
+  README.md      - optional: per-tool usage cheat sheet (see below)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
 ```
+
+### Per-tool usage docs: `<tool>/README.md`
+
+Each tool folder may carry a `README.md` with basic usage notes for that tool — mainly the shortcuts/commands that are easy to forget (currently only `neovim/README.md`). Rules:
+- Short cheat-sheet format: one section per area, a `| Key | Action |` table each. Not a tutorial.
+- Document what is actually configured, verified against the installed plugin source or this repo's config — never from memory.
+- When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` in the same commit.
+- It is documentation only: never deployed by `Sync-DotLink`.
 
 `bootstrap/common.ps1` functions, all used by `bootstrap.ps1` and/or per-tool `install.ps1`:
 - `Write-Log` — the standard log line (see below).
@@ -112,6 +121,8 @@ For each call: **target missing** → copy, nothing to back up. **Target already
 ## LazyVim: clone once, `git pull` on every re-run — keep `.git`
 
 `neovim/install.ps1` clones [LazyVim/starter](https://github.com/LazyVim/starter) into `~/.config/nvim` and **keeps `.git`** (an earlier version of this repo deleted it right after cloning specifically to detach from upstream, which meant it could only ever be cloned once — the current version deliberately reverses that so it can be kept in sync). Logic: `.git` present → `git -C <path> pull --ff-only`; `.git` absent but the directory exists (leftover from the old delete-`.git` behavior) → remove and re-clone fresh (self-healing migration); neither → clone fresh. `Sync-DotLink` for this repo's own `config/lua/config`/`lua/plugins` overrides always runs *after* the clone/pull, never before, so they land on top of whatever LazyVim's starter currently looks like.
+
+Hidden files (`neovim/config/lua/plugins/snacks.lua`): the snacks explorer and the `files`/`grep` pickers show dotfiles by default (`hidden = true`); gitignored files stay hidden (`ignored` untouched) so `node_modules`/`target` don't flood the tree — toggle with `H`/`I` in the explorer, `<a-h>`/`<a-i>` in pickers.
 
 Markdown (`neovim/config/lua/plugins/markdown.lua`): markdownlint-cli2 *diagnostics* are off by default and toggled with `<leader>uM` (`vim.g.markdownlint`, read by a LazyVim-specific nvim-lint `condition`); *formatting* (`markdownlint-cli2 --fix` through conform) always runs. Both use the deployed `.markdownlint-cli2.yaml` via `--config`. The conform `condition` override is load-bearing: LazyVim's markdown extra only runs that formatter when markdownlint diagnostics already exist, so without it, turning the linter off would silently turn formatting off too.
 
