@@ -28,6 +28,36 @@ config.use_fancy_tab_bar = false
 config.tab_bar_at_bottom = true
 config.hide_tab_bar_if_only_one_tab = true
 
+-- Keybindings - one layered scheme shared with Windows Terminal and tmux
+-- (see README.md next to this file): same letters everywhere, terminal
+-- layer on Ctrl+Shift+<letter>, tmux layer on Alt+<letter>. Letters only,
+-- no symbols, so it works the same on a Latin American layout.
+-- Overrides these WezTerm defaults on purpose: Ctrl+Shift+K (clear
+-- scrollback), Ctrl+Shift+L (debug overlay), Ctrl+Shift+W (close TAB ->
+-- now closes the current PANE), Ctrl+Shift+arrows (move focus -> now
+-- resizes; focus moves with Ctrl+Shift+H/J/K/L instead).
+-- Splits use CurrentPaneDomain, so they open in the current pane's cwd
+-- whenever the shell reports it (OSC 7).
+local act = wezterm.action
+config.keys = {
+  { key = "D", mods = "CTRL|SHIFT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+  { key = "S", mods = "CTRL|SHIFT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+  { key = "H", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Left") },
+  { key = "J", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Down") },
+  { key = "K", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Up") },
+  { key = "L", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Right") },
+  { key = "LeftArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Left", 3 }) },
+  { key = "DownArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Down", 3 }) },
+  { key = "UpArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Up", 3 }) },
+  { key = "RightArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Right", 3 }) },
+  { key = "Z", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
+  { key = "W", mods = "CTRL|SHIFT", action = act.CloseCurrentPane({ confirm = false }) },
+  { key = "T", mods = "CTRL|SHIFT", action = act.SpawnTab("CurrentPaneDomain") },
+  { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
+  { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
+  { key = "P", mods = "CTRL|SHIFT", action = act.ActivateCommandPalette },
+}
+
 local platform = require("platform")
 if platform.is_win then
   require("windows").apply_to_config(config)
