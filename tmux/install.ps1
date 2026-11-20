@@ -37,4 +37,25 @@ if (Test-Path -LiteralPath $legacyRc) {
 
 Sync-DotLink -Source (Join-Path $PSScriptRoot "tmux.conf") -Target "~/.config/tmux/tmux.conf" -BackupDir $paths.BackupDir
 
+# Command palette (Alt+Shift+P in tmux.conf) = sainnhe/tmux-fzf, loaded by
+# TPM, which needs fzf on PATH (mise shims). tmux.conf falls back to
+# tmux's plain command-prompt if either piece is missing, so a failure
+# here degrades the palette instead of breaking tmux.
+Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "fzf") -Label "mise use --global fzf"
+
+# Both plugins are cloned directly (same clone-or-pull pattern as
+# neovim/install.ps1's LazyVim) rather than via TPM's `prefix + I`, which
+# only works from inside a running tmux session - a fresh bootstrap gets a
+# working palette on the first `tmux` launch.
+$pluginsDir = Join-Path $homeDir ".config" "tmux" "plugins"
+foreach ($repo in @("tmux-plugins/tpm", "sainnhe/tmux-fzf")) {
+  $dest = Join-Path $pluginsDir ($repo.Split("/")[1])
+  if (Test-Path -LiteralPath (Join-Path $dest ".git")) {
+    Invoke-ExternalCommand -Exe "git" -Arguments @("-C", $dest, "pull", "--ff-only") -Label "git pull $repo"
+  } else {
+    if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
+    Invoke-ExternalCommand -Exe "git" -Arguments @("clone", "--depth", "1", "https://github.com/$repo", $dest) -Label "git clone $repo"
+  }
+}
+
 Write-Log -Tag "tmux" -Message "Done. Run 'tmux' in a new terminal; inside a running server, reload with 'tmux source ~/.config/tmux/tmux.conf'."
