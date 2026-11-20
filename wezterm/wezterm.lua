@@ -31,7 +31,8 @@ config.hide_tab_bar_if_only_one_tab = true
 -- Keybindings - one layered scheme shared with Windows Terminal and tmux
 -- (see README.md next to this file): same letters everywhere, terminal
 -- layer on Ctrl+Shift+<letter>, tmux layer on Alt+Shift+<letter>. Letters
--- only, no symbols, so it works the same on a Latin American layout.
+-- only, no symbols, and no Ctrl+Alt (Windows reports AltGr as Ctrl+Alt,
+-- which types characters on the user's US-International layout).
 -- Next/previous tab is N/B (same letters as tmux, which can't use Tab);
 -- Ctrl+Tab stays as an extra.
 -- Overrides these WezTerm defaults on purpose: Ctrl+Shift+N (new window),
@@ -63,6 +64,15 @@ config.keys = {
   { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
   { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
   { key = "P", mods = "CTRL|SHIFT", action = act.ActivateCommandPalette },
+  -- Launcher (launch_menu from windows.lua/linux.lua), same key as Windows
+  -- Terminal's profile dropdown.
+  { key = "O", mods = "CTRL|SHIFT", action = act.ShowLauncherArgs({ flags = "LAUNCH_MENU_ITEMS" }) },
+  -- Default Ctrl+Alt+" splits: Windows reports AltGr as Ctrl+Alt, and on a
+  -- US-International layout AltGr+Shift+' types the ¨ dead key. Splits
+  -- live on Ctrl+Shift+D/S instead.
+  { key = '"', mods = "CTRL|ALT", action = act.DisableDefaultAssignment },
+  { key = '"', mods = "CTRL|ALT|SHIFT", action = act.DisableDefaultAssignment },
+  { key = "'", mods = "CTRL|ALT|SHIFT", action = act.DisableDefaultAssignment },
 }
 
 local platform = require("platform")

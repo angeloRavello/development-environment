@@ -26,10 +26,9 @@ different modifier.
 | Key | Action |
 | --- | --- |
 | `Ctrl+Shift+T` | New tab (default profile: PowerShell 7) |
-| `Ctrl+Alt+P` | New PowerShell 7 tab |
+| `Ctrl+Shift+O` | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab |
 | `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab (extra) |
-| `Ctrl+Alt+1`…`9` | Jump to tab N (WT default) |
 
 ## Other
 
@@ -47,3 +46,7 @@ different modifier.
   `Ctrl+Shift+↑`/`↓` (was scroll one line).
 - Unbound, so they reach tmux or the shell/nvim (also over SSH): `Alt+Shift+D`,
   `Alt+Shift+-`, `Alt+Shift+Plus`, `Alt+arrows`, `Alt+Shift+arrows`.
+- Unbound, so `AltGr` types its character: `Ctrl+Alt+1`…`9` (jump to tab N)
+  and `Ctrl+Alt+,` (open defaults file). Windows reports `AltGr` as
+  `Ctrl+Alt`, and on the US-International layout `AltGr+1`…`9` / `AltGr+,`
+  type `¡ ² ³ ¤ € ¼ ½ ¾ ‘` / `ç`. This repo adds no `Ctrl+Alt` shortcuts.

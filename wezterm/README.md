@@ -24,7 +24,7 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 | `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab (extra) |
 | `Ctrl+Shift+1`…`9` | Jump to tab N (WezTerm default) |
-| `Ctrl+Alt+1` / `2` / `3` | New PowerShell 7 / PowerShell 5 / cmd tab (Windows only) |
+| `Ctrl+Shift+O` | Launcher: new tab with another shell (PowerShell 5 / cmd on Windows) |
 
 ## Other
 
@@ -38,4 +38,6 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 `wezterm show-keys` prints every active binding. Overridden defaults:
 `Ctrl+Shift+N` (new window), `Ctrl+Shift+K` (clear scrollback),
 `Ctrl+Shift+L` (debug overlay), `Ctrl+Shift+W` (close tab),
-`Ctrl+Shift+arrows` (move focus).
+`Ctrl+Shift+arrows` (move focus). Disabled: `Ctrl+Alt+"` (split) — `AltGr`
+is reported as `Ctrl+Alt` and `AltGr+Shift+'` types `¨` on US-International;
+no `Ctrl+Alt` shortcuts are added for the same reason.

@@ -10,8 +10,6 @@
 #   - That profile set as the default profile.
 #   - JetBrainsMono Nerd Font (installed by fonts/install.ps1) as the
 #     default font for every profile, so Neovim's icons render.
-#   - An in-app keybinding (Ctrl+Alt+P) to open a new PowerShell 7 tab in
-#     the current WT window.
 #   - The Ctrl+Shift+<letter> pane/tab keybindings shared with WezTerm,
 #     and the Alt-based WT defaults unbound so tmux's Alt+Shift+<letter>
 #     layer reaches tmux (see README.md next to this file for the full table).
@@ -134,7 +132,11 @@ if ($IsWindows) {
       # moving left/right: a directional move with no pane on that side is
       # passed through to the shell by WT, which typed the letter at the
       # prompt. J/K stay directional (down/up).
-      $ourTabActionId = "User.dotfiles.NewPwsh7Tab"
+      # No Ctrl+Alt+<key> bindings: Windows reports AltGr as Ctrl+Alt, and on
+      # the user's US-International layout AltGr+P/digits/comma type
+      # ö ¡ ² ³ ¤ € ¼ ½ ¾ ‘ ç - a Ctrl+Alt binding there can eat the character.
+      # Ctrl+Shift+O opens the profile dropdown (pwsh7 / PowerShell 5 / cmd)
+      # instead, same key as WezTerm's launcher.
       $bindings = [ordered]@{
         "ctrl+shift+d"     = "Terminal.SplitPaneRight"
         "ctrl+shift+s"     = "Terminal.SplitPaneDown"
@@ -154,7 +156,7 @@ if ($IsWindows) {
         "ctrl+tab"         = "Terminal.NextTab"
         "ctrl+shift+tab"   = "Terminal.PrevTab"
         "ctrl+shift+p"     = "Terminal.ToggleCommandPalette"
-        "ctrl+alt+p"       = $ourTabActionId
+        "ctrl+shift+o"     = "Terminal.OpenNewTabDropdown"
       }
       # Alt-based WT defaults that would swallow tmux's Alt+Shift layer
       # (Alt+Shift+D split, Alt+Shift+arrows resize) or the shell's/nvim's
@@ -165,11 +167,18 @@ if ($IsWindows) {
       $unbound = @(
         "alt+shift+d", "alt+shift+-", "alt+shift+plus",
         "alt+left", "alt+down", "alt+up", "alt+right",
-        "alt+shift+left", "alt+shift+down", "alt+shift+up", "alt+shift+right"
+        "alt+shift+left", "alt+shift+down", "alt+shift+up", "alt+shift+right",
+        # WT defaults on Ctrl+Alt that collide with AltGr characters (see
+        # above): switch to tab N, open defaults.json. Tabs: Ctrl+Shift+N/B.
+        "ctrl+alt+1", "ctrl+alt+2", "ctrl+alt+3", "ctrl+alt+4", "ctrl+alt+5",
+        "ctrl+alt+6", "ctrl+alt+7", "ctrl+alt+8", "ctrl+alt+9", "ctrl+alt+,"
       )
-      # Keys this script owns: everything above, plus the Win+` Quake-mode
-      # binding a previous version of this script added and no longer does.
-      $managedKeys = @($bindings.Keys) + $unbound + @('win+`')
+      # Keys this script owns: everything above, plus bindings earlier
+      # versions of this script added and no longer do - Win+` (Quake mode)
+      # and Ctrl+Alt+P (new pwsh7 tab, redundant with Ctrl+Shift+T since
+      # pwsh7 is the default profile).
+      $retiredActionId = "User.dotfiles.NewPwsh7Tab"
+      $managedKeys = @($bindings.Keys) + $unbound + @('win+`', "ctrl+alt+p")
 
       $isManaged = { param($keys) foreach ($k in @($keys)) { if ($managedKeys -contains "$k".ToLowerInvariant()) { return $true } }; return $false }
 
@@ -195,13 +204,9 @@ if ($IsWindows) {
       foreach ($a in @($settings["actions"] ?? @())) {
         $legacyManaged = $a.ContainsKey("keys") -and (& $isManaged $a["keys"])
         $orphaned = $a["id"] -and $droppedIds.Contains($a["id"]) -and ($stillReferenced -notcontains $a["id"])
-        $isOurs = $a["id"] -eq $ourTabActionId
-        if (-not $legacyManaged -and -not $orphaned -and -not $isOurs) { $actionList.Add($a) }
+        $isRetired = $a["id"] -eq $retiredActionId
+        if (-not $legacyManaged -and -not $orphaned -and -not $isRetired) { $actionList.Add($a) }
       }
-      $actionList.Add(@{
-        command = @{ action = "newTab"; profile = $profileGuid }
-        id      = $ourTabActionId
-      })
 
       foreach ($key in $bindings.Keys) { $keybindingList.Add(@{ id = $bindings[$key]; keys = $key }) }
       foreach ($key in $unbound) { $keybindingList.Add(@{ id = "unbound"; keys = $key }) }
@@ -233,7 +238,7 @@ if ($IsWindows) {
       }
 
       ($settings | ConvertTo-Json -Depth 32) | Set-Content -Path $settingsPath -Encoding utf8
-      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Alt+P opens a new pwsh7 tab in the current window. Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
+      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Shift+O opens the profile menu (pwsh7 / PowerShell 5 / cmd). Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
     }
   }
 }
