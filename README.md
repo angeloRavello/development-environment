@@ -23,7 +23,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `atac` | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed) | via mise | via mise |
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
-| `java` | `mise install` Eclipse Temurin 8, 11, 17, 21 and 25 side-by-side; 25 set as `mise use --global` default | via mise | via mise |
+| `java` | `mise install` Eclipse Temurin 8, 11, 17, 21 and 25 side-by-side; 25 set as `mise use --global` default; keeps 2 patches per major; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
 | `fzf` | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md) | via mise | via mise |
 | `zoxide` | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md) | via mise | via mise |
 | `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
