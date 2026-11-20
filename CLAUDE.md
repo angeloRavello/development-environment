@@ -62,8 +62,12 @@ bootstrap/
 
 ### Per-tool usage docs: `<tool>/README.md`
 
-Each tool folder may carry a `README.md` with basic usage notes for that tool — mainly the shortcuts/commands that are easy to forget (currently only `neovim/README.md`). Rules:
-- Short cheat-sheet format: one section per area, a `| Key | Action |` table each. Not a tutorial.
+Each tool folder may carry a `README.md` with basic usage notes for that tool — mainly the shortcuts/commands that are easy to forget. These are **required** and must stay current:
+- `windows-terminal/README.md`, `wezterm/README.md`, `tmux/README.md` — every keybinding this repo configures for that tool, plus the tool defaults it overrides or unbinds.
+- `neovim/README.md` — basic LazyVim usage, focused on the commands (`:Lazy`, `:Mason`, ...) and keyboard shortcuts that are easy to forget, plus every shortcut this repo's own config adds.
+
+When the user asks for documentation of another tool, add a `<tool>/README.md` following the same rules. Rules:
+- Short cheat-sheet format: one section per area, a `| Key | Action |` (or `| Command | Action |`) table each. Not a tutorial.
 - Document what is actually configured, verified against the installed plugin source or this repo's config — never from memory.
 - When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` in the same commit.
 - It is documentation only: never deployed by `Sync-DotLink`.
@@ -125,6 +129,13 @@ For each call: **target missing** → copy, nothing to back up. **Target already
 Hidden files (`neovim/config/lua/plugins/snacks.lua`): the snacks explorer and the `files`/`grep` pickers show dotfiles by default (`hidden = true`); gitignored files stay hidden (`ignored` untouched) so `node_modules`/`target` don't flood the tree — toggle with `H`/`I` in the explorer, `<a-h>`/`<a-i>` in pickers.
 
 Markdown (`neovim/config/lua/plugins/markdown.lua`): markdownlint-cli2 *diagnostics* are off by default and toggled with `<leader>uM` (`vim.g.markdownlint`, read by a LazyVim-specific nvim-lint `condition`); *formatting* (`markdownlint-cli2 --fix` through conform) always runs. Both use the deployed `.markdownlint-cli2.yaml` via `--config`. The conform `condition` override is load-bearing: LazyVim's markdown extra only runs that formatter when markdownlint diagnostics already exist, so without it, turning the linter off would silently turn formatting off too.
+
+## Keybindings: one layered scheme across Windows Terminal, WezTerm and tmux
+
+Same letters everywhere, different modifier per layer: the terminal layer (`windows-terminal/install.ps1`, `wezterm/wezterm.lua`) uses `Ctrl+Shift+<letter>`; tmux (`tmux/tmux.conf`) uses `Alt+<letter>` with `bind -n` (no prefix). Letters only, never symbols — the user's keyboard is Latin American. Actions: `D`/`S` split right/down, `H`/`J`/`K`/`L` move focus, `Z` zoom, `W` close pane, `T` new tab/window, `P` command palette; resize is `Ctrl+Shift+arrows` in the terminals and `Alt+Shift+H/J/K/L` in tmux; next/previous tab is `Ctrl+Tab`/`Ctrl+Shift+Tab` in the terminals and `Alt+N`/`Alt+P` in tmux. Change a binding in all three places (plus their READMEs) or not at all.
+
+- Windows Terminal unbinds its Alt-based defaults (`"id": "unbound"` in `keybindings`) so tmux's `Alt` layer reaches tmux, including over SSH. The script owns a fixed set of keys: it drops every existing binding for them and re-adds its own, so re-runs never duplicate entries and the rest of the user's bindings are kept.
+- tmux's palette is `sainnhe/tmux-fzf` under TPM; `tmux/install.ps1` clones both into `~/.config/tmux/plugins` (clone-or-pull, no interactive `prefix + I`) and installs `fzf` via mise. `tmux.conf` falls back to `command-prompt` when fzf or the plugin is missing.
 
 ## WezTerm is pinned to nightly — the one tool-specific exception
 
