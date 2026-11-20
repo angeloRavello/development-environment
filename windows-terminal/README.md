@@ -1,0 +1,46 @@
+# Windows Terminal — cheat sheet
+
+Keybindings applied by `install.ps1` (merged into WT's `settings.json`).
+They follow one layered scheme shared with WezTerm and tmux: same letters,
+different modifier.
+
+| Layer | Modifier |
+| --- | --- |
+| Terminal (Windows Terminal, WezTerm) | `Ctrl+Shift+<letter>` |
+| tmux (`tmux/README.md`) | `Alt+<letter>`, no prefix |
+
+## Panes
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Shift+D` | Split right |
+| `Ctrl+Shift+S` | Split down |
+| `Ctrl+Shift+H` / `J` / `K` / `L` | Move focus left / down / up / right |
+| `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane |
+| `Ctrl+Shift+Z` | Zoom pane (toggle) |
+| `Ctrl+Shift+W` | Close pane |
+
+## Tabs
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Shift+T` | New tab (default profile: PowerShell 7) |
+| `Ctrl+Alt+P` | New PowerShell 7 tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+Alt+1`…`9` | Jump to tab N (WT default) |
+
+## Other
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Shift+P` | Command palette |
+| `Ctrl+Shift+F` | Find (WT default) |
+| `Ctrl+Shift+PgUp` / `PgDn` | Scroll one page (WT default) |
+| `Ctrl+,` | Settings (WT default) |
+
+## Overridden and unbound defaults
+
+- Overridden: `Ctrl+Shift+D` (was duplicate tab), `Ctrl+Shift+K` (was clear
+  buffer), `Ctrl+Shift+↑`/`↓` (was scroll one line).
+- Unbound, so they reach tmux (also over SSH): `Alt+Shift+D`,
+  `Alt+Shift+-`, `Alt+Shift+Plus`, `Alt+arrows`, `Alt+Shift+arrows`.

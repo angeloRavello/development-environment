@@ -12,6 +12,9 @@
 #     default font for every profile, so Neovim's icons render.
 #   - An in-app keybinding (Ctrl+Alt+P) to open a new PowerShell 7 tab in
 #     the current WT window.
+#   - The Ctrl+Shift+<letter> pane/tab keybindings shared with WezTerm,
+#     and the Alt-based WT defaults unbound so tmux's Alt+<letter> layer
+#     reaches tmux (see README.md next to this file for the full table).
 #   - windowingBehavior = "useExisting", so "Open in Terminal" from
 #     Explorer (and any other `wt`/protocol launch) opens a new TAB in the
 #     current window instead of spawning a fresh window every time.
@@ -112,21 +115,89 @@ if ($IsWindows) {
         Write-Log -Tag "windows-terminal" -Level "WARN" -Message "$nerdFontFace not installed - leaving the font unchanged (run fonts/install.ps1 first; Neovim icons will render as boxes until then)"
       }
 
-      if (-not $settings.ContainsKey("actions")) { $settings["actions"] = @() }
+      # --- Keybindings -------------------------------------------------------
+      # WT 1.21+ format: "actions" holds commands with an "id", and a
+      # separate "keybindings" array maps keys -> id. Built-in commands are
+      # referenced by their Terminal.* id (verified against WT 1.25's
+      # defaults.json), so only our own new-pwsh7-tab command needs an
+      # action entry.
+      #
+      # Layered scheme shared with WezTerm and tmux (see README.md next to
+      # this file): terminal layer on Ctrl+Shift+<letter>, tmux layer on
+      # Alt+<letter>. Overrides these WT defaults on purpose: Ctrl+Shift+D
+      # (duplicate tab), Ctrl+Shift+K (clear buffer), Ctrl+Shift+Up/Down
+      # (scroll one line - Ctrl+Shift+PgUp/PgDn still scroll).
+      $ourTabActionId = "User.dotfiles.NewPwsh7Tab"
+      $bindings = [ordered]@{
+        "ctrl+shift+d"     = "Terminal.SplitPaneRight"
+        "ctrl+shift+s"     = "Terminal.SplitPaneDown"
+        "ctrl+shift+h"     = "Terminal.MoveFocusLeft"
+        "ctrl+shift+j"     = "Terminal.MoveFocusDown"
+        "ctrl+shift+k"     = "Terminal.MoveFocusUp"
+        "ctrl+shift+l"     = "Terminal.MoveFocusRight"
+        "ctrl+shift+left"  = "Terminal.ResizePaneLeft"
+        "ctrl+shift+down"  = "Terminal.ResizePaneDown"
+        "ctrl+shift+up"    = "Terminal.ResizePaneUp"
+        "ctrl+shift+right" = "Terminal.ResizePaneRight"
+        "ctrl+shift+z"     = "Terminal.TogglePaneZoom"
+        "ctrl+shift+w"     = "Terminal.ClosePane"
+        "ctrl+shift+t"     = "Terminal.OpenNewTab"
+        "ctrl+tab"         = "Terminal.NextTab"
+        "ctrl+shift+tab"   = "Terminal.PrevTab"
+        "ctrl+shift+p"     = "Terminal.ToggleCommandPalette"
+        "ctrl+alt+p"       = $ourTabActionId
+      }
+      # Alt-based WT defaults that would swallow tmux's Alt+<key> layer
+      # before it ever reaches tmux (locally or over SSH): split, move
+      # focus, resize. "unbound" lets the keystroke pass through to the
+      # shell/tmux. alt+shift+d isn't in WT's defaults.json but WT writes
+      # it into the user file (Terminal.DuplicatePaneAuto), so it's here too.
+      $unbound = @(
+        "alt+shift+d", "alt+shift+-", "alt+shift+plus",
+        "alt+left", "alt+down", "alt+up", "alt+right",
+        "alt+shift+left", "alt+shift+down", "alt+shift+up", "alt+shift+right"
+      )
+      # Keys this script owns: everything above, plus the Win+` Quake-mode
+      # binding a previous version of this script added and no longer does.
+      $managedKeys = @($bindings.Keys) + $unbound + @('win+`')
+
+      $isManaged = { param($keys) foreach ($k in @($keys)) { if ($managedKeys -contains "$k".ToLowerInvariant()) { return $true } }; return $false }
+
+      # Drop every existing binding for a managed key (re-added below),
+      # remembering which actions they pointed at.
+      $droppedIds = [System.Collections.Generic.HashSet[string]]::new()
+      $keybindingList = [System.Collections.Generic.List[object]]::new()
+      foreach ($kb in @($settings["keybindings"] ?? @())) {
+        if (& $isManaged $kb["keys"]) {
+          if ($kb["id"]) { [void]$droppedIds.Add($kb["id"]) }
+        } else {
+          $keybindingList.Add($kb)
+        }
+      }
+      $stillReferenced = @($keybindingList | ForEach-Object { $_["id"] })
+
+      # Drop legacy-format actions that carry a managed key inline, and
+      # user actions orphaned by the cleanup above (e.g. the old
+      # User.newTab.* / User.globalSummon.* entries WT auto-migrated from
+      # this script's previous inline-keys format). Built-in Terminal.*
+      # ids never live in the user file, so they're never touched.
       $actionList = [System.Collections.Generic.List[object]]::new()
-      foreach ($a in $settings["actions"]) {
-        # Drop our Ctrl+Alt+P binding (re-added below) and any Win+` binding
-        # left over from a previous run - this script used to add a
-        # globalSummon "Quake mode" action there and no longer does.
-        $isStaleQuakeBinding = $a.ContainsKey("keys") -and $a["keys"] -eq 'win+`'
-        $isOurTabBinding = $a.ContainsKey("keys") -and $a["keys"] -eq "ctrl+alt+p"
-        if (-not $isStaleQuakeBinding -and -not $isOurTabBinding) { $actionList.Add($a) }
+      foreach ($a in @($settings["actions"] ?? @())) {
+        $legacyManaged = $a.ContainsKey("keys") -and (& $isManaged $a["keys"])
+        $orphaned = $a["id"] -and $droppedIds.Contains($a["id"]) -and ($stillReferenced -notcontains $a["id"])
+        $isOurs = $a["id"] -eq $ourTabActionId
+        if (-not $legacyManaged -and -not $orphaned -and -not $isOurs) { $actionList.Add($a) }
       }
       $actionList.Add(@{
         command = @{ action = "newTab"; profile = $profileGuid }
-        keys    = "ctrl+alt+p"
+        id      = $ourTabActionId
       })
+
+      foreach ($key in $bindings.Keys) { $keybindingList.Add(@{ id = $bindings[$key]; keys = $key }) }
+      foreach ($key in $unbound) { $keybindingList.Add(@{ id = "unbound"; keys = $key }) }
+
       $settings["actions"] = $actionList
+      $settings["keybindings"] = $keybindingList
 
       # Forced OFF (not just left unset): a previous run of this script may
       # have written these as true for the old Quake-mode feature, and the
@@ -152,7 +223,7 @@ if ($IsWindows) {
       }
 
       ($settings | ConvertTo-Json -Depth 32) | Set-Content -Path $settingsPath -Encoding utf8
-      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Alt+P opens a new pwsh7 tab in the current window. New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
+      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Alt+P opens a new pwsh7 tab in the current window. Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
     }
   }
 }
