@@ -7,7 +7,7 @@ different modifier.
 | Layer | Modifier |
 | --- | --- |
 | Terminal (Windows Terminal, WezTerm) | `Ctrl+Shift+<letter>` |
-| tmux (`tmux/README.md`) | `Alt+<letter>`, no prefix |
+| tmux (`tmux/README.md`) | `Alt+Shift+<letter>`, no prefix |
 
 ## Panes
 
@@ -26,7 +26,8 @@ different modifier.
 | --- | --- |
 | `Ctrl+Shift+T` | New tab (default profile: PowerShell 7) |
 | `Ctrl+Alt+P` | New PowerShell 7 tab |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab (extra) |
 | `Ctrl+Alt+1`…`9` | Jump to tab N (WT default) |
 
 ## Other
@@ -41,6 +42,7 @@ different modifier.
 ## Overridden and unbound defaults
 
 - Overridden: `Ctrl+Shift+D` (was duplicate tab), `Ctrl+Shift+K` (was clear
-  buffer), `Ctrl+Shift+↑`/`↓` (was scroll one line).
-- Unbound, so they reach tmux (also over SSH): `Alt+Shift+D`,
+  buffer), `Ctrl+Shift+N` (was new window — use the palette or `wt`),
+  `Ctrl+Shift+↑`/`↓` (was scroll one line).
+- Unbound, so they reach tmux or the shell/nvim (also over SSH): `Alt+Shift+D`,
   `Alt+Shift+-`, `Alt+Shift+Plus`, `Alt+arrows`, `Alt+Shift+arrows`.

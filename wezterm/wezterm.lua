@@ -30,12 +30,15 @@ config.hide_tab_bar_if_only_one_tab = true
 
 -- Keybindings - one layered scheme shared with Windows Terminal and tmux
 -- (see README.md next to this file): same letters everywhere, terminal
--- layer on Ctrl+Shift+<letter>, tmux layer on Alt+<letter>. Letters only,
--- no symbols, so it works the same on a Latin American layout.
--- Overrides these WezTerm defaults on purpose: Ctrl+Shift+K (clear
--- scrollback), Ctrl+Shift+L (debug overlay), Ctrl+Shift+W (close TAB ->
--- now closes the current PANE), Ctrl+Shift+arrows (move focus -> now
--- resizes; focus moves with Ctrl+Shift+H/J/K/L instead).
+-- layer on Ctrl+Shift+<letter>, tmux layer on Alt+Shift+<letter>. Letters
+-- only, no symbols, so it works the same on a Latin American layout.
+-- Next/previous tab is N/B (same letters as tmux, which can't use Tab);
+-- Ctrl+Tab stays as an extra.
+-- Overrides these WezTerm defaults on purpose: Ctrl+Shift+N (new window),
+-- Ctrl+Shift+K (clear scrollback), Ctrl+Shift+L (debug overlay),
+-- Ctrl+Shift+W (close TAB -> now closes the current PANE),
+-- Ctrl+Shift+arrows (move focus -> now resizes; focus moves with
+-- Ctrl+Shift+H/J/K/L instead).
 -- Splits use CurrentPaneDomain, so they open in the current pane's cwd
 -- whenever the shell reports it (OSC 7).
 local act = wezterm.action
@@ -53,6 +56,8 @@ config.keys = {
   { key = "Z", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
   { key = "W", mods = "CTRL|SHIFT", action = act.CloseCurrentPane({ confirm = false }) },
   { key = "T", mods = "CTRL|SHIFT", action = act.SpawnTab("CurrentPaneDomain") },
+  { key = "N", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(1) },
+  { key = "B", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
   { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
   { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
   { key = "P", mods = "CTRL|SHIFT", action = act.ActivateCommandPalette },

@@ -13,8 +13,8 @@
 #   - An in-app keybinding (Ctrl+Alt+P) to open a new PowerShell 7 tab in
 #     the current WT window.
 #   - The Ctrl+Shift+<letter> pane/tab keybindings shared with WezTerm,
-#     and the Alt-based WT defaults unbound so tmux's Alt+<letter> layer
-#     reaches tmux (see README.md next to this file for the full table).
+#     and the Alt-based WT defaults unbound so tmux's Alt+Shift+<letter>
+#     layer reaches tmux (see README.md next to this file for the full table).
 #   - windowingBehavior = "useExisting", so "Open in Terminal" from
 #     Explorer (and any other `wt`/protocol launch) opens a new TAB in the
 #     current window instead of spawning a fresh window every time.
@@ -124,9 +124,12 @@ if ($IsWindows) {
       #
       # Layered scheme shared with WezTerm and tmux (see README.md next to
       # this file): terminal layer on Ctrl+Shift+<letter>, tmux layer on
-      # Alt+<letter>. Overrides these WT defaults on purpose: Ctrl+Shift+D
-      # (duplicate tab), Ctrl+Shift+K (clear buffer), Ctrl+Shift+Up/Down
-      # (scroll one line - Ctrl+Shift+PgUp/PgDn still scroll).
+      # Alt+Shift+<letter>. Next/previous tab is N/B in both layers (tmux
+      # can't use Tab: Windows owns Alt+Tab); Ctrl+Tab stays as an extra.
+      # Overrides these WT defaults on purpose: Ctrl+Shift+D (duplicate
+      # tab), Ctrl+Shift+K (clear buffer), Ctrl+Shift+N (new window - use
+      # the command palette or `wt`), Ctrl+Shift+Up/Down (scroll one line -
+      # Ctrl+Shift+PgUp/PgDn still scroll).
       $ourTabActionId = "User.dotfiles.NewPwsh7Tab"
       $bindings = [ordered]@{
         "ctrl+shift+d"     = "Terminal.SplitPaneRight"
@@ -142,13 +145,16 @@ if ($IsWindows) {
         "ctrl+shift+z"     = "Terminal.TogglePaneZoom"
         "ctrl+shift+w"     = "Terminal.ClosePane"
         "ctrl+shift+t"     = "Terminal.OpenNewTab"
+        "ctrl+shift+n"     = "Terminal.NextTab"
+        "ctrl+shift+b"     = "Terminal.PrevTab"
         "ctrl+tab"         = "Terminal.NextTab"
         "ctrl+shift+tab"   = "Terminal.PrevTab"
         "ctrl+shift+p"     = "Terminal.ToggleCommandPalette"
         "ctrl+alt+p"       = $ourTabActionId
       }
-      # Alt-based WT defaults that would swallow tmux's Alt+<key> layer
-      # before it ever reaches tmux (locally or over SSH): split, move
+      # Alt-based WT defaults that would swallow tmux's Alt+Shift layer
+      # (Alt+Shift+D split, Alt+Shift+arrows resize) or the shell's/nvim's
+      # Alt+arrows before they reach the pane (locally or over SSH): split, move
       # focus, resize. "unbound" lets the keystroke pass through to the
       # shell/tmux. alt+shift+d isn't in WT's defaults.json but WT writes
       # it into the user file (Terminal.DuplicatePaneAuto), so it's here too.
@@ -223,7 +229,7 @@ if ($IsWindows) {
       }
 
       ($settings | ConvertTo-Json -Depth 32) | Set-Content -Path $settingsPath -Encoding utf8
-      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Alt+P opens a new pwsh7 tab in the current window. Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
+      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Alt+P opens a new pwsh7 tab in the current window. Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
     }
   }
 }
