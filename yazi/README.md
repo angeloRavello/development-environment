@@ -59,7 +59,10 @@ that directory.
      `g D`** (uppercase). They are generated for whatever fixed drives the
      machine has. Lowercase `g c` / `g d` are back to yazi's defaults
      (`~/.config`, `~/Downloads`).
-3. **zoxide and fzf** are installed with `mise use --global` on both OSes.
+3. **zoxide and fzf** are installed with `mise use --global` on both OSes,
+   by their own stages ([`../zoxide`](../zoxide/README.md),
+   [`../fzf`](../fzf/README.md)), which run before `yazi`. Install them only
+   through mise: a winget/apt copy just duplicates the mise one on PATH.
 4. **`init.lua`** (new, deployed to `~/.config/yazi/init.lua`) enables
    zoxide's `update_db`.
 5. **`keymap.toml`** adds `g z`, `g e` and `g w`.
@@ -69,12 +72,13 @@ that directory.
 Run these from a **new terminal** after the install, because
 `YAZI_CONFIG_HOME` and PATH changes only reach new processes.
 
-1. Install:
+1. Install (dependencies first, same order as `bootstrap.ps1`):
    ```
+   pwsh fzf/install.ps1
+   pwsh zoxide/install.ps1
    pwsh yazi/install.ps1
    ```
-   The log should show `mise use --global zoxide` and
-   `mise use --global fzf`. On Windows it should also show
+   On Windows the yazi log should show
    `Set-UserEnvVar: YAZI_CONFIG_HOME=...` and, on the first run only,
    `Moving legacy ...AppData\Roaming\yazi\config`.
 2. Open a new terminal and check the config path:

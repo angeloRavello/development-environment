@@ -12,14 +12,14 @@
   install.ps1 directly, in a fixed, explicit order:
 
     1. Environment variables ($DOTFILES, and on Windows only, XDG_*).
-    2. mise       - hard dependency: python/rust/zig/java/yazi/neovim all
+    2. mise       - hard dependency: python/rust/zig/java/fzf/zoxide/yazi/neovim all
                     need it, and everything downstream would just fail
                     confusingly without it, so this aborts the whole
                     bootstrap on failure instead of continuing.
     3. git        - also a hard dependency: neovim's install step needs
                     `git` on PATH to clone LazyVim.
-    4. wezterm, windows-terminal, atac, gh, python, rust, zig, java, yazi,
-       tmux, neovim, in that order - "soft" stages: a failure here is
+    4. wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf,
+       zoxide, yazi, tmux, lazygit, neovim, in that order - "soft" stages: a failure here is
        logged and the bootstrap keeps going (matching the old `rotz install
        --continue-on-error` behavior), since none of these block each
        other. windows-terminal no-ops on Linux (nothing to configure) and
@@ -100,7 +100,9 @@ $softStages = [ordered]@{
   "rust"             = { & (Join-Path $RepoRoot "rust" "install.ps1") }
   "zig"              = { & (Join-Path $RepoRoot "zig" "install.ps1") }
   "java"             = { & (Join-Path $RepoRoot "java" "install.ps1") }
-  "yazi"             = { & (Join-Path $RepoRoot "yazi" "install.ps1") }
+  "fzf"              = { & (Join-Path $RepoRoot "fzf" "install.ps1") }      # before yazi (zoxide jump) and tmux (palette)
+  "zoxide"           = { & (Join-Path $RepoRoot "zoxide" "install.ps1") }   # before yazi: its "g z" / "Z" jump
+  "yazi"            = { & (Join-Path $RepoRoot "yazi" "install.ps1") }
   "tmux"             = { & (Join-Path $RepoRoot "tmux" "install.ps1") }     # Linux-only; no-ops on Windows
   "lazygit"          = { & (Join-Path $RepoRoot "lazygit" "install.ps1") }  # before neovim: LazyVim's <leader>gg uses it
   "neovim"           = { & (Join-Path $RepoRoot "neovim" "install.ps1") }   # last: needs both mise and git

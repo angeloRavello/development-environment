@@ -24,7 +24,9 @@ for that; it was removed - see "Why no external tool" below.)
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
 | `java` | `mise install` Eclipse Temurin 8, 11, 17, 21 and 25 side-by-side; 25 set as `mise use --global` default | via mise | via mise |
-| `yazi` | `mise use --global yazi` (+ zoxide, fzf) + config + `y` shell wrapper (see below) | via mise | via mise |
+| `fzf` | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md) | via mise | via mise |
+| `zoxide` | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md) | via mise | via mise |
+| `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
 | `lazygit` | `mise use --global lazygit` (used by LazyVim's `<leader>gg`) | via mise | via mise |
 | `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
 | `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
@@ -84,14 +86,14 @@ per-stage start/finish/elapsed lines.
       only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME`/`XDG_STATE_HOME`
       so tools resolve config from `~/.config/<tool>` the same way they do
       by default on Linux.
-   2. **mise** - a *hard* dependency: python/rust/zig/java/yazi/neovim all
+   2. **mise** - a *hard* dependency: python/rust/zig/java/fzf/zoxide/yazi/neovim all
       need it. If this stage fails, the whole bootstrap aborts immediately
       instead of limping through six more stages that can't possibly work
       without it.
    3. **git** - also hard: neovim's stage needs `git` on PATH to
       clone/update LazyVim.
-   4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, yazi,
-      tmux, lazygit, neovim**, in that order - *soft* stages: a failure here is logged and the
+   4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf,
+      zoxide, yazi, tmux, lazygit, neovim**, in that order - *soft* stages: a failure here is logged and the
       bootstrap keeps going (same spirit as rotz's old `--continue-on-error`),
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -280,8 +282,8 @@ replaces everything between them instead of appending a duplicate. Open a
 **new terminal** (or `. $PROFILE` / `source ~/.bashrc`) before `y` is
 available.
 
-It also installs `zoxide` + `fzf` (via mise) and enables yazi's zoxide
-plugin, so `g z` / `Z` inside yazi jumps back to recently visited
+It also enables yazi's zoxide plugin (`zoxide` and `fzf` come from their
+own stages, which run right before `yazi`), so `g z` / `Z` inside yazi jumps back to recently visited
 directories. On Windows it sets `YAZI_CONFIG_HOME=~/.config/yazi`, since
 yazi otherwise reads `%APPDATA%\yazi\config`. Key bindings and how to
 verify the setup: [`yazi/README.md`](yazi/README.md).

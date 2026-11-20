@@ -38,10 +38,10 @@ if (Test-Path -LiteralPath $legacyRc) {
 Sync-DotLink -Source (Join-Path $PSScriptRoot "tmux.conf") -Target "~/.config/tmux/tmux.conf" -BackupDir $paths.BackupDir
 
 # Command palette (Alt+Shift+P in tmux.conf) = sainnhe/tmux-fzf, loaded by
-# TPM, which needs fzf on PATH (mise shims). tmux.conf falls back to
-# tmux's plain command-prompt if either piece is missing, so a failure
-# here degrades the palette instead of breaking tmux.
-Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "fzf") -Label "mise use --global fzf"
+# TPM, which needs fzf on PATH (mise shims). fzf is installed by its own
+# stage (fzf/install.ps1), which bootstrap.ps1 runs before this one.
+# tmux.conf falls back to tmux's plain command-prompt if either piece is
+# missing, so a missing fzf degrades the palette instead of breaking tmux.
 
 # Both plugins are cloned directly (same clone-or-pull pattern as
 # neovim/install.ps1's LazyVim) rather than via TPM's `prefix + I`, which

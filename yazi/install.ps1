@@ -12,12 +12,10 @@ $ErrorActionPreference = "Stop"
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "yazi") -Label "mise use --global yazi"
 
-# zoxide + fzf power yazi's built-in zoxide plugin ("Z" / "g z": jump to a
-# recently visited directory). The plugin runs `zoxide query -i`, which
-# itself needs fzf on PATH. Both are in mise's registry
-# (aqua:ajeetdsouza/zoxide, aqua:junegunn/fzf) with Windows and Linux builds.
-Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "zoxide") -Label "mise use --global zoxide"
-Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "fzf") -Label "mise use --global fzf"
+# yazi's built-in zoxide plugin ("Z" / "g z": jump to a recently visited
+# directory) needs zoxide and fzf on PATH. Both are installed by their own
+# stages (zoxide/install.ps1, fzf/install.ps1), which bootstrap.ps1 runs
+# before this one.
 
 $paths = Get-BootstrapPaths
 
