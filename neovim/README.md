@@ -54,7 +54,7 @@ Lost? Press `<leader>` and wait — which-key lists every follow-up key.
 | --- | --- |
 | `s` / `S` | Flash jump / Flash treesitter selection |
 | `gcc` / `gc` | Toggle comment (line / motion or selection) |
-| `<A-j>` / `<A-k>` | Move line or selection down / up (not inside tmux: Alt is tmux's) |
+| `<A-j>` / `<A-k>` | Move line or selection down / up |
 
 ## Windows, terminal and git
 

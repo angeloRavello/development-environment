@@ -1,27 +1,31 @@
 # tmux — cheat sheet
 
-Keybindings set in `tmux.conf` (Linux only). `Alt+<letter>` with no prefix
-(`bind -n`) — the same letters the terminals use with `Ctrl+Shift`
+Keybindings set in `tmux.conf` (Linux only). `Alt+Shift+<letter>` with no
+prefix (`bind -n`) — the same letters the terminals use with `Ctrl+Shift`
 (`windows-terminal/README.md`, `wezterm/README.md`). The prefix stays the
 default `Ctrl+B`.
+
+Plain `Alt+<letter>` is left alone on purpose: LazyVim and its pickers use
+it (`Alt+J`/`Alt+K` move line, `Alt+N`/`Alt+P` next/previous reference,
+`Alt+H` hidden files in pickers), and none of them use `Alt+Shift`.
 
 ## Panes
 
 | Key | Action |
 | --- | --- |
-| `Alt+D` | Split right (current directory) |
-| `Alt+S` | Split down (current directory) |
-| `Alt+H` / `J` / `K` / `L` | Move to pane left / down / up / right |
-| `Alt+Shift+H` / `J` / `K` / `L` | Resize pane |
-| `Alt+Z` | Zoom pane (toggle) |
-| `Alt+W` | Close pane (no confirmation) |
+| `Alt+Shift+D` | Split right (current directory) |
+| `Alt+Shift+S` | Split down (current directory) |
+| `Alt+Shift+H` / `J` / `K` / `L` | Move to pane left / down / up / right |
+| `Alt+Shift+←` / `↓` / `↑` / `→` | Resize pane |
+| `Alt+Shift+Z` | Zoom pane (toggle) |
+| `Alt+Shift+W` | Close pane (no confirmation) |
 
 ## Windows
 
 | Key | Action |
 | --- | --- |
-| `Alt+T` | New window (current directory) |
-| `Alt+N` / `Alt+P` | Next / previous window |
+| `Alt+Shift+T` | New window (current directory) |
+| `Alt+Shift+N` / `Alt+Shift+B` | Next / previous ("back") window |
 
 ## Other
 
@@ -41,6 +45,3 @@ default `Ctrl+B`.
 | `tmux ls` | List sessions |
 | `tmux a -t <name>` | Attach to a session |
 | `tmux source ~/.config/tmux/tmux.conf` | Reload config inside a running server |
-
-While tmux runs, these `Alt` keys never reach the program in the pane — for
-example LazyVim's `Alt+J`/`Alt+K` (move line) or readline's `Alt+D`/`Alt+T`.
