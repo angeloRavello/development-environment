@@ -1,6 +1,85 @@
 # Neovim (LazyVim) — cheat sheet
 
 Quick reference for the shortcuts that are easy to forget. `<leader>` is `Space`.
+Lost? Press `<leader>` and wait — which-key lists every follow-up key.
+
+## Commands to remember
+
+| Command | Action |
+| --- | --- |
+| `:Lazy` (`<leader>l`) | Plugin manager: update, sync, profile |
+| `:LazyExtras` | Enable/disable LazyVim extras |
+| `:Mason` (`<leader>cm`) | Install/update LSP servers, formatters, linters |
+| `:LazyHealth` / `:checkhealth` | Diagnose a broken setup |
+| `:LazyFormatInfo` | Which formatter runs for the current buffer |
+| `:LazyRoot` | Show the detected project root |
+
+## Files, buffers and search
+
+| Key | Action |
+| --- | --- |
+| `<leader><space>` / `<leader>ff` | Find files (project root) |
+| `<leader>fF` | Find files (cwd) |
+| `<leader>fr` | Recent files |
+| `<leader>,` | Open buffers |
+| `<leader>/` / `<leader>sg` | Grep (project root) |
+| `<leader>sw` | Grep word under cursor / selection |
+| `<leader>sr` | Search and replace across files (grug-far) |
+| `<leader>sk` | Search keymaps |
+| `<leader>sR` | Resume last picker |
+| `<leader>:` | Command history |
+| `<S-h>` / `<S-l>` | Previous / next buffer |
+| ``<leader>` `` | Switch to the other (alternate) buffer |
+| `<leader>bd` / `<leader>bo` | Delete buffer / delete all other buffers |
+
+## Code (LSP)
+
+| Key | Action |
+| --- | --- |
+| `gd` / `gr` | Go to definition / references |
+| `gI` / `gy` / `gD` | Go to implementation / type definition / declaration |
+| `K` / `gK` | Hover docs / signature help |
+| `<leader>ca` | Code action |
+| `<leader>cr` | Rename symbol |
+| `<leader>cf` | Format buffer or selection |
+| `<leader>cd` | Line diagnostics |
+| `]d` / `[d` | Next / previous diagnostic |
+| `<leader>xx` | Diagnostics list (Trouble) |
+| `<leader>ss` | Symbols in file |
+| `<leader>cl` | LSP info |
+
+## Editing
+
+| Key | Action |
+| --- | --- |
+| `s` / `S` | Flash jump / Flash treesitter selection |
+| `gcc` / `gc` | Toggle comment (line / motion or selection) |
+| `<A-j>` / `<A-k>` | Move line or selection down / up (not inside tmux: Alt is tmux's) |
+
+## Windows, terminal and git
+
+| Key | Action |
+| --- | --- |
+| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Move between windows |
+| `<leader>-` / `<leader>\|` | Split window below / right |
+| `<leader>wd` | Close window |
+| `<leader>wm` | Zoom window (toggle) |
+| `<c-/>` | Toggle floating terminal (project root) |
+| `<leader>gg` | Lazygit |
+| `<leader>gb` | Git blame current line |
+| `<leader>qs` | Restore session for this directory |
+| `<leader>qq` | Quit all |
+
+## Toggles (`<leader>u`)
+
+| Key | Action |
+| --- | --- |
+| `<leader>uf` | Auto-format on save |
+| `<leader>uw` | Line wrap |
+| `<leader>us` | Spelling |
+| `<leader>ud` | Diagnostics |
+| `<leader>uh` | Inlay hints |
+| `<leader>uz` | Zen mode |
 
 ## File explorer (`<leader>e`)
 
