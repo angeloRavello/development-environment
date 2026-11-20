@@ -15,7 +15,8 @@ it (`Alt+J`/`Alt+K` move line, `Alt+N`/`Alt+P` next/previous reference,
 | --- | --- |
 | `Alt+Shift+D` | Split right (current directory) |
 | `Alt+Shift+S` | Split down (current directory) |
-| `Alt+Shift+H` / `J` / `K` / `L` | Move to pane left / down / up / right |
+| `Alt+Shift+H` / `Alt+Shift+L` | Previous / next pane, in order (wraps around) |
+| `Alt+Shift+J` / `Alt+Shift+K` | Pane below / above |
 | `Alt+Shift+←` / `↓` / `↑` / `→` | Resize pane |
 | `Alt+Shift+Z` | Zoom pane (toggle) |
 | `Alt+Shift+W` | Close pane (no confirmation) |

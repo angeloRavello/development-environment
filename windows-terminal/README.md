@@ -15,7 +15,8 @@ different modifier.
 | --- | --- |
 | `Ctrl+Shift+D` | Split right |
 | `Ctrl+Shift+S` | Split down |
-| `Ctrl+Shift+H` / `J` / `K` / `L` | Move focus left / down / up / right |
+| `Ctrl+Shift+H` / `Ctrl+Shift+L` | Previous / next pane, in order (wraps around) |
+| `Ctrl+Shift+J` / `Ctrl+Shift+K` | Pane below / above |
 | `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane |
 | `Ctrl+Shift+Z` | Zoom pane (toggle) |
 | `Ctrl+Shift+W` | Close pane |

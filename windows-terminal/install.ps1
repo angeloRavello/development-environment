@@ -130,14 +130,18 @@ if ($IsWindows) {
       # tab), Ctrl+Shift+K (clear buffer), Ctrl+Shift+N (new window - use
       # the command palette or `wt`), Ctrl+Shift+Up/Down (scroll one line -
       # Ctrl+Shift+PgUp/PgDn still scroll).
+      # H/L cycle panes in order (previous/next, wrapping around) instead of
+      # moving left/right: a directional move with no pane on that side is
+      # passed through to the shell by WT, which typed the letter at the
+      # prompt. J/K stay directional (down/up).
       $ourTabActionId = "User.dotfiles.NewPwsh7Tab"
       $bindings = [ordered]@{
         "ctrl+shift+d"     = "Terminal.SplitPaneRight"
         "ctrl+shift+s"     = "Terminal.SplitPaneDown"
-        "ctrl+shift+h"     = "Terminal.MoveFocusLeft"
+        "ctrl+shift+h"     = "Terminal.MoveFocusPreviousInOrder"
         "ctrl+shift+j"     = "Terminal.MoveFocusDown"
         "ctrl+shift+k"     = "Terminal.MoveFocusUp"
-        "ctrl+shift+l"     = "Terminal.MoveFocusRight"
+        "ctrl+shift+l"     = "Terminal.MoveFocusNextInOrder"
         "ctrl+shift+left"  = "Terminal.ResizePaneLeft"
         "ctrl+shift+down"  = "Terminal.ResizePaneDown"
         "ctrl+shift+up"    = "Terminal.ResizePaneUp"

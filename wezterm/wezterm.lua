@@ -39,16 +39,18 @@ config.hide_tab_bar_if_only_one_tab = true
 -- Ctrl+Shift+W (close TAB -> now closes the current PANE),
 -- Ctrl+Shift+arrows (move focus -> now resizes; focus moves with
 -- Ctrl+Shift+H/J/K/L instead).
+-- H/L cycle panes in order (previous/next), so they never dead-end at
+-- an edge; J/K stay directional (down/up).
 -- Splits use CurrentPaneDomain, so they open in the current pane's cwd
 -- whenever the shell reports it (OSC 7).
 local act = wezterm.action
 config.keys = {
   { key = "D", mods = "CTRL|SHIFT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
   { key = "S", mods = "CTRL|SHIFT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
-  { key = "H", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Left") },
+  { key = "H", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Prev") },
   { key = "J", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Down") },
   { key = "K", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Up") },
-  { key = "L", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Right") },
+  { key = "L", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Next") },
   { key = "LeftArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Left", 3 }) },
   { key = "DownArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Down", 3 }) },
   { key = "UpArrow", mods = "CTRL|SHIFT", action = act.AdjustPaneSize({ "Up", 3 }) },

@@ -10,7 +10,8 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 | --- | --- |
 | `Ctrl+Shift+D` | Split right (current directory) |
 | `Ctrl+Shift+S` | Split down (current directory) |
-| `Ctrl+Shift+H` / `J` / `K` / `L` | Move focus left / down / up / right |
+| `Ctrl+Shift+H` / `Ctrl+Shift+L` | Previous / next pane, in order |
+| `Ctrl+Shift+J` / `Ctrl+Shift+K` | Pane below / above |
 | `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane |
 | `Ctrl+Shift+Z` | Zoom pane (toggle) |
 | `Ctrl+Shift+W` | Close pane (no confirmation) |
