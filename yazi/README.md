@@ -1,0 +1,107 @@
+# yazi
+
+Cheat sheet for what this repo configures on top of yazi's defaults, plus
+how to verify the setup. Config lives in `~/.config/yazi` on both OSes.
+
+## Shell
+
+| Command | Action |
+| --- | --- |
+| `y` | Open yazi; on quit, the shell `cd`s to the last directory you were in |
+| `yazi` | Open yazi; on quit, the shell stays where it was |
+
+## Jump to a directory (`g` menu)
+
+Press `g` and wait to see the full menu. `g h`, `g c`, `g d`, `g t`,
+`g <Space>`, `g f` and `g g` are yazi defaults. The rest come from this
+repo.
+
+| Key | Action |
+| --- | --- |
+| `g z` | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel |
+| `Z` | Same as `g z` (yazi default) |
+| `z` | fzf over files and folders under the current directory (yazi default) |
+| `g e` | `~/Desktop` |
+| `g w` | `~/Downloads` |
+| `g h` | `~` (default) |
+| `g c` | `~/.config` (default) |
+| `g d` | `~/Downloads` (default) |
+| `g <Space>` | Type a path to `cd` into (default) |
+| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time) |
+| `H` / `L` | Back / forward in this session's directory history (default) |
+
+### How the recent-directories list is built
+
+`init.lua` turns on the `update_db` option of yazi's built-in zoxide
+plugin. Every directory you enter **inside yazi** is recorded with
+`zoxide add`. `cd` in the shell does not record anything, because zoxide's
+shell hook is not installed. The list is ranked by frecency (frequency plus
+recency) and persists across sessions. On Windows the fzf list has no
+preview pane; that preview only exists on Unix in the plugin.
+
+Typical flow from a new pane: `y` → `g z` → pick → `q`. The shell is now in
+that directory.
+
+## Changes made in this setup
+
+1. **`YAZI_CONFIG_HOME` (Windows only).** With this variable unset, yazi on
+   Windows reads `%APPDATA%\yazi\config`, so the files this repo deployed to
+   `~/.config/yazi` were ignored. `install.ps1` now sets
+   `YAZI_CONFIG_HOME=%USERPROFILE%\.config\yazi` as a user variable
+   (`HKCU\Environment`, no admin). Linux already reads `~/.config/yazi`.
+2. **Old AppData config backed up.** If `%APPDATA%\yazi\config` exists, it
+   is moved to `<BACKUP_DIR>/<timestamp>/AppData-yazi-config`. yazi's
+   `state` folder next to it is not touched. The hand-made jumps that lived
+   there were migrated into `keymap.toml`:
+   - `g e` (Desktop) and `g w` (Downloads) are unchanged.
+   - `g h` is already a yazi default.
+   - The drive jumps `g c` → `C:\` and `g d` → `D:\` are now **`g C` /
+     `g D`** (uppercase). They are generated for whatever fixed drives the
+     machine has. Lowercase `g c` / `g d` are back to yazi's defaults
+     (`~/.config`, `~/Downloads`).
+3. **zoxide and fzf** are installed with `mise use --global` on both OSes.
+4. **`init.lua`** (new, deployed to `~/.config/yazi/init.lua`) enables
+   zoxide's `update_db`.
+5. **`keymap.toml`** adds `g z`, `g e` and `g w`.
+
+## How to test
+
+Run these from a **new terminal** after the install, because
+`YAZI_CONFIG_HOME` and PATH changes only reach new processes.
+
+1. Install:
+   ```
+   pwsh yazi/install.ps1
+   ```
+   The log should show `mise use --global zoxide` and
+   `mise use --global fzf`. On Windows it should also show
+   `Set-UserEnvVar: YAZI_CONFIG_HOME=...` and, on the first run only,
+   `Moving legacy ...AppData\Roaming\yazi\config`.
+2. Open a new terminal and check the config path:
+   ```
+   yazi --debug
+   ```
+   In the `Config` section, `Init`, `Yazi`, `Keymap` and `Theme` must
+   point to `~/.config/yazi/...` and show a size in chars, not
+   `cannot find the file`. Under `Variables`, `YAZI_CONFIG_HOME` must be set
+   on Windows.
+3. Check the binaries:
+   ```
+   zoxide --version
+   fzf --version
+   ```
+4. Fill the history: run `y` and enter two or three different folders,
+   then quit with `q`. Check that they were recorded:
+   ```
+   zoxide query -l
+   ```
+5. Jump: open a new pane, run `y`, press `g z`. fzf should list those
+   folders. Pick one and press `Enter`, then press `q`. The shell prompt
+   should now be in that folder.
+6. With an empty history, `g z` shows "No directory history found". That is
+   expected on a fresh machine until step 4 has been done.
+7. Windows only: press `g` and check that `g C` / `g D` (one per fixed
+   drive), `g e` and `g w` appear in the menu.
+
+To undo the Windows config-path change, delete the `YAZI_CONFIG_HOME` user
+variable and restore the backup folder to `%APPDATA%\yazi\config`.

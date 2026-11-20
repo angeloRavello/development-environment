@@ -12,9 +12,39 @@ $ErrorActionPreference = "Stop"
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "yazi") -Label "mise use --global yazi"
 
+# zoxide + fzf power yazi's built-in zoxide plugin ("Z" / "g z": jump to a
+# recently visited directory). The plugin runs `zoxide query -i`, which
+# itself needs fzf on PATH. Both are in mise's registry
+# (aqua:ajeetdsouza/zoxide, aqua:junegunn/fzf) with Windows and Linux builds.
+Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "zoxide") -Label "mise use --global zoxide"
+Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "fzf") -Label "mise use --global fzf"
+
 $paths = Get-BootstrapPaths
+
+# On Windows yazi does NOT read ~/.config/yazi: with YAZI_CONFIG_HOME unset
+# it reads %APPDATA%\yazi\config (confirmed with `yazi --debug`, "Config"
+# section). Pointing YAZI_CONFIG_HOME at ~/.config/yazi keeps a single
+# config path on both OSes, per this repo's "~/.config/<tool>" convention.
+# Linux already defaults to ~/.config/yazi, so nothing to set there.
+if ($IsWindows) {
+  Set-UserEnvVar -Name "YAZI_CONFIG_HOME" -Value (Join-Path $env:USERPROFILE ".config" "yazi")
+
+  # Any config left in the old Windows location is now dead (yazi no longer
+  # reads it) - move it into BackupDir rather than leaving two configs, same
+  # as tmux/install.ps1 does with a legacy ~/.tmux.conf. Only "config" moves;
+  # yazi's "state" folder next to it is untouched.
+  $legacyConfig = Join-Path $env:APPDATA "yazi" "config"
+  if (Test-Path -LiteralPath $legacyConfig) {
+    $backupPath = Join-Path $paths.BackupDir (Get-Date -Format "yyyyMMdd-HHmmss") "AppData-yazi-config"
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupPath) | Out-Null
+    Write-Log -Tag "yazi" -Message "Moving legacy $legacyConfig -> $backupPath (yazi now reads YAZI_CONFIG_HOME)"
+    Move-Item -LiteralPath $legacyConfig -Destination $backupPath -Force
+  }
+}
+
 Sync-DotLink -Source (Join-Path $PSScriptRoot "yazi.toml") -Target "~/.config/yazi/yazi.toml" -BackupDir $paths.BackupDir
 Sync-DotLink -Source (Join-Path $PSScriptRoot "theme.toml") -Target "~/.config/yazi/theme.toml" -BackupDir $paths.BackupDir
+Sync-DotLink -Source (Join-Path $PSScriptRoot "init.lua") -Target "~/.config/yazi/init.lua" -BackupDir $paths.BackupDir
 
 # keymap.toml: on Windows, append a "g" + <DRIVE LETTER> jump for every
 # FIXED drive actually present on THIS machine (e.g. "g C" -> cd C:\) -
