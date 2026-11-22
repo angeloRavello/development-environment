@@ -293,23 +293,26 @@ function Install-PortableTarGz {
 #   Windows: HKCU\Environment (registry), never the machine-wide PATH.
 #   Linux:   ~/.profile and ~/.bashrc (idempotent), same spirit - user-scope
 #            only, no /etc/environment, no sudo.
+#
+# Windows entries are compared NORMALIZED (Get-NormalizedPathEntry), so
+# "C:\x\bin", "C:\x\bin\" and "C:\x/bin" count as the same directory. An
+# earlier exact-string comparison let each spelling in, which is how the
+# user PATH ended up with three copies of ~/.local/bin.
 function Add-UserPath {
   param([Parameter(Mandatory)][string]$Dir)
 
   Write-Log -Message "Add-UserPath: $Dir"
 
   if ($IsWindows) {
-    $current = [Environment]::GetEnvironmentVariable("Path", "User")
-    $parts = @()
-    if ($current) { $parts = $current -split ";" }
-    if (-not ($parts -contains $Dir)) {
-      $new = $current ? "$current;$Dir" : $Dir
-      [Environment]::SetEnvironmentVariable("Path", $new, "User")
+    $parts = Get-UserPathEntries
+    $target = Get-NormalizedPathEntry $Dir
+    if (-not ($parts | Where-Object { (Get-NormalizedPathEntry $_) -eq $target })) {
+      Set-UserPathEntries -Entries (@($parts) + $Dir)
       Write-Log -Message "-> written to HKCU\Environment\Path"
     } else {
       Write-Log -Message "-> already present in HKCU\Environment\Path"
     }
-    if (($env:Path -split ";") -notcontains $Dir) {
+    if (-not (($env:Path -split ";") | Where-Object { $_ -and (Get-NormalizedPathEntry $_) -eq $target })) {
       $env:Path = "$env:Path;$Dir"
     }
   }
@@ -328,6 +331,110 @@ function Add-UserPath {
       }
     }
   }
+}
+
+# Removes a directory from the user's PATH (every spelling of it) and from
+# the current session. Used to clean up after a tool moved location, e.g.
+# the old ~/.local/opt/<tool> default before INSTALL_DIR existed.
+#   Windows: HKCU\Environment\Path.
+#   Linux:   the `export PATH="$PATH:<dir>"` lines Add-UserPath wrote.
+function Remove-UserPath {
+  param([Parameter(Mandatory)][string]$Dir)
+
+  if ($IsWindows) {
+    $target = Get-NormalizedPathEntry $Dir
+    $parts = Get-UserPathEntries
+    $kept = @($parts | Where-Object { (Get-NormalizedPathEntry $_) -ne $target })
+    if ($kept.Count -ne @($parts).Count) {
+      Set-UserPathEntries -Entries $kept
+      Write-Log -Message "Remove-UserPath: removed $(@($parts).Count - $kept.Count) entr(y/ies) for $Dir from HKCU\Environment\Path"
+    }
+    $env:Path = (($env:Path -split ";") | Where-Object { $_ -and (Get-NormalizedPathEntry $_) -ne $target }) -join ";"
+  }
+  if ($IsLinux) {
+    foreach ($rc in @("$HOME/.profile", "$HOME/.bashrc")) {
+      if (-not (Test-Path $rc)) { continue }
+      $line = "export PATH=`"`$PATH:$Dir`""
+      $content = Get-Content $rc
+      if ($content -contains $line) {
+        $content | Where-Object { $_ -ne $line } | Set-Content $rc
+        Write-Log -Message "Remove-UserPath: removed $Dir from $rc"
+      }
+    }
+    $env:Path = (($env:Path -split ":") | Where-Object { $_ -and $_ -ne $Dir }) -join ":"
+  }
+}
+
+# Canonical form of a path for comparisons: full path, no trailing
+# separator. On Windows also: environment variables expanded, "/" turned
+# into "\", lowercased (Windows paths are case-insensitive). Linux paths
+# are case-sensitive and "\" is a valid file name character there, so they
+# are left alone.
+function Get-NormalizedPathEntry {
+  param([Parameter(Mandatory)][AllowEmptyString()][string]$Entry)
+  if (-not $Entry.Trim()) { return "" }
+  if ($IsWindows) {
+    $expanded = [Environment]::ExpandEnvironmentVariables($Entry.Trim()) -replace "/", "\"
+    try { $expanded = [System.IO.Path]::GetFullPath($expanded) } catch { }
+    return $expanded.TrimEnd("\").ToLowerInvariant()
+  }
+  $full = $Entry.Trim()
+  try { $full = [System.IO.Path]::GetFullPath($full) } catch { }
+  return ($full.Length -gt 1) ? $full.TrimEnd("/") : $full
+}
+
+# Full path of the executable a NEW shell would run for $Name, or $null.
+# Windows: walks the PATH a new process gets (machine entries first, then
+# user, read from the registry) instead of this process's $env:Path, which
+# can be stale or extended in ways a new terminal never sees. That is what
+# catches an older copy elsewhere on PATH shadowing the one just installed.
+# Linux: the PATH comes from shell profiles, so this process's $env:Path is
+# used.
+function Resolve-CommandOnNewShell {
+  param([Parameter(Mandatory)][string]$Name)
+
+  if ($IsWindows) {
+    $machine = [Environment]::GetEnvironmentVariable("Path", "Machine") -split ";"
+    $exts = @(".exe", ".cmd", ".bat", ".com")
+    foreach ($entry in @($machine) + @(Get-UserPathEntries)) {
+      if (-not $entry.Trim()) { continue }
+      $dir = [Environment]::ExpandEnvironmentVariables($entry.Trim())
+      foreach ($ext in $exts) {
+        $candidate = Join-Path $dir "$Name$ext"
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+      }
+    }
+    return $null
+  }
+  $cmd = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  return $cmd ? $cmd.Source : $null
+}
+
+# Windows only. The user PATH entries exactly as stored, WITHOUT expanding
+# %VARIABLES% (the Environment API expands them, and writing that back
+# would replace e.g. %USERPROFILE% with a fixed path).
+function Get-UserPathEntries {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")
+  try {
+    $raw = $key.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+  } finally {
+    $key.Close()
+  }
+  return @($raw -split ";" | Where-Object { $_.Trim() })
+}
+
+# Windows only. Writes the user PATH back, keeping it REG_EXPAND_SZ so
+# %VARIABLES% keep working, then broadcasts WM_SETTINGCHANGE (via a no-op
+# Environment API write) so new processes see the change without a logoff.
+function Set-UserPathEntries {
+  param([Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Entries)
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
+  try {
+    $key.SetValue("Path", ($Entries -join ";"), [Microsoft.Win32.RegistryValueKind]::ExpandString)
+  } finally {
+    $key.Close()
+  }
+  [Environment]::SetEnvironmentVariable("DEVENV_PATH_REFRESH", $null, "User")
 }
 
 # True if $Source and $Target are files with identical content (compared
