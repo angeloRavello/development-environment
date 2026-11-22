@@ -21,8 +21,10 @@ Keys below are the defaults from the upstream README at the installed tag
 - Config: `~/.config/lazysql/config.toml` on both OSes (lazysql honors
   `XDG_CONFIG_HOME`, which the bootstrap sets on Windows). It holds your
   connections, so it is per machine and **not** deployed by this repo.
-- Telemetry: on first launch lazysql asks whether to keep anonymous usage
-  counts. Pick **Disable** there, or start it with `-no-telemetry`.
+- Telemetry: official builds send anonymous usage counts by default.
+  `install.ps1` sets `LAZYSQL_NO_TELEMETRY=1`, which sends nothing and
+  skips the first-run prompt. The bootstrap's `DO_NOT_TRACK=1` does the
+  same.
 
 ## Command line
 

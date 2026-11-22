@@ -1,0 +1,8 @@
+# lazygit config - https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
+# Deployed by install.ps1 to ~/.config/lazygit/config.yml (the directory
+# `lazygit --print-config-dir` reports, on Windows and Linux).
+
+# No release check (default: prompt every 14 days). mise owns lazygit's
+# version: upgrade by re-running install.ps1.
+update:
+  method: never

@@ -65,5 +65,14 @@ if (-not (Test-Path $exe)) {
 
 Add-UserPath (Join-Path $homeDir ".local" "share" "mise" "shims")
 
+# mise has no product telemetry, but it looks up its latest GitHub release
+# (cached daily) to print "mise version X available". Only `mise --version`
+# and `mise doctor` trigger it - shims, `mise use` and `mise exec` never do.
+# MISE_DISABLE_UPDATE_WARNING makes that lookup return early, but the
+# setting only exists from mise 2026.11 on (not in 2026.8.14, verified in
+# src/cli/version.rs at each tag); older versions just ignore it.
+# Upgrade mise with `mise self-update`.
+Set-UserEnvVar -Name "MISE_DISABLE_UPDATE_WARNING" -Value "1"
+
 Write-Log -Tag "mise" -Message "Verifying installation"
 & $exe --version

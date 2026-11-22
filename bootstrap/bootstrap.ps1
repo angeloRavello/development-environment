@@ -58,6 +58,10 @@ $results = [ordered]@{}
 # --- Stage: environment variables (hard - nothing downstream works without $DOTFILES) ---
 Invoke-Stage -Name "environment variables" -Action {
   Set-UserEnvVar -Name "DOTFILES" -Value $RepoRoot
+  # Cross-tool opt-out convention (https://consoledonottrack.com), honored by
+  # gh and lazysql among others. Each tool's install.ps1 also sets its own
+  # explicit switch, so running one install on its own is just as quiet.
+  Set-UserEnvVar -Name "DO_NOT_TRACK" -Value "1"
   if ($IsWindows) {
     Set-UserEnvVar -Name "XDG_CONFIG_HOME" -Value (Join-Path $env:USERPROFILE ".config")
     Set-UserEnvVar -Name "XDG_DATA_HOME"   -Value (Join-Path $env:USERPROFILE ".local\share")

@@ -47,10 +47,10 @@ require("lazy").setup({
     -- version = "*", -- try installing the latest stable version for plugins that support semver
   },
   install = { colorscheme = { "tokyonight", "habamax" } },
-  checker = {
-    enabled = true, -- check for plugin updates periodically
-    notify = false, -- notify on update
-  }, -- automatically check for plugin updates
+  -- No periodic update check: it runs a git fetch for every plugin at
+  -- startup and again every hour, even with notify = false. Check or update
+  -- by hand with :Lazy check / :Lazy update.
+  checker = { enabled = false },
   performance = {
     rtp = {
       -- disable some rtp plugins

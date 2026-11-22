@@ -24,6 +24,11 @@ config.window_close_confirmation = "NeverPrompt"
 config.scrollback_lines = 10000
 config.enable_scroll_bar = false
 
+-- No GitHub update check (every 24h by default). It compares against the
+-- latest STABLE release, which is meaningless for the nightly build this
+-- repo installs; wezterm/install.ps1 re-downloads nightly on every run.
+config.check_for_updates = false
+
 config.use_fancy_tab_bar = false
 config.tab_bar_at_bottom = true
 config.hide_tab_bar_if_only_one_tab = true

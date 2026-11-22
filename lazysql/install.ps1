@@ -24,3 +24,9 @@ Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "aqua:jorgero
 # mise pointing at a binary it didn't install. Turn the automatic check
 # off; a manual F10 check still works. Upgrade by re-running this script.
 Set-UserEnvVar -Name "LAZYSQL_NO_UPDATE_CHECK" -Value "1"
+
+# Official release builds send anonymous usage counts by default (first-run
+# disclosure, "Keep enabled" preselected; start/connection/heartbeat events).
+# LAZYSQL_NO_TELEMETRY=1 sends nothing and also suppresses the disclosure
+# (docs/telemetry.md at v0.7.0).
+Set-UserEnvVar -Name "LAZYSQL_NO_TELEMETRY" -Value "1"

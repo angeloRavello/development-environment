@@ -382,6 +382,30 @@ deploying over it:
 ~/.local/backup/20260824-153000/.config/nvim/lua/config
 ```
 
+## Telemetry and update checks are off
+
+Every tool is installed and upgraded by this repo (mise or `install.ps1`),
+so telemetry and built-in update checks are turned off: they only add
+network calls and notices. Checked against each tool's own source/docs.
+
+| Tool | What it did by default | Turned off with |
+| --- | --- | --- |
+| all | - | `DO_NOT_TRACK=1` (bootstrap, environment variables stage) |
+| gh | Telemetry on every command; release check every 24h; extension update check | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
+| lazysql | Usage counts (start, connection, heartbeat); release check | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1` |
+| mise | Release check on `mise --version` / `mise doctor` only | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it) |
+| lazygit | Release check every 14 days | `update.method: never` in `lazygit/config.yml` |
+| WezTerm | Release check every 24h (against stable, wrong for nightly) | `config.check_for_updates = false` |
+| LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
+
+No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
+tmux, atac, Neovim, rustup/cargo, zig. jdtls telemetry is opt-in and off by
+default. Windows Terminal has no app-level setting: it follows the Windows
+diagnostic data setting.
+
+Deliberately left on: Mason's registry refresh. Turning it off would stop
+`ensure_installed` from finding packages on a fresh machine.
+
 ## Every network call has a timeout
 
 Every `Invoke-WebRequest`/`Invoke-RestMethod` call in this repo passes an

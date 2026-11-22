@@ -12,3 +12,12 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "github:cli/cli") -Label "mise use --global github:cli/cli"
+
+# gh sends telemetry by default (config key "telemetry", default "enabled",
+# internal/config/config.go) and checks for a new gh release once every 24h
+# plus an extension update check on each extension run
+# (pkg/cmd/root/help_topic.go). mise owns gh's version, so both notifiers
+# are noise as well as network calls.
+Set-UserEnvVar -Name "GH_TELEMETRY" -Value "false"
+Set-UserEnvVar -Name "GH_NO_UPDATE_NOTIFIER" -Value "1"
+Set-UserEnvVar -Name "GH_NO_EXTENSION_UPDATE_NOTIFIER" -Value "1"

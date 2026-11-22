@@ -179,8 +179,9 @@ Every `Invoke-WebRequest`/`Invoke-RestMethod` call passes an explicit `-TimeoutS
 ## Adding a new tool
 
 1. Create `<tool>/install.ps1`: install the binary via a mise one-liner (`mise use --global <tool>` if it has a registry short name; `mise use --global github:<owner>/<repo>` also works for a tool that isn't registry-listed but ships prebuilt GitHub release binaries mise's generic `github:` backend can auto-detect — see `atac/install.ps1`; prefer `aqua:<owner>/<repo>` over `github:` when `mise latest aqua:<owner>/<repo>` resolves, because the aqua package maps the exact asset per OS and verifies its checksum — see `lazysql/install.ps1`), otherwise a portable download with `$IsWindows`/`$IsLinux` branches only where the OSes genuinely differ (see `git`/`wezterm`, needed because neither ships assets mise's backend can pick automatically). Then `Sync-DotLink` any config files it owns.
-2. Add it to `$softStages` in `bootstrap.ps1` (or as its own hard-dependency `Invoke-Stage` call, before `$softStages`, if something later genuinely can't work without it — like `mise`/`git`).
-3. If cloning a config repo (LazyVim pattern): clone/update first, `Sync-DotLink` your own overrides after, same order every time.
+2. Turn off its telemetry and built-in update checks (this repo owns every tool's version), verified against the tool's source/docs **at the installed version** — `main` can document a setting the installed release doesn't have yet (happened with mise's `disable_update_warning`). Prefer an env var set in its own `install.ps1` via `Set-UserEnvVar`; otherwise a deployed config file. Add a row to README.md's "Telemetry and update checks are off" table.
+3. Add it to `$softStages` in `bootstrap.ps1` (or as its own hard-dependency `Invoke-Stage` call, before `$softStages`, if something later genuinely can't work without it — like `mise`/`git`).
+4. If cloning a config repo (LazyVim pattern): clone/update first, `Sync-DotLink` your own overrides after, same order every time.
 
 ## Gotchas
 
