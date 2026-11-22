@@ -262,6 +262,13 @@ fetches the **nightly** build instead, on both Windows and Linux.
   repo only carries stable builds. The AppImage path is pinned to the
   Ubuntu 20.04 build for broad forward-compatibility (older-glibc builds
   generally still run fine on newer distros).
+- **The install fails unless you actually end up on nightly.** It checks
+  that the installed binary reports the nightly version it just
+  downloaded, and that a **new** terminal resolves `wezterm` to it (machine
+  PATH first, then user PATH). Any other copy that would win (an old
+  stable, winget, scoop) fails the `wezterm` stage with its path in the
+  error. The old `~/.local/opt/wezterm` location is removed automatically.
+  A copy on the machine PATH needs admin to remove.
 
 ## yazi's `y` shell wrapper (quick `cd` on quit)
 

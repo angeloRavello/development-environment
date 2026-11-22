@@ -30,6 +30,60 @@ $ErrorActionPreference = "Stop"
 $paths = Get-BootstrapPaths
 $destDir = Join-Path $paths.InstallDir "wezterm"
 
+# Guarantees the result is the NIGHTLY build, which nothing checked before:
+# a stable copy from an older setup sat earlier on PATH and quietly won
+# while this script kept "succeeding". Fails the stage when:
+#   1. the binary just installed doesn't report the nightly version that
+#      was downloaded, or
+#   2. a NEW shell would resolve `wezterm` to anything else (an old stable
+#      install, winget, scoop, ...) - the message names that copy.
+function Assert-WeztermNightly {
+  param(
+    [Parameter(Mandatory)][string]$Exe,
+    [Parameter(Mandatory)][string]$ExpectedVersion
+  )
+
+  # Must look like a real WezTerm version: an empty or whitespace value
+  # would match anything ($null -notmatch "" is false).
+  if ($ExpectedVersion -notmatch "^\d{8}-\d{6}-[0-9a-f]+$") {
+    throw "Expected nightly version '$ExpectedVersion' for $Exe is not a WezTerm version (yyyyMMdd-HHmmss-hash)"
+  }
+  $installed = (& $Exe --version 2>$null | Select-Object -First 1)
+  if ($installed -notmatch [regex]::Escape($ExpectedVersion)) {
+    throw "Installed WezTerm reports '$installed', expected nightly $ExpectedVersion ($Exe)"
+  }
+  Write-Log -Tag "wezterm" -Message "Installed nightly: $installed"
+
+  $resolved = Resolve-CommandOnNewShell "wezterm"
+  if (-not $resolved) {
+    throw "A new shell would not find 'wezterm' on PATH (expected $Exe)"
+  }
+  if ((Get-NormalizedPathEntry (Split-Path -Parent $resolved)) -ne (Get-NormalizedPathEntry (Split-Path -Parent $Exe))) {
+    $other = (& $resolved --version 2>$null | Select-Object -First 1)
+    throw "A new shell would run $resolved ('$other') instead of the nightly at $Exe. Uninstall that copy (winget/scoop/apt package, or delete its folder) or remove its folder from PATH (machine PATH entries and /usr/bin need admin/sudo), then re-run."
+  }
+  Write-Log -Tag "wezterm" -Message "A new shell resolves 'wezterm' to the nightly: $resolved"
+}
+
+# Before INSTALL_DIR existed (bootstrap/paths.env), WezTerm was installed
+# to ~/.local/opt/wezterm. With INSTALL_DIR pointing elsewhere, that old
+# copy stays on PATH, ahead of the new one, so `wezterm` kept running a
+# stable build from 2024 instead of nightly. Remove the old folder and
+# every PATH spelling of it. If WezTerm is running from there, the delete
+# fails on locked files: warn and retry on the next run.
+$legacyDir = Join-Path (Get-HomeDir) ".local" "opt" "wezterm"
+if ((Get-NormalizedPathEntry $legacyDir) -ne (Get-NormalizedPathEntry $destDir)) {
+  Remove-UserPath $legacyDir
+  if (Test-Path -LiteralPath $legacyDir) {
+    Write-Log -Tag "wezterm" -Level "WARN" -Message "Removing old install $legacyDir (now installed to $destDir)"
+    try {
+      Remove-Item -LiteralPath $legacyDir -Recurse -Force
+    } catch {
+      Write-Log -Tag "wezterm" -Level "WARN" -Message "Could not fully remove $legacyDir (close any WezTerm started from it, then re-run): $($_.Exception.Message)"
+    }
+  }
+}
+
 if ($IsWindows) {
   # The Windows zip ships two relevant executables: wezterm.exe (console-
   # subsystem CLI wrapper - `wezterm cli ...`, `wezterm start`, etc.) and
@@ -61,8 +115,12 @@ if ($IsWindows) {
   # directory onto an already-existing same-named directory - which every
   # subfolder is, from the previous run's flatten - so a straight
   # "Move-Item -Force" would throw on the second run onward.
+  $nightlyVersion = $null
   Get-ChildItem -Path $destDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName "wezterm.exe") } | ForEach-Object {
     $inner = $_
+    # The folder name carries the build's version, e.g.
+    # "WezTerm-windows-20261121-002403-ee6f3044" -> "20261121-002403-ee6f3044".
+    if ($inner.Name -match "(\d{8}-\d{6}-[0-9a-f]+)") { $nightlyVersion = $Matches[1] }
     Write-Log -Tag "wezterm" -Message "Flattening nested folder $($inner.FullName) into $destDir"
     foreach ($item in Get-ChildItem -Path $inner.FullName) {
       $target = Join-Path $destDir $item.Name
@@ -77,8 +135,10 @@ if ($IsWindows) {
   }
 
   Add-UserPath $destDir
-  Write-Log -Tag "wezterm" -Message "Verifying installation"
-  & $exe --version
+  if (-not $nightlyVersion) {
+    throw "Could not read the nightly version from the folder inside WezTerm-windows-nightly.zip - expected a name like WezTerm-windows-<yyyyMMdd-HHmmss-hash>"
+  }
+  Assert-WeztermNightly -Exe $exe -ExpectedVersion $nightlyVersion
 
   # A portable .exe isn't indexed by Windows Search on its own - only
   # things with a shortcut (.lnk) somewhere Windows looks, like the
@@ -131,8 +191,15 @@ if ($IsLinux) {
   }
   Add-UserPath $destDir
 
-  Write-Log -Tag "wezterm" -Message "Verifying installation"
-  & $wezSymlink --version
+  # The AppImage file name carries no version, so the expected version is
+  # whatever the just-downloaded AppImage itself reports. On Linux that only
+  # proves the AppImage runs; the meaningful half of the check is that no
+  # other wezterm shadows it on PATH.
+  $appImageVersion = (& $wezSymlink --version 2>$null | Select-Object -First 1) -replace "^wezterm\s+", ""
+  if (-not $appImageVersion) {
+    throw "$appImage did not report a version - it can't run here (missing FUSE? glibc too old? truncated download?)"
+  }
+  Assert-WeztermNightly -Exe $wezSymlink -ExpectedVersion $appImageVersion
 }
 
 # wezterm.lua `require`s platform.lua/windows.lua/linux.lua relative to
