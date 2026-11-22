@@ -19,7 +19,7 @@
     3. git        - also a hard dependency: neovim's install step needs
                     `git` on PATH to clone LazyVim.
     4. wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf,
-       zoxide, yazi, tmux, lazygit, neovim, in that order - "soft" stages: a failure here is
+       zoxide, yazi, tmux, lazygit, lazysql, neovim, in that order - "soft" stages: a failure here is
        logged and the bootstrap keeps going (matching the old `rotz install
        --continue-on-error` behavior), since none of these block each
        other. windows-terminal no-ops on Linux (nothing to configure) and
@@ -105,6 +105,7 @@ $softStages = [ordered]@{
   "yazi"            = { & (Join-Path $RepoRoot "yazi" "install.ps1") }
   "tmux"             = { & (Join-Path $RepoRoot "tmux" "install.ps1") }     # Linux-only; no-ops on Windows
   "lazygit"          = { & (Join-Path $RepoRoot "lazygit" "install.ps1") }  # before neovim: LazyVim's <leader>gg uses it
+  "lazysql"          = { & (Join-Path $RepoRoot "lazysql" "install.ps1") }
   "neovim"           = { & (Join-Path $RepoRoot "neovim" "install.ps1") }   # last: needs both mise and git
 }
 

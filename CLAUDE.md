@@ -54,7 +54,7 @@ bootstrap/
   bootstrap.ps1  - pwsh7 orchestrator: fixed stage order (see below), logging, summary
   common.ps1     - shared functions, see next section
   paths.env      - DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR config (see below)
-<tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, neovim
+<tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim
   install.ps1    - installs the tool + deploys its own config via Sync-DotLink
   README.md      - optional: per-tool usage cheat sheet (see below)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
@@ -86,9 +86,9 @@ When the user asks for documentation of another tool, add a `<tool>/README.md` f
 1. `prereq.ps1`/`prereq.sh` install pwsh7, then hand off to `bootstrap.ps1`.
 2. `bootstrap.ps1` (pwsh7, both OSes), via `Invoke-Stage` for every step:
    1. Environment variables (`$env:DOTFILES`; Windows-only `XDG_*`).
-   2. **mise** — hard dependency (no `-ContinueOnError`): atac/gh/python/rust/zig/java/fzf/zoxide/yazi/tmux/lazygit/neovim all need it, so a failure here throws and aborts the whole script instead of cascading into confusing downstream failures.
+   2. **mise** — hard dependency (no `-ContinueOnError`): atac/gh/python/rust/zig/java/fzf/zoxide/yazi/tmux/lazygit/lazysql/neovim all need it, so a failure here throws and aborts the whole script instead of cascading into confusing downstream failures.
    3. **git** — also hard: neovim's stage needs `git` on PATH.
-   4. `$softStages` (ordered hashtable, `-ContinueOnError`): `fonts`, `wezterm`, `windows-terminal`, `atac`, `gh`, `python`, `rust`, `zig`, `java`, `fzf`, `zoxide`, `yazi`, `tmux`, `lazygit`, `neovim` — in that literal order. `windows-terminal` no-ops on Linux (nothing to configure there); `tmux` no-ops on Windows (no native build — WezTerm's own multiplexer covers Windows). `neovim` is last because it's the one stage needing both hard dependencies above. Add new tools to this hashtable, in dependency order relative to whatever they need.
+   4. `$softStages` (ordered hashtable, `-ContinueOnError`): `fonts`, `wezterm`, `windows-terminal`, `atac`, `gh`, `python`, `rust`, `zig`, `java`, `fzf`, `zoxide`, `yazi`, `tmux`, `lazygit`, `lazysql`, `neovim` — in that literal order. `windows-terminal` no-ops on Linux (nothing to configure there); `tmux` no-ops on Windows (no native build — WezTerm's own multiplexer covers Windows). `neovim` is last because it's the one stage needing both hard dependencies above. Add new tools to this hashtable, in dependency order relative to whatever they need.
    5. Summary: per-stage `OK`/`FAILED` plus total elapsed, from the `$results` collected by each `Invoke-Stage` call.
 
 If you add a tool whose failure would make everything after it pointless (like mise/git), give it its own `Invoke-Stage` call with no `-ContinueOnError`, placed before `$softStages`, not inside the hashtable.
@@ -178,7 +178,7 @@ Every `Invoke-WebRequest`/`Invoke-RestMethod` call passes an explicit `-TimeoutS
 
 ## Adding a new tool
 
-1. Create `<tool>/install.ps1`: install the binary via a mise one-liner (`mise use --global <tool>` if it has a registry short name; `mise use --global github:<owner>/<repo>` also works for a tool that isn't registry-listed but ships prebuilt GitHub release binaries mise's generic `github:` backend can auto-detect — see `atac/install.ps1`), otherwise a portable download with `$IsWindows`/`$IsLinux` branches only where the OSes genuinely differ (see `git`/`wezterm`, needed because neither ships assets mise's backend can pick automatically). Then `Sync-DotLink` any config files it owns.
+1. Create `<tool>/install.ps1`: install the binary via a mise one-liner (`mise use --global <tool>` if it has a registry short name; `mise use --global github:<owner>/<repo>` also works for a tool that isn't registry-listed but ships prebuilt GitHub release binaries mise's generic `github:` backend can auto-detect — see `atac/install.ps1`; prefer `aqua:<owner>/<repo>` over `github:` when `mise latest aqua:<owner>/<repo>` resolves, because the aqua package maps the exact asset per OS and verifies its checksum — see `lazysql/install.ps1`), otherwise a portable download with `$IsWindows`/`$IsLinux` branches only where the OSes genuinely differ (see `git`/`wezterm`, needed because neither ships assets mise's backend can pick automatically). Then `Sync-DotLink` any config files it owns.
 2. Add it to `$softStages` in `bootstrap.ps1` (or as its own hard-dependency `Invoke-Stage` call, before `$softStages`, if something later genuinely can't work without it — like `mise`/`git`).
 3. If cloning a config repo (LazyVim pattern): clone/update first, `Sync-DotLink` your own overrides after, same order every time.
 
