@@ -49,6 +49,41 @@ function Set-GitLocalValue {
   Write-Log -Tag "git" -Message "SET: $Key = '$Value' in $localConfig"
 }
 
+# Applies GIT__SSL_VERIFY from application.properties to ~/.gitconfig.local
+# (never the tracked gitconfig). false -> http.sslVerify=false there, with a
+# WARN on every run; true -> the key is removed again if present. A missing
+# key (application.properties older than the sample) is treated as true.
+function Set-GitSslVerify {
+  param([Parameter(Mandatory)][string]$GitCommand)
+  $config = Get-AppConfig
+  $raw = $config["GIT__SSL_VERIFY"]
+  $localConfig = Join-Path (Get-HomeDir) ".gitconfig.local"
+  if ([string]::IsNullOrWhiteSpace($raw)) {
+    Write-Log -Tag "git" -Level "WARN" -Message "GIT__SSL_VERIFY is missing in application.properties - treating it as true (verification ON). Re-run prereq.ps1 / prereq.sh to be asked for it."
+    $verify = "true"
+  } else {
+    $verify = $raw.Trim().ToLowerInvariant()
+    if ($verify -notin @("true", "false")) {
+      throw "GIT__SSL_VERIFY '$raw' in application.properties must be true or false"
+    }
+  }
+
+  if ($verify -eq "false") {
+    Set-GitLocalValue -GitCommand $GitCommand -Key "http.sslVerify" -Value "false"
+    Write-Log -Tag "git" -Level "WARN" -Message "TLS certificate verification is OFF for all git HTTPS remotes (GIT__SSL_VERIFY=false): credentials and code are exposed to man-in-the-middle attacks. Set GIT__SSL_VERIFY=true and re-run: pwsh ./main.ps1 -Tool git"
+    return
+  }
+
+  $null = & $GitCommand config --file $localConfig --get http.sslVerify 2>$null
+  if ($LASTEXITCODE -eq 0) {
+    & $GitCommand config --file $localConfig --unset-all http.sslVerify
+    if ($LASTEXITCODE -ne 0) { throw "git config --file $localConfig --unset-all http.sslVerify failed (exit $LASTEXITCODE)" }
+    Write-Log -Tag "git" -Message "UNSET: http.sslVerify removed from $localConfig (GIT__SSL_VERIFY=true) - certificate verification is back ON"
+  } else {
+    Write-Log -Tag "git" -Message "OK: GIT__SSL_VERIFY=true, http.sslVerify not overridden in $localConfig"
+  }
+}
+
 if (Get-Command git -ErrorAction SilentlyContinue) {
   Write-Log -Tag "git" -Message "Already available: $(git --version)"
 } elseif ($IsWindows) {
@@ -134,6 +169,7 @@ $gitCmd = (Get-Command git -ErrorAction SilentlyContinue)?.Source
 if (-not $gitCmd -and $gitExe) { $gitCmd = $gitExe }   # portable git on Windows isn't on this process's PATH yet
 if (-not $gitCmd) { throw "git is not resolvable - cannot write the git identity" }
 Set-GitIdentity -GitCommand $gitCmd
+Set-GitSslVerify -GitCommand $gitCmd
 
 # Windows: Git uses Schannel, which by default fails the TLS handshake
 # when it can't reach the certificate's revocation servers (CRL/OCSP) -

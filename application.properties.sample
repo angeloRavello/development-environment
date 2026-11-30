@@ -13,7 +13,7 @@
 # grouped in sections with a double-underscore separator: <SECTION>__<KEY>.
 #   WINDOWS__*  read only when running on Windows
 #   LINUX__*    read only when running on Linux
-#   GIT__*      git identity, used on both OSes
+#   GIT__*      git identity + TLS verification switch, used on both OSes
 #   JAVA__*     JDK versions to install + default, used on both OSes
 # Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
 # runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
@@ -42,6 +42,13 @@
 # ~/.gitconfig.local (included by the tracked git/gitconfig). Both are
 # required (the email must contain "@"). After changing them, re-run
 # `pwsh ./main.ps1 -Tool git`.
+#
+# GIT__SSL_VERIFY: true or false (case-insensitive, stored lowercase), required.
+# false disables certificate verification for EVERY HTTPS remote
+# (http.sslVerify=false in ~/.gitconfig.local) and exposes credentials and code
+# to man-in-the-middle attacks. Prefer the Windows certificate store,
+# http.sslCAInfo or a per-host override (http.<url>.sslVerify) - see
+# git/README.md. true removes the setting again on the next git stage run.
 #
 # JAVA__VERSIONS / JAVA__DEFAULT: which Eclipse Temurin JDKs java/install.ps1
 # installs (side by side, via mise) and which one is the system default.
@@ -72,6 +79,7 @@ LINUX__BACKUP_DIR=.local/backup
 
 GIT__NAME=
 GIT__EMAIL=
+GIT__SSL_VERIFY=true
 
 JAVA__VERSIONS=8,11,17,21,25
 JAVA__DEFAULT=25

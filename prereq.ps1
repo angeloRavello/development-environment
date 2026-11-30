@@ -79,14 +79,14 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 # since the common.ps1 helper is pwsh7-only and pwsh7 does not exist yet.
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the WINDOWS__
-# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL and JAVA__VERSIONS/JAVA__DEFAULT.
-# ALL SEVEN are required (non-empty) - main.ps1 refuses to run otherwise.
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL/GIT__SSL_VERIFY and JAVA__VERSIONS/JAVA__DEFAULT.
+# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise.
 # Each path is an absolute Windows path (e.g. "D:\tools\download") or a
 # relative fragment joined with %USERPROFILE% - see
 # application.properties.sample for the full explanation.
 #
 # Interactive session (a real console, stdin not redirected):
-#   - file missing: ask for the seven values (Enter = the [default] shown),
+#   - file missing: ask for the eight values (Enter = the [default] shown),
 #     then GENERATE the file: header + only the WINDOWS__ block + GIT__ block + JAVA__ block;
 #   - file present: any missing/empty/invalid required key is asked first;
 #     then the resolved settings are shown with "Use these settings?
@@ -101,7 +101,7 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 # with piped stdin (used to script answers in tests).
 $PathKeys = @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR", "WINDOWS__BACKUP_DIR")
 $JavaKeys = @("JAVA__VERSIONS", "JAVA__DEFAULT")
-$RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL") + $JavaKeys
+$RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL", "GIT__SSL_VERIFY") + $JavaKeys
 
 # Parses a JAVA__VERSIONS value ("8, 11,17") into a sorted, de-duplicated
 # int[]; $null when empty or when any entry is not a positive integer.
@@ -222,6 +222,15 @@ function Read-ConfigSettings {
         $result[$key] = $v
         break
       }
+    } elseif ($key -eq "GIT__SSL_VERIFY") {
+      $def = if ($Defaults[$key] -match '^(?i:true|false)$') { $Defaults[$key].ToLowerInvariant() } else { "true" }
+      while ($true) {
+        $v = (Read-Answer -Prompt "GIT__SSL_VERIFY (verify git HTTPS certificates: true or false)" -Default $def).ToLowerInvariant()
+        if ($v -notin @("true", "false")) { Write-Log -Level WARN "GIT__SSL_VERIFY '$v' must be true or false."; continue }
+        if ($v -eq "false") { Write-Log -Level WARN "GIT__SSL_VERIFY=false turns OFF certificate verification for EVERY git HTTPS remote: credentials and code become exposed to man-in-the-middle attacks. Prefer the Windows certificate store, http.sslCAInfo or a per-host override (see git/README.md)." }
+        $result[$key] = $v
+        break
+      }
     } else {
       while ($true) {
         $v = Read-Answer -Prompt "GIT__EMAIL (your git user.email)" -Default $Defaults[$key]
@@ -257,6 +266,9 @@ function New-ConfigText {
     "# Git identity, written to ~/.gitconfig.local by git/install.ps1.",
     "GIT__NAME=$($Values['GIT__NAME'])",
     "GIT__EMAIL=$($Values['GIT__EMAIL'])",
+    "# true|false. false turns OFF TLS certificate verification for every git",
+    "# HTTPS remote (http.sslVerify=false in ~/.gitconfig.local): man-in-the-middle risk.",
+    "GIT__SSL_VERIFY=$(([string]$Values['GIT__SSL_VERIFY']).ToLowerInvariant())",
     "",
     "# JDKs java/install.ps1 installs (Temurin majors, comma-separated) and the",
     "# one that is the system default (must be in the list). Same on every OS.",
@@ -309,6 +321,7 @@ function Get-InvalidConfigKeys {
     if ([string]::IsNullOrWhiteSpace($v)) { $bad += $key; continue }
     if (($PathKeys -contains $key) -and (Get-WindowsPathShapeError -Value $v)) { $bad += $key; continue }
     if (($key -eq "GIT__EMAIL") -and ($v -notmatch '@')) { $bad += $key; continue }
+    if (($key -eq "GIT__SSL_VERIFY") -and ($v -notmatch '^(?i:true|false)$')) { $bad += $key; continue }
     if ($key -eq "JAVA__VERSIONS" -and -not (Get-JavaVersionList -Value $v)) { $bad += $key; continue }
     if ($key -eq "JAVA__DEFAULT") {
       if ($v -notmatch '^[1-9][0-9]{0,3}$') { $bad += $key; continue }
@@ -353,6 +366,7 @@ function Get-PromptDefaults {
   }
   $defaults["__SAMPLE_JAVA__DEFAULT"] = $sample["JAVA__DEFAULT"]
   if (-not (Get-JavaVersionList -Value $defaults["JAVA__VERSIONS"])) { $defaults["JAVA__VERSIONS"] = $sample["JAVA__VERSIONS"] }
+  if ($defaults["GIT__SSL_VERIFY"] -notmatch '^(?i:true|false)$') { $defaults["GIT__SSL_VERIFY"] = "true" }
   if ([string]::IsNullOrWhiteSpace($defaults["GIT__NAME"])) { $defaults["GIT__NAME"] = Get-GitConfigValue -Name "user.name" }
   if ([string]::IsNullOrWhiteSpace($defaults["GIT__EMAIL"])) { $defaults["GIT__EMAIL"] = Get-GitConfigValue -Name "user.email" }
   return $defaults
@@ -397,6 +411,7 @@ if ($interactive) {
     }
     Write-Host "  GIT__NAME                $($cfg['GIT__NAME'])"
     Write-Host "  GIT__EMAIL               $($cfg['GIT__EMAIL'])"
+    Write-Host "  GIT__SSL_VERIFY          $($cfg['GIT__SSL_VERIFY'])"
     Write-Host "  JAVA__VERSIONS           $($cfg['JAVA__VERSIONS'])"
     Write-Host "  JAVA__DEFAULT            $($cfg['JAVA__DEFAULT'])"
     $choice = $null

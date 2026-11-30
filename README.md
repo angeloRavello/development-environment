@@ -100,7 +100,7 @@ only YOUR OS block (`WINDOWS__*` on Windows, `LINUX__*` on Linux) plus
 `GIT__*` and `JAVA__*`, with a short header:
 
 - **File missing:** they ask, for this OS, `DOWNLOADS_DIR`, `INSTALL_DIR`,
-  `BACKUP_DIR`, then `GIT__NAME` and `GIT__EMAIL`, then `JAVA__VERSIONS`/
+  `BACKUP_DIR`, then `GIT__NAME`, `GIT__EMAIL` and `GIT__SSL_VERIFY`, then `JAVA__VERSIONS`/
   `JAVA__DEFAULT`. The default is shown in brackets (the sample's value for
   paths and Java; `git config --global` for the git identity when git exists)
   and Enter accepts it.
@@ -115,7 +115,9 @@ only YOUR OS block (`WINDOWS__*` on Windows, `LINUX__*` on Linux) plus
   relative to home or absolute *for this OS* (the other OS's shape is
   rejected and re-asked), and must be creatable and writable (no admin/sudo;
   it is created and a temp file written/removed to prove it). `GIT__NAME`
-  cannot be empty and `GIT__EMAIL` must contain `@`. `JAVA__VERSIONS` is a
+  cannot be empty and `GIT__EMAIL` must contain `@`. `GIT__SSL_VERIFY` must be
+  `true` or `false` (any case, stored lowercase; default `true`, and answering
+  `false` prints a man-in-the-middle warning). `JAVA__VERSIONS` is a
   comma-separated list of positive integers (spaces tolerated, duplicates
   dropped) and `JAVA__DEFAULT` must be one of them; invalid answers are re-asked.
 - **Non-interactive** (no terminal, piped input, CI): no questions. A missing
@@ -279,6 +281,7 @@ LINUX__INSTALL_DIR=.local/opt
 LINUX__BACKUP_DIR=.local/backup
 GIT__NAME=                                # git identity, used on both OSes
 GIT__EMAIL=
+GIT__SSL_VERIFY=true                      # false = git does NOT verify TLS certificates (insecure, see below)
 JAVA__VERSIONS=8,11,17,21,25                 # Temurin majors java/install.ps1 installs, both OSes
 JAVA__DEFAULT=25                              # system default (java/javac, JAVA_HOME); must be in the list
 ```
@@ -307,6 +310,13 @@ keys in that file, never writing empty values). Both are required (prereq
 asks for them and `main.ps1` refuses to run with them empty); to change them
 later edit `application.properties` (or re-run prereq and choose `e`) and
 re-run `pwsh ./main.ps1 -Tool git`.
+
+**Git TLS verification.** `GIT__SSL_VERIFY` (`true`/`false`, required) controls
+`http.sslVerify` in `~/.gitconfig.local`. `false` turns certificate
+verification OFF for every HTTPS remote (man-in-the-middle risk; a WARN is
+logged on every git stage run); `true` removes the override again. Prefer the
+system certificate store, `http.sslCAInfo` or a per-host override - see
+`git/README.md`.
 
 **Java versions.** `JAVA__VERSIONS` (comma-separated Temurin majors) and
 `JAVA__DEFAULT` (one of them) tell `java/install.ps1` what to install and
@@ -521,7 +531,7 @@ prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
 prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
 main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
                     stage order, logging, summary
-application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity, JAVA__ versions
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity/SSL_VERIFY, JAVA__ versions
 application.properties        - per-machine copy of the sample (gitignored)
 lib/
   common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,

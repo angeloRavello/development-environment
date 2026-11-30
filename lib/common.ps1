@@ -199,7 +199,7 @@ function Get-JavaConfig {
 
 # Throws unless every required application.properties value is filled in: the
 # current OS section's DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR plus GIT__NAME and
-# GIT__EMAIL (the email must contain "@") and JAVA__VERSIONS/JAVA__DEFAULT
+# GIT__EMAIL (the email must contain "@"), GIT__SSL_VERIFY (true|false) and JAVA__VERSIONS/JAVA__DEFAULT
 # (numeric list, default inside it). main.ps1 calls this first, so a
 # hand-edited file cannot skip what prereq.ps1/prereq.sh ask for. The error
 # lists every missing/empty/invalid key.
@@ -210,7 +210,7 @@ function Test-AppConfigComplete {
   if (-not $section) { throw "Unsupported OS: only Windows and Linux are supported." }
 
   $config = Get-AppConfig
-  $keys = @("${section}__DOWNLOADS_DIR", "${section}__INSTALL_DIR", "${section}__BACKUP_DIR", "GIT__NAME", "GIT__EMAIL", "JAVA__VERSIONS", "JAVA__DEFAULT")
+  $keys = @("${section}__DOWNLOADS_DIR", "${section}__INSTALL_DIR", "${section}__BACKUP_DIR", "GIT__NAME", "GIT__EMAIL", "GIT__SSL_VERIFY", "JAVA__VERSIONS", "JAVA__DEFAULT")
   # Only this OS's block + GIT__* are required. The other OS's keys are
   # ignored (a warning, not an error); prereq removes them when it saves.
   $otherPrefix = if ($section -eq "WINDOWS") { "LINUX__" } else { "WINDOWS__" }
@@ -223,6 +223,7 @@ function Test-AppConfigComplete {
     $value = $config[$key]
     if ([string]::IsNullOrWhiteSpace($value)) { $bad += "$key (missing or empty)"; continue }
     if ($key -eq "GIT__EMAIL" -and $value -notmatch '@') { $bad += "$key (must contain '@')" }
+    if ($key -eq "GIT__SSL_VERIFY" -and $value.Trim() -notmatch '^(?i:true|false)$') { $bad += "$key (must be true or false)" }
   }
   # JAVA__VERSIONS / JAVA__DEFAULT: when both are present, validate them
   # together (numeric list, default inside it).

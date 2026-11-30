@@ -55,13 +55,13 @@ log "Dotfiles repo: $REPO_ROOT"
 # grep/cut since pwsh7 doesn't exist yet to use the PowerShell-side parser.
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the LINUX__
-# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL and JAVA__VERSIONS/JAVA__DEFAULT.
-# ALL SEVEN are required (non-empty) - main.ps1 refuses to run otherwise.
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL/GIT__SSL_VERIFY and JAVA__VERSIONS/JAVA__DEFAULT.
+# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise.
 # Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
 # relative fragment joined with $HOME - see application.properties.sample.
 #
 # Interactive session (stdin is a terminal):
-#   - file missing: ask for the seven values (Enter = the [default] shown),
+#   - file missing: ask for the eight values (Enter = the [default] shown),
 #     then GENERATE the file: header + only the LINUX__ block + GIT__ block + JAVA__ block;
 #   - file present: any missing/empty/invalid required key is asked first;
 #     then the resolved settings are shown with "Use these settings?
@@ -77,7 +77,7 @@ log "Dotfiles repo: $REPO_ROOT"
 CONFIG_FILE="$REPO_ROOT/application.properties"
 SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
 PATH_KEYS="LINUX__DOWNLOADS_DIR LINUX__INSTALL_DIR LINUX__BACKUP_DIR"
-REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL JAVA__VERSIONS JAVA__DEFAULT"
+REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL GIT__SSL_VERIFY JAVA__VERSIONS JAVA__DEFAULT"
 
 is_interactive() { [ "${DEVENV_FORCE_INTERACTIVE:-}" = "1" ] || [ -t 0 ]; }
 
@@ -182,6 +182,7 @@ ask_setting() {
     case "$key" in
       GIT__NAME)  ask "GIT__NAME (your git user.name)" "$default" ;;
       GIT__EMAIL) ask "GIT__EMAIL (your git user.email)" "$default" ;;
+      GIT__SSL_VERIFY) ask "GIT__SSL_VERIFY (verify git HTTPS certificates: true or false)" "$default" ;;
       JAVA__VERSIONS) ask "JAVA__VERSIONS (comma-separated Temurin majors)" "$default" ;;
       JAVA__DEFAULT)  ask "JAVA__DEFAULT (system default, one of the versions)" "$default" ;;
       *)          ask "$key" "$default" ;;
@@ -189,6 +190,15 @@ ask_setting() {
     if [ -z "$ANSWER" ]; then log "WARN" "$key is required and cannot be empty."; continue; fi
     case "$key" in
       GIT__NAME) return 0 ;;
+      GIT__SSL_VERIFY)
+        ANSWER="$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')"
+        case "$ANSWER" in
+          true) return 0 ;;
+          false)
+            log "WARN" "GIT__SSL_VERIFY=false turns OFF certificate verification for EVERY git HTTPS remote: credentials and code become exposed to man-in-the-middle attacks. Prefer the system certificate store, http.sslCAInfo or a per-host override (see git/README.md)."
+            return 0 ;;
+          *) log "WARN" "GIT__SSL_VERIFY '$ANSWER' must be true or false."; continue ;;
+        esac ;;
       JAVA__VERSIONS)
         msg="$(java_versions_norm "$ANSWER")"
         if [ -z "$msg" ]; then log "WARN" "JAVA__VERSIONS '$ANSWER' must be a comma-separated list of positive integers (e.g. 8,11,17,21,25)."; continue; fi
@@ -251,6 +261,9 @@ write_config() {
       "# Git identity, written to ~/.gitconfig.local by git/install.ps1." \
       "GIT__NAME=$CUR_GIT__NAME" \
       "GIT__EMAIL=$CUR_GIT__EMAIL" \
+      "# true|false. false turns OFF TLS certificate verification for every git" \
+      "# HTTPS remote (http.sslVerify=false in ~/.gitconfig.local): man-in-the-middle risk." \
+      "GIT__SSL_VERIFY=$(printf '%s' "$CUR_GIT__SSL_VERIFY" | tr '[:upper:]' '[:lower:]')" \
       "" \
       "# JDKs java/install.ps1 installs (Temurin majors, comma-separated) and the" \
       "# one that is the system default (must be in the list). Same on every OS." \
@@ -280,6 +293,9 @@ default_for() {
   case "$key" in
     GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
     GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
+    GIT__SSL_VERIFY)
+      value="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')"
+      case "$value" in true|false) ;; *) value="true" ;; esac ;;
     JAVA__VERSIONS) value="$(current_java_versions)" ;;
     JAVA__DEFAULT)
       local list sample_default
@@ -304,6 +320,7 @@ invalid_keys() {
     case "$key" in
       GIT__NAME) ;;
       GIT__EMAIL) case "$value" in *@*) ;; *) out="$out $key" ;; esac ;;
+      GIT__SSL_VERIFY) case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in true|false) ;; *) out="$out $key" ;; esac ;;
       JAVA__VERSIONS) [ -n "$(java_versions_norm "$value")" ] || out="$out $key" ;;
       JAVA__DEFAULT) java_default_in_list "$value" "$(java_versions_norm "$(get_config_value JAVA__VERSIONS)")" || out="$out $key" ;;
       *) [ -n "$(path_shape_error "$value")" ] && out="$out $key" ;;
@@ -367,6 +384,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     done
     printf '  %-24s %s\n' GIT__NAME "$(get_config_value GIT__NAME)" >&2
     printf '  %-24s %s\n' GIT__EMAIL "$(get_config_value GIT__EMAIL)" >&2
+    printf '  %-24s %s\n' GIT__SSL_VERIFY "$(get_config_value GIT__SSL_VERIFY)" >&2
     printf '  %-24s %s\n' JAVA__VERSIONS "$(get_config_value JAVA__VERSIONS)" >&2
     printf '  %-24s %s\n' JAVA__DEFAULT "$(get_config_value JAVA__DEFAULT)" >&2
     CHOICE=""

@@ -21,6 +21,7 @@ What this repo configures for git, and fixes for the errors it already solves. V
 | `credential.https://github.com.helper` | `!gh auth git-credential` | `gitconfig` | GitHub (and gist) auth always through the GitHub CLI; see `gh/README.md` |
 | `user.name` / `user.email` | from `GIT__NAME` / `GIT__EMAIL` | `~/.gitconfig.local` | Per-machine identity from `application.properties` |
 | `http.schannelCheckRevoke` | `best-effort` | `~/.gitconfig.local`, Windows only | See troubleshooting below |
+| `http.sslVerify` | `false` only when `GIT__SSL_VERIFY=false`; absent otherwise | `~/.gitconfig.local` | Opt-in switch that turns TLS certificate verification OFF for every HTTPS remote; see "Disabling TLS verification" below |
 
 Check where any value comes from:
 
@@ -41,3 +42,14 @@ git config --show-origin --list
 | A `git config --global` change disappeared | `~/.gitconfig` is redeployed from `git/gitconfig` | Put shared settings in `git/gitconfig`; per-machine ones in `~/.gitconfig.local` (`git config --file ~/.gitconfig.local <key> <value>`) |
 
 Do not put `http.schannelCheckRevoke = best-effort` in the shared `gitconfig`: it is a Git for Windows value, and upstream git on Linux parses the key as a boolean and exits with "bad boolean config value".
+
+## Disabling TLS verification (`GIT__SSL_VERIFY`)
+
+`GIT__SSL_VERIFY=true|false` in `application.properties` (required, case-insensitive, default `true`; `prereq` asks for it).
+
+- `false`: `git/install.ps1` writes `http.sslVerify = false` to `~/.gitconfig.local` and logs a WARN on every run. Git then accepts ANY certificate for EVERY HTTPS remote, so credentials and code are exposed to man-in-the-middle attacks. The tracked `git/gitconfig` is never touched.
+- `true`: the next git stage removes `http.sslVerify` from `~/.gitconfig.local` if present (`git config --file ~/.gitconfig.local --unset-all http.sslVerify`).
+- To turn verification back on: set `GIT__SSL_VERIFY=true` in `application.properties` (or answer `true` when `prereq` asks), then `pwsh ./main.ps1 -Tool git`. Check with `git config --show-origin --get http.sslVerify` (no output = default, verification on).
+- A key missing from an old `application.properties` is treated as `true` with a WARN; re-run `prereq`.
+
+Safer options first: on Windows, Schannel already uses the Windows certificate store (so a corporate CA installed there just works); otherwise trust the CA with `git config --file ~/.gitconfig.local http.sslCAInfo <ca-bundle.pem>`, or disable verification for one host only with `git config --file ~/.gitconfig.local http.https://host.example/.sslVerify false`.
