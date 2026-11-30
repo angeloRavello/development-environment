@@ -54,51 +54,340 @@ Write-Log "Running under Windows PowerShell $($PSVersionTable.PSVersion) (this i
 $RepoRoot = $PSScriptRoot
 Write-Log "Dotfiles repo: $RepoRoot"
 
-# --- Step 0: read <repo root>/application.properties (same file main.ps1
-# reads later via Get-BootstrapPaths - parsed by hand here since
-# the common.ps1 helper is pwsh7-only and pwsh7 does not exist yet) ----
+# --- Step 0a: remove Mark of the Web from every script in the repo ---------
+# A repo downloaded as a zip (or copied from another machine) has a
+# Zone.Identifier alternate stream on each file, and RemoteSigned - set in
+# step 6 below - refuses to run such unsigned scripts: the later
+# `pwsh ./main.ps1` would be rejected. Unblock-File deletes that stream.
+# No admin needed, it only touches files the current user owns.
+$ps1Files = @(Get-ChildItem -LiteralPath $RepoRoot -Recurse -Force -File -Filter *.ps1 |
+    Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' })
+$blockedCount = 0
+foreach ($f in $ps1Files) {
+  try {
+    $zone = Get-Item -LiteralPath $f.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue
+    if ($zone) {
+      $blockedCount++
+      Unblock-File -LiteralPath $f.FullName
+    }
+  } catch { Write-Log -Level WARN "Could not unblock $($f.FullName): $($_.Exception.Message)" }
+}
+Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carried Mark of the Web (Zone.Identifier)"
+
+# --- Step 0b: application.properties - interactive configuration ------------
+# Same file main.ps1 reads later via Get-BootstrapPaths - parsed by hand here
+# since the common.ps1 helper is pwsh7-only and pwsh7 does not exist yet.
 #
-# Keys use a "<SECTION>__<KEY>" form; this script reads only the WINDOWS__
-# section (WINDOWS__DOWNLOADS_DIR, WINDOWS__INSTALL_DIR). Each value is an
-# absolute Windows path (e.g. "D:\tools\download") or a relative fragment
-# joined with %USERPROFILE% - see application.properties.sample for the full
-# explanation. A value that looks like a Linux absolute path (starts with
-# "/") is a configuration mistake on Windows, so this fails fast with a
-# clear message instead of silently mangling it.
+# Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the WINDOWS__
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL.
+# ALL FIVE are required (non-empty) - main.ps1 refuses to run otherwise.
+# Each path is an absolute Windows path (e.g. "D:\tools\download") or a
+# relative fragment joined with %USERPROFILE% - see
+# application.properties.sample for the full explanation.
+#
+# Interactive session (a real console, stdin not redirected):
+#   - file missing: ask for the five values (Enter = the [default] shown),
+#     then GENERATE the file: header + only the WINDOWS__ block + GIT__ block;
+#   - file present: any missing/empty/invalid required key is asked first;
+#     then the resolved settings are shown with "Use these settings?
+#     [Y/n/e]" (e = edit: same questions, current values as defaults). The
+#     file is always rebuilt from the known keys, so other-OS/unknown keys
+#     are dropped (announced first) and the result is exactly one OS block.
+# Non-interactive: no prompts - the file is generated with the sample's
+# defaults when missing (empty git identity), an existing one is left
+# untouched (WARN if it has other-OS/unknown keys), and the script FAILS
+# listing the required keys still empty.
+# Test hook: DEVENV_FORCE_INTERACTIVE=1 forces the interactive path even
+# with piped stdin (used to script answers in tests).
+$PathKeys = @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR", "WINDOWS__BACKUP_DIR")
+$RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL")
+
+function Test-InteractiveSession {
+  if ($env:DEVENV_FORCE_INTERACTIVE -eq "1") { return $true }
+  return ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected)
+}
+
+# Returns an error message when $Value is not a valid Windows path shape
+# (relative fragment, X:\ / X:/ drive path or \\server\share), else $null.
+function Get-WindowsPathShapeError {
+  param([string]$Value)
+  if (($Value -match '^[A-Za-z]:[\\/]') -or ($Value -match '^\\\\')) { return $null }
+  if ($Value -match '^/') { return "'$Value' looks like a Linux absolute path. Use a Windows path (e.g. D:\tools\...) or a path relative to your home folder." }
+  if ($Value -match '^\\') { return "'$Value' is rooted but has no drive letter. Use X:\... , \\server\share or a path relative to your home folder." }
+  if ($Value -match '^[A-Za-z]:') { return "'$Value' is a drive-relative path. Use X:\... or a path relative to your home folder." }
+  return $null
+}
+
 function Resolve-ConfiguredPathWindows {
   param([string]$Value, [string]$HomeDir, [string]$KeyName)
+  $shapeError = Get-WindowsPathShapeError -Value $Value
+  if ($shapeError) { throw "$KeyName is invalid: $shapeError" }
   if (($Value -match '^[A-Za-z]:[\\/]') -or ($Value -match '^\\\\')) { return $Value }
-  if ($Value -match '^/') {
-    throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but $KeyName is read on Windows. Use a Windows path (e.g. D:\tools\...) or a path relative to your home folder."
-  }
   return Join-Path $HomeDir $Value
+}
+
+# Creates $Dir (no admin) and proves it is writable. Returns $null on
+# success, else the error message.
+function Test-DirectoryWritable {
+  param([string]$Dir)
+  try {
+    New-Item -ItemType Directory -Force -Path $Dir -ErrorAction Stop | Out-Null
+    $probe = Join-Path $Dir (".devenv-write-test-" + [guid]::NewGuid().ToString("N"))
+    [System.IO.File]::WriteAllText($probe, "x")
+    Remove-Item -LiteralPath $probe -Force -ErrorAction Stop
+    return $null
+  } catch {
+    return $_.Exception.Message
+  }
+}
+
+function Read-Answer {
+  param([string]$Prompt, [string]$Default)
+  # Plain Write-Host on purpose: this is a question, not a log line.
+  if ($Default) { Write-Host "$Prompt [$Default]: " -NoNewline } else { Write-Host "${Prompt}: " -NoNewline }
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { throw "Input closed before the configuration questions were answered" }
+  $line = $line.Trim()
+  if ($line -eq "") { return $Default }
+  return $line
+}
+
+function Read-PathSetting {
+  param([string]$Key, [string]$Default)
+  while ($true) {
+    $answer = Read-Answer -Prompt $Key -Default $Default
+    if ([string]::IsNullOrWhiteSpace($answer)) { Write-Log -Level WARN "$Key is required and cannot be empty."; continue }
+    $shapeError = Get-WindowsPathShapeError -Value $answer
+    if ($shapeError) { Write-Log -Level WARN "${Key}: $shapeError"; continue }
+    $resolved = Resolve-ConfiguredPathWindows -Value $answer -HomeDir $env:USERPROFILE -KeyName $Key
+    $dirError = Test-DirectoryWritable -Dir $resolved
+    if ($dirError) { Write-Log -Level WARN "${Key}: cannot create/write '$resolved': $dirError"; continue }
+    Write-Log "$Key -> $resolved"
+    return $answer
+  }
+}
+
+# Asks only for $Keys (in order); every answer must be non-empty and valid.
+function Read-ConfigSettings {
+  param([string[]]$Keys, [hashtable]$Defaults)
+  $result = [ordered]@{}
+  foreach ($key in $Keys) {
+    if ($PathKeys -contains $key) {
+      $result[$key] = Read-PathSetting -Key $key -Default $Defaults[$key]
+    } elseif ($key -eq "GIT__NAME") {
+      while ($true) {
+        $v = Read-Answer -Prompt "GIT__NAME (your git user.name)" -Default $Defaults[$key]
+        if ([string]::IsNullOrWhiteSpace($v)) { Write-Log -Level WARN "GIT__NAME is required and cannot be empty."; continue }
+        $result[$key] = $v
+        break
+      }
+    } else {
+      while ($true) {
+        $v = Read-Answer -Prompt "GIT__EMAIL (your git user.email)" -Default $Defaults[$key]
+        if ([string]::IsNullOrWhiteSpace($v)) { Write-Log -Level WARN "GIT__EMAIL is required and cannot be empty."; continue }
+        if ($v -notmatch '@') { Write-Log -Level WARN "GIT__EMAIL '$v' must contain '@'."; continue }
+        $result[$key] = $v
+        break
+      }
+    }
+  }
+  return $result
+}
+
+# Builds the WHOLE file from the known keys: a short header, only THIS OS's
+# block and the GIT block - so the result is always exactly one OS block.
+# (Never edited in place; unknown/other-OS keys and old comments are dropped.)
+function New-ConfigText {
+  param($Values)
+  $lines = @(
+    "# Per-machine configuration, generated by prereq.ps1 (Windows). Gitignored.",
+    "# Edit the values by hand, or re-run prereq.ps1 to be asked again.",
+    "# Format: KEY=value, no quoting. Paths are relative to your home folder or",
+    "# absolute for this OS. Every value is required. Full documentation of every",
+    "# key: application.properties.sample.",
+    "",
+    "# Where downloaded archives are kept.",
+    "WINDOWS__DOWNLOADS_DIR=$($Values['WINDOWS__DOWNLOADS_DIR'])",
+    "# Where portable tools are extracted (one subfolder per tool).",
+    "WINDOWS__INSTALL_DIR=$($Values['WINDOWS__INSTALL_DIR'])",
+    "# Where config files are moved before this repo overwrites them.",
+    "WINDOWS__BACKUP_DIR=$($Values['WINDOWS__BACKUP_DIR'])",
+    "",
+    "# Git identity, written to ~/.gitconfig.local by git/install.ps1.",
+    "GIT__NAME=$($Values['GIT__NAME'])",
+    "GIT__EMAIL=$($Values['GIT__EMAIL'])",
+    ""
+  )
+  return ($lines -join "`n")
+}
+
+# UTF-8 WITHOUT BOM (Set-Content -Encoding UTF8 on 5.1 would add one).
+function Write-ConfigFile {
+  param([string]$Path, [string]$Text)
+  [System.IO.File]::WriteAllText($Path, $Text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# Required values to save: $Answers over what $Config already holds.
+function Save-ConfigValues {
+  param([string]$Path, [hashtable]$Config, $Answers)
+  $values = [ordered]@{}
+  foreach ($key in $RequiredKeys) {
+    if ($Answers -and $Answers.Contains($key)) { $values[$key] = $Answers[$key] } else { $values[$key] = $Config[$key] }
+  }
+  Write-ConfigFile -Path $Path -Text (New-ConfigText -Values $values)
+}
+
+# Keys in the file that are not this OS's block or GIT__* (the other OS's
+# block, or anything unknown) - they are dropped whenever the file is rewritten.
+function Get-ExtraConfigKeys {
+  param([hashtable]$Config)
+  return @($Config.Keys | Where-Object { $RequiredKeys -notcontains $_ } | Sort-Object)
+}
+
+function Read-ConfigFile {
+  param([string]$Path)
+  $values = @{}
+  foreach ($l in ([System.IO.File]::ReadAllLines($Path))) {
+    if ($l -match '^\s*#' -or $l -match '^\s*$') { continue }
+    if ($l -match '^\s*([A-Za-z0-9_]+)\s*=(.*)$') { $values[$matches[1]] = $matches[2].Trim() }
+  }
+  return $values
+}
+
+# Required keys that are absent/empty (or, for paths/email, invalid).
+function Get-InvalidConfigKeys {
+  param([hashtable]$Config)
+  $bad = @()
+  foreach ($key in $RequiredKeys) {
+    $v = $Config[$key]
+    if ([string]::IsNullOrWhiteSpace($v)) { $bad += $key; continue }
+    if (($PathKeys -contains $key) -and (Get-WindowsPathShapeError -Value $v)) { $bad += $key; continue }
+    if (($key -eq "GIT__EMAIL") -and ($v -notmatch '@')) { $bad += $key }
+  }
+  return $bad
+}
+
+function Get-GitConfigValue {
+  param([string]$Name)
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return "" }
+  try {
+    $v = & git config --global $Name 2>$null
+    if ($v) { return ([string]($v | Select-Object -First 1)).Trim() }
+  } catch { }
+  return ""
 }
 
 $configPath = Join-Path $RepoRoot "application.properties"
 $samplePath = Join-Path $RepoRoot "application.properties.sample"
-# application.properties is per machine and gitignored; create it from the
-# tracked sample when missing (main.ps1's Get-AppConfig does the same).
-if (-not (Test-Path $configPath)) {
-  if (-not (Test-Path $samplePath)) { throw "Missing config file $configPath and its template $samplePath" }
-  Copy-Item -LiteralPath $samplePath -Destination $configPath
-  Write-Log "Created $configPath from application.properties.sample - edit it to change install locations and your git identity."
+$interactive = Test-InteractiveSession
+
+# Defaults shown in brackets: current file value, else the sample's (paths) or
+# `git config --global` (git identity).
+function Get-PromptDefaultsFromSample {
+  $sample = Read-ConfigFile -Path $samplePath
+  $defaults = @{}
+  foreach ($key in $RequiredKeys) { $defaults[$key] = $sample[$key] }
+  return $defaults
 }
-$rawConfig = @{}
-Get-Content $configPath | ForEach-Object {
-  if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
-  if ($_ -match '^\s*([A-Za-z0-9_]+)\s*=(.*)$') { $rawConfig[$matches[1]] = $matches[2].Trim() }
+
+function Get-PromptDefaults {
+  param([hashtable]$Config)
+  $defaults = @{}
+  $sample = Read-ConfigFile -Path $samplePath
+  foreach ($key in $RequiredKeys) { $defaults[$key] = $Config[$key] }
+  foreach ($key in $PathKeys) {
+    if ([string]::IsNullOrWhiteSpace($defaults[$key]) -or (Get-WindowsPathShapeError -Value $defaults[$key])) { $defaults[$key] = $sample[$key] }
+  }
+  if ([string]::IsNullOrWhiteSpace($defaults["GIT__NAME"])) { $defaults["GIT__NAME"] = Get-GitConfigValue -Name "user.name" }
+  if ([string]::IsNullOrWhiteSpace($defaults["GIT__EMAIL"])) { $defaults["GIT__EMAIL"] = Get-GitConfigValue -Name "user.email" }
+  return $defaults
 }
-foreach ($key in @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR")) {
-  if (-not $rawConfig.ContainsKey($key) -or [string]::IsNullOrWhiteSpace($rawConfig[$key])) {
-    throw "$configPath is missing or has an empty value for $key (see application.properties.sample)"
+
+if (-not (Test-Path -LiteralPath $configPath)) {
+  # application.properties is per machine and gitignored; create it from the
+  # tracked sample (main.ps1's Get-AppConfig does the same).
+  if (-not (Test-Path -LiteralPath $samplePath)) { throw "Missing config file $configPath and its template $samplePath" }
+  if ($interactive) {
+    Write-Log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
+    $answers = Read-ConfigSettings -Keys $RequiredKeys -Defaults (Get-PromptDefaults -Config @{})
+    Save-ConfigValues -Path $configPath -Config @{} -Answers $answers
+    Write-Log "Created $configPath (only the WINDOWS__ block and GIT__ block) with your answers."
+  } else {
+    # Sample defaults for this OS's paths; git identity stays empty (the
+    # check below then fails by design - it can only be filled in by hand).
+    Save-ConfigValues -Path $configPath -Config (Get-PromptDefaultsFromSample) -Answers $null
+    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__ block and GIT__ block)."
   }
 }
+
+if ($interactive) {
+  while ($true) {
+    $cfg = Read-ConfigFile -Path $configPath
+    $missing = @(Get-InvalidConfigKeys -Config $cfg)
+    $extra = @(Get-ExtraConfigKeys -Config $cfg)
+    if ($extra.Count -gt 0 -and -not $extraWarned) {
+      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__ block and GIT__ block (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
+      $extraWarned = $true
+    }
+    if ($missing.Count -gt 0) {
+      Write-Log -Level WARN "$configPath has missing/empty/invalid required value(s): $($missing -join ', ') - asking for them now."
+      $answers = Read-ConfigSettings -Keys $missing -Defaults (Get-PromptDefaults -Config $cfg)
+      Save-ConfigValues -Path $configPath -Config $cfg -Answers $answers
+      Write-Log "Saved $configPath."
+      continue
+    }
+    Write-Log "Current settings from ${configPath}:"
+    foreach ($key in $PathKeys) {
+      Write-Host "  $($key.PadRight(24)) $(Resolve-ConfiguredPathWindows -Value $cfg[$key] -HomeDir $env:USERPROFILE -KeyName $key)"
+    }
+    Write-Host "  GIT__NAME                $($cfg['GIT__NAME'])"
+    Write-Host "  GIT__EMAIL               $($cfg['GIT__EMAIL'])"
+    $choice = $null
+    while (-not $choice) {
+      $a = (Read-Answer -Prompt "Use these settings? [Y/n/e]" -Default "y").ToLowerInvariant()
+      if ($a -in @("y", "yes")) { $choice = "y" } elseif ($a -in @("n", "no")) { $choice = "n" } elseif ($a -in @("e", "edit")) { $choice = "e" }
+      else { Write-Log -Level WARN "Please answer Y, n or e." }
+    }
+    if ($choice -eq "y") {
+      # Confirmed: a file with extra keys is normalized to the single-OS layout.
+      if ($extra.Count -gt 0) {
+        Save-ConfigValues -Path $configPath -Config $cfg -Answers $null
+        Write-Log "Saved $configPath without: $($extra -join ', ')"
+      }
+      break
+    }
+    if ($choice -eq "n") {
+      Write-Log -Level WARN "Aborted by user: nothing was installed and $configPath was left untouched. Edit it and re-run prereq.ps1."
+      exit 1
+    }
+    $answers = Read-ConfigSettings -Keys $RequiredKeys -Defaults (Get-PromptDefaults -Config $cfg)
+    Save-ConfigValues -Path $configPath -Config $cfg -Answers $answers
+    Write-Log "Saved $configPath."
+  }
+} else {
+  $cfgNow = Read-ConfigFile -Path $configPath
+  $extra = @(Get-ExtraConfigKeys -Config $cfgNow)
+  if ($extra.Count -gt 0) {
+    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__ block and GIT__ block (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
+  }
+  $missing = @(Get-InvalidConfigKeys -Config $cfgNow)
+  if ($missing.Count -gt 0) {
+    throw "Non-interactive session and $configPath has missing/empty/invalid required value(s): $($missing -join ', '). Fill them in (see application.properties.sample) or run prereq.ps1 from an interactive console."
+  }
+  Write-Log "Non-interactive session: using the existing $configPath as is, no questions asked."
+}
+
+# Resolve AFTER the prompts, so everything below (pwsh7 download/install)
+# uses the confirmed values.
+$rawConfig = Read-ConfigFile -Path $configPath
 $downloadsDir = Resolve-ConfiguredPathWindows -Value $rawConfig["WINDOWS__DOWNLOADS_DIR"] -HomeDir $env:USERPROFILE -KeyName "WINDOWS__DOWNLOADS_DIR"
 $installDir = Resolve-ConfiguredPathWindows -Value $rawConfig["WINDOWS__INSTALL_DIR"] -HomeDir $env:USERPROFILE -KeyName "WINDOWS__INSTALL_DIR"
+$backupDir = Resolve-ConfiguredPathWindows -Value $rawConfig["WINDOWS__BACKUP_DIR"] -HomeDir $env:USERPROFILE -KeyName "WINDOWS__BACKUP_DIR"
 New-Item -ItemType Directory -Force -Path $downloadsDir | Out-Null
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 Write-Log "DownloadsDir: $downloadsDir"
 Write-Log "InstallDir:   $installDir"
+Write-Log "BackupDir:    $backupDir"
 
 # --- Step 1: is pwsh7 already available anywhere on PATH? -------------
 $existing = Get-Command pwsh -ErrorAction SilentlyContinue

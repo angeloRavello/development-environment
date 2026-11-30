@@ -220,6 +220,11 @@ if ($List) {
 
 if ($All -and $Tool) { throw "-All and -Tool are mutually exclusive." }
 
+# Every required application.properties value (this OS's paths + git identity)
+# must be filled in - prereq.ps1/prereq.sh ask for them; this catches a
+# hand-edited or skipped file before anything is installed.
+Test-AppConfigComplete
+
 if ($All) {
   $selected = @($Catalog.Name)
 } elseif ($Tool) {

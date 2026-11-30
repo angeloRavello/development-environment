@@ -167,6 +167,38 @@ function Get-AppConfigValue {
   return $config[$Key]
 }
 
+# Throws unless every required application.properties value is filled in: the
+# current OS section's DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR plus GIT__NAME and
+# GIT__EMAIL (the email must contain "@"). main.ps1 calls this first, so a
+# hand-edited file cannot skip what prereq.ps1/prereq.sh ask for. The error
+# lists every missing/empty/invalid key.
+function Test-AppConfigComplete {
+  $section = $null
+  if ($IsWindows) { $section = "WINDOWS" }
+  if ($IsLinux) { $section = "LINUX" }
+  if (-not $section) { throw "Unsupported OS: only Windows and Linux are supported." }
+
+  $config = Get-AppConfig
+  $keys = @("${section}__DOWNLOADS_DIR", "${section}__INSTALL_DIR", "${section}__BACKUP_DIR", "GIT__NAME", "GIT__EMAIL")
+  # Only this OS's block + GIT__* are required. The other OS's keys are
+  # ignored (a warning, not an error); prereq removes them when it saves.
+  $otherPrefix = if ($section -eq "WINDOWS") { "LINUX__" } else { "WINDOWS__" }
+  $otherKeys = @($config.Keys | Where-Object { $_.StartsWith($otherPrefix) } | Sort-Object)
+  if ($otherKeys.Count -gt 0) {
+    Write-Log -Tag "bootstrap" -Level "WARN" -Message "application.properties still has $otherPrefix keys ($($otherKeys -join ', ')) for the other OS - they are ignored here; the next interactive prereq run removes them."
+  }
+  $bad = @()
+  foreach ($key in $keys) {
+    $value = $config[$key]
+    if ([string]::IsNullOrWhiteSpace($value)) { $bad += "$key (missing or empty)"; continue }
+    if ($key -eq "GIT__EMAIL" -and $value -notmatch '@') { $bad += "$key (must contain '@')" }
+  }
+  if ($bad.Count -gt 0) {
+    $path = Join-Path (Split-Path -Parent $PSScriptRoot) "application.properties"
+    throw "$path is incomplete - fill in: $($bad -join ', '). Re-run prereq.ps1 (Windows) / prereq.sh (Linux) to be asked for them, or edit the file by hand (see application.properties.sample)."
+  }
+}
+
 # Resolves where downloaded archives, extracted tools and config backups
 # live, from the current OS's section of application.properties
 # (WINDOWS__DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR or the LINUX__ equivalents)

@@ -60,6 +60,13 @@ cd ~/development-environment
 bash prereq.sh
 ```
 
+`prereq.ps1` first removes the "downloaded from the internet" mark
+(`Zone.Identifier`, Mark of the Web) from every `.ps1` in the repo - a repo
+copied as a zip would otherwise be refused by the `RemoteSigned` policy it
+sets - and logs how many files it unblocked. It then asks for your
+configuration (see below). If a script is ever refused anyway, run it with
+the policy bypassed: `pwsh -ExecutionPolicy Bypass -File .\main.ps1`.
+
 Then open a **new terminal** (so the updated PATH is picked up) and, from
 the repo root:
 
@@ -87,11 +94,38 @@ Where downloads/installs/backups land, and your git identity, are
 configured in `application.properties` at the repo root. It is **per
 machine and gitignored** (it holds personal data); the tracked
 `application.properties.sample` holds safe defaults relative to your home
-folder. If `application.properties` doesn't exist, `prereq.ps1`,
-`prereq.sh` and `main.ps1` each copy the sample to it and say so in the
-log - edit it afterwards (or before the first run) to move things
-elsewhere and to fill in `GIT__NAME`/`GIT__EMAIL`. See "Where downloads
-and installs land" below.
+folder and documents both OS blocks as a reference. **`prereq.ps1` /
+`prereq.sh` configure it interactively**, and the file they write holds
+only YOUR OS block (`WINDOWS__*` on Windows, `LINUX__*` on Linux) plus
+`GIT__*`, with a short header:
+
+- **File missing:** they ask, for this OS, `DOWNLOADS_DIR`, `INSTALL_DIR`,
+  `BACKUP_DIR`, then `GIT__NAME` and `GIT__EMAIL`. The default is shown in
+  brackets (the sample's value for paths; `git config --global` for the git
+  identity when git exists) and Enter accepts it.
+- **File present:** any missing/empty/invalid required key is asked first;
+  then the resolved absolute paths and git identity are printed with
+  `Use these settings? [Y/n/e]` - `Y`/Enter continues, `n` aborts cleanly
+  (nothing installed, file untouched), `e` re-asks every value with the
+  current ones as defaults. Whenever the file is saved it is rebuilt from the
+  known keys, so the other OS's block (and any unknown key) is removed - the
+  scripts say so before doing it.
+- **Every value is required.** Paths must be non-empty; a path is either
+  relative to home or absolute *for this OS* (the other OS's shape is
+  rejected and re-asked), and must be creatable and writable (no admin/sudo;
+  it is created and a temp file written/removed to prove it). `GIT__NAME`
+  cannot be empty and `GIT__EMAIL` must contain `@`.
+- **Non-interactive** (no terminal, piped input, CI): no questions. A missing
+  file is generated with the sample's defaults, and the script **fails**
+  listing the keys still empty - the git identity is empty in the sample, so
+  a first non-interactive run fails by design; fill in
+  `application.properties` and re-run. An existing file is left untouched
+  (with a warning if it still has the other OS's keys).
+- `main.ps1` refuses to run until this OS's block and `GIT__*` are complete
+  (so a hand-edited file can't skip the checks); other-OS keys only produce a
+  warning there.
+
+See "Where downloads and installs land" below.
 
 Every line printed follows the same format:
 ```
@@ -110,7 +144,8 @@ start/finish/elapsed lines.
    with Windows - nothing else is guaranteed to exist yet) or
    **`prereq.sh`** (Linux, under plain bash). Its only job: install
    PowerShell 7 (`pwsh`) portably, no admin/sudo, if it isn't already on
-   PATH, and create `application.properties` from the sample if missing. It does not
+   PATH, unblock the repo's `.ps1` files (Windows) and ask for / confirm
+   `application.properties` (see above). It does not
    install any tool and does not hand off - you open a new terminal and run
    `main.ps1`. This is the *one* deliberately duplicated piece of logic in
    the repo - see "Why PowerShell 7 for everything" below for why.
@@ -226,10 +261,11 @@ line the bootstrap ever prints.
 ## Where downloads and installs land, and your git identity (`application.properties`)
 
 Configured in one place - `application.properties` at the repo root (per
-machine, gitignored, created from the tracked
-`application.properties.sample` when missing) - instead of hardcoded per
+machine, gitignored, written by `prereq.ps1`/`prereq.sh` from your answers;
+the tracked `application.properties.sample` is the reference with both OS
+blocks, the real file keeps only yours) - instead of hardcoded per
 tool. Plain `KEY=value` lines with `#` comments; keys use a double
-underscore as the section separator:
+underscore as the section separator. The sample looks like this:
 
 ```
 WINDOWS__DOWNLOADS_DIR=.local/downloads   # where downloaded archives are saved
@@ -262,8 +298,10 @@ silently mangling the path.
 **Git identity.** The tracked `git/gitconfig` has no `[user]` section; it
 includes `~/.gitconfig.local` instead. `git/install.ps1` writes
 `GIT__NAME`/`GIT__EMAIL` there (only when they differ, never touching other
-keys in that file, never writing empty values). If they're empty it logs a
-WARN - fill them in and re-run `pwsh ./main.ps1 -Tool git`.
+keys in that file, never writing empty values). Both are required (prereq
+asks for them and `main.ps1` refuses to run with them empty); to change them
+later edit `application.properties` (or re-run prereq and choose `e`) and
+re-run `pwsh ./main.ps1 -Tool git`.
 
 In practice:
 

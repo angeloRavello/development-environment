@@ -50,71 +50,310 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
 log "Dotfiles repo: $REPO_ROOT"
 
-# --- Step 0: read <repo root>/application.properties (same file main.ps1
-# reads later via Get-BootstrapPaths - parsed here with grep/cut since pwsh7
-# doesn't exist yet to use the PowerShell-side parser) ----------------------
+# --- Step 0: <repo root>/application.properties - interactive configuration -
+# Same file main.ps1 reads later via Get-BootstrapPaths - parsed here with
+# grep/cut since pwsh7 doesn't exist yet to use the PowerShell-side parser.
 #
-# Keys use a "<SECTION>__<KEY>" form; this script reads only the LINUX__
-# section (LINUX__DOWNLOADS_DIR, LINUX__INSTALL_DIR). Each value is an
-# absolute Linux path (e.g. "/opt/tools/download") or a relative fragment
-# joined with $HOME - see application.properties.sample for the full
-# explanation. A value shaped like a Windows absolute path (a drive letter)
-# is a configuration mistake on Linux, so this fails fast with a clear
-# message instead of silently mangling it.
+# Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the LINUX__
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL.
+# ALL FIVE are required (non-empty) - main.ps1 refuses to run otherwise.
+# Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
+# relative fragment joined with $HOME - see application.properties.sample.
+#
+# Interactive session (stdin is a terminal):
+#   - file missing: ask for the five values (Enter = the [default] shown),
+#     then GENERATE the file: header + only the LINUX__ block + GIT__ block;
+#   - file present: any missing/empty/invalid required key is asked first;
+#     then the resolved settings are shown with "Use these settings?
+#     [Y/n/e]" (e = edit: same questions, current values as defaults). The
+#     file is always rebuilt from the known keys, so other-OS/unknown keys
+#     are dropped (announced first) and the result is exactly one OS block.
+# Non-interactive: no prompts - the file is generated with the sample's
+# defaults when missing (empty git identity), an existing one is left
+# untouched (WARN if it has other-OS/unknown keys), and the script FAILS
+# listing the required keys still empty.
+# Test hook: DEVENV_FORCE_INTERACTIVE=1 forces the interactive path even
+# with piped stdin (used to script answers in tests).
 CONFIG_FILE="$REPO_ROOT/application.properties"
 SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
-# application.properties is per machine and gitignored; create it from the
-# tracked sample when missing (main.ps1's Get-AppConfig does the same).
-if [ ! -f "$CONFIG_FILE" ]; then
-  if [ ! -f "$SAMPLE_FILE" ]; then
-    log "ERROR" "Missing config file $CONFIG_FILE and its template $SAMPLE_FILE"
-    exit 1
-  fi
-  cp "$SAMPLE_FILE" "$CONFIG_FILE"
-  log "Created $CONFIG_FILE from application.properties.sample - edit it to change install locations and your git identity."
-fi
+PATH_KEYS="LINUX__DOWNLOADS_DIR LINUX__INSTALL_DIR LINUX__BACKUP_DIR"
+REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL"
+
+is_interactive() { [ "${DEVENV_FORCE_INTERACTIVE:-}" = "1" ] || [ -t 0 ]; }
 
 get_config_value() {
-  # $1 = full key, e.g. LINUX__DOWNLOADS_DIR. Prints the trimmed value of
-  # the first matching KEY=value line (empty if missing or empty). The
+  # $1 = full key, $2 = file (default: CONFIG_FILE). Prints the trimmed value
+  # of the first matching KEY=value line (empty if missing or empty). The
   # `|| true` keeps `set -e`/pipefail from aborting on grep's no-match.
-  local key="$1"
+  local key="$1" file="${2:-$CONFIG_FILE}"
   # A UTF-8 BOM (Windows editors) on line 1 is stripped so a first-line key still matches.
-  { sed "1s/^$(printf '\357\273\277')//" "$CONFIG_FILE" | grep -E "^[[:space:]]*${key}[[:space:]]*=" || true; } \
+  { sed "1s/^$(printf '\357\273\277')//" "$file" | grep -E "^[[:space:]]*${key}[[:space:]]*=" || true; } \
     | head -n1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/\r$//'
+}
+
+path_shape_error() {
+  # $1 = value. Prints an error message when it is not a valid Linux path
+  # shape (relative fragment or /absolute); prints nothing when fine. The
+  # '\' below is quoted deliberately - an unquoted \ in a case pattern
+  # matches two literal backslashes, not one.
+  case "$1" in
+    [A-Za-z]:'\'*|[A-Za-z]:/*|'\\'*|[A-Za-z]:*)
+      printf "'%s' looks like a Windows path. Use a Linux path (e.g. /opt/tools/...) or a path relative to your home folder." "$1" ;;
+  esac
 }
 
 resolve_configured_path() {
   # $1 = full key name (for error messages), $2 = raw value
-  local key="$1" value="$2"
+  local key="$1" value="$2" msg
+  msg="$(path_shape_error "$value")"
+  if [ -n "$msg" ]; then
+    log "ERROR" "$key is invalid: $msg"
+    exit 1
+  fi
   case "$value" in
     /*) printf '%s' "$value" ;;
-    [A-Za-z]:'\'*|[A-Za-z]:/*)
-      # The '\' above is quoted deliberately - an unquoted \ in a case
-      # pattern matches two literal backslashes, not one, and would fail
-      # to match a real single-backslash Windows path like "D:\tools\...".
-      log "ERROR" "$key is set to '$value', which looks like a Windows absolute path, but $key is read on Linux. Use a Linux path (e.g. /opt/tools/...) or a path relative to your home folder."
-      exit 1
-      ;;
     *) printf '%s/%s' "$HOME" "$value" ;;
   esac
 }
 
-DOWNLOADS_DIR_RAW="$(get_config_value LINUX__DOWNLOADS_DIR)"
-INSTALL_DIR_RAW="$(get_config_value LINUX__INSTALL_DIR)"
-if [ -z "$DOWNLOADS_DIR_RAW" ]; then
-  log "ERROR" "$CONFIG_FILE is missing or has an empty value for LINUX__DOWNLOADS_DIR (see application.properties.sample)"
-  exit 1
+check_writable() {
+  # $1 = dir. Creates it (no sudo) and proves it is writable; on failure
+  # prints the error text and returns 1.
+  local dir="$1" out probe
+  if ! out="$(mkdir -p "$dir" 2>&1)"; then printf '%s' "$out"; return 1; fi
+  probe="$dir/.devenv-write-test-$$"
+  if ! out="$( { : > "$probe"; } 2>&1 )"; then printf '%s' "$out"; return 1; fi
+  rm -f "$probe"
+}
+
+ask() {
+  # $1 = prompt, $2 = default. Result in ANSWER (global: stdout is reserved).
+  local line
+  if [ -n "$2" ]; then printf '%s [%s]: ' "$1" "$2" >&2; else printf '%s: ' "$1" >&2; fi
+  if ! IFS= read -r line && [ -z "$line" ]; then
+    printf '\n' >&2
+    log "ERROR" "Input closed before the configuration questions were answered"
+    exit 1
+  fi
+  line="${line%$'\r'}"
+  line="${line#"${line%%[![:space:]]*}"}"
+  line="${line%"${line##*[![:space:]]}"}"
+  ANSWER="${line:-$2}"
+}
+
+ask_setting() {
+  # $1 = key, $2 = default. Loops until the answer is non-empty and valid.
+  local key="$1" default="$2" msg resolved err
+  while :; do
+    case "$key" in
+      GIT__NAME)  ask "GIT__NAME (your git user.name)" "$default" ;;
+      GIT__EMAIL) ask "GIT__EMAIL (your git user.email)" "$default" ;;
+      *)          ask "$key" "$default" ;;
+    esac
+    if [ -z "$ANSWER" ]; then log "WARN" "$key is required and cannot be empty."; continue; fi
+    case "$key" in
+      GIT__NAME) return 0 ;;
+      GIT__EMAIL)
+        case "$ANSWER" in
+          *@*) return 0 ;;
+          *) log "WARN" "GIT__EMAIL '$ANSWER' must contain '@'."; continue ;;
+        esac ;;
+    esac
+    msg="$(path_shape_error "$ANSWER")"
+    if [ -n "$msg" ]; then log "WARN" "$key: $msg"; continue; fi
+    resolved="$(resolve_configured_path "$key" "$ANSWER")"
+    if ! err="$(check_writable "$resolved")"; then
+      log "WARN" "$key: cannot create/write '$resolved': $err"
+      continue
+    fi
+    log "$key -> $resolved"
+    return 0
+  done
+}
+
+write_config() {
+  # Builds the WHOLE file from the known keys: a short header, only THIS OS's
+  # block and the GIT block - so the result is always exactly one OS block.
+  # Never edited in place: other-OS/unknown keys and old comments are dropped.
+  # A value comes from VAL_<key> (a fresh answer) when set, else from the
+  # current file, else from the sample. Values are read BEFORE the file is
+  # overwritten.
+  local key var tmp
+  for key in $REQUIRED_KEYS; do
+    var="VAL_$key"
+    if [ -n "${!var+x}" ]; then printf -v "CUR_$key" '%s' "${!var}"
+    elif [ -f "$CONFIG_FILE" ]; then printf -v "CUR_$key" '%s' "$(get_config_value "$key")"
+    else printf -v "CUR_$key" '%s' "$(get_config_value "$key" "$SAMPLE_FILE")"
+    fi
+  done
+  tmp="$(mktemp)"
+  {
+    printf '%s\n' \
+      "# Per-machine configuration, generated by prereq.sh (Linux). Gitignored." \
+      "# Edit the values by hand, or re-run prereq.sh to be asked again." \
+      "# Format: KEY=value, no quoting. Paths are relative to your home folder or" \
+      "# absolute for this OS. Every value is required. Full documentation of every" \
+      "# key: application.properties.sample." \
+      "" \
+      "# Where downloaded archives are kept." \
+      "LINUX__DOWNLOADS_DIR=$CUR_LINUX__DOWNLOADS_DIR" \
+      "# Where portable tools are extracted (one subfolder per tool)." \
+      "LINUX__INSTALL_DIR=$CUR_LINUX__INSTALL_DIR" \
+      "# Where config files are moved before this repo overwrites them." \
+      "LINUX__BACKUP_DIR=$CUR_LINUX__BACKUP_DIR" \
+      "" \
+      "# Git identity, written to ~/.gitconfig.local by git/install.ps1." \
+      "GIT__NAME=$CUR_GIT__NAME" \
+      "GIT__EMAIL=$CUR_GIT__EMAIL"
+  } > "$tmp"
+  cat "$tmp" > "$CONFIG_FILE"
+  rm -f "$tmp"
+  for key in $REQUIRED_KEYS; do unset "VAL_$key"; done
+}
+
+extra_keys() {
+  # $1 = file. Prints the keys outside this OS's block and GIT__* (the other
+  # OS's block or unknown ones), space separated.
+  local key out=""
+  while IFS= read -r key; do
+    case " $REQUIRED_KEYS " in *" $key "*) ;; *) out="$out $key" ;; esac
+  done < <(sed "1s/^$(printf '\357\273\277')//" "$1" | { grep -oE '^[[:space:]]*[A-Za-z0-9_]+[[:space:]]*=' || true; } | tr -d ' \t\r=' | sort -u)
+  printf '%s' "${out# }"
+}
+
+default_for() {
+  # $1 = key. Current file value if valid, else the sample's (paths) or
+  # `git config --global` (git identity).
+  local key="$1" value=""
+  [ -f "$CONFIG_FILE" ] && value="$(get_config_value "$key")"
+  case "$key" in
+    GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
+    GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
+    *)
+      if [ -n "$value" ] && [ -n "$(path_shape_error "$value")" ]; then value=""; fi
+      [ -z "$value" ] && value="$(get_config_value "$key" "$SAMPLE_FILE")" ;;
+  esac
+  printf '%s' "$value"
+}
+
+invalid_keys() {
+  # Prints the required keys that are missing/empty/invalid in CONFIG_FILE.
+  local key value out=""
+  for key in $REQUIRED_KEYS; do
+    value="$(get_config_value "$key")"
+    if [ -z "$value" ]; then out="$out $key"; continue; fi
+    case "$key" in
+      GIT__NAME) ;;
+      GIT__EMAIL) case "$value" in *@*) ;; *) out="$out $key" ;; esac ;;
+      *) [ -n "$(path_shape_error "$value")" ] && out="$out $key" ;;
+    esac
+  done
+  printf '%s' "${out# }"
+}
+
+ask_and_store() {
+  # $@ = keys to ask. Answers are collected first, then the file is rebuilt.
+  local key
+  for key in "$@"; do
+    ask_setting "$key" "$(default_for "$key")"
+    printf -v "VAL_$key" '%s' "$ANSWER"
+  done
+  write_config
+}
+
+INTERACTIVE=0
+is_interactive && INTERACTIVE=1
+
+if [ ! -f "$CONFIG_FILE" ]; then
+  # application.properties is per machine and gitignored; it is generated
+  # here (only this OS's block + GIT__*), never copied from the sample.
+  if [ ! -f "$SAMPLE_FILE" ]; then
+    log "ERROR" "Missing config file $CONFIG_FILE and its template $SAMPLE_FILE"
+    exit 1
+  fi
+  if [ "$INTERACTIVE" = 1 ]; then
+    log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
+    # shellcheck disable=SC2086
+    ask_and_store $REQUIRED_KEYS
+    log "Created $CONFIG_FILE (only the LINUX__ block and GIT__ block) with your answers."
+  else
+    # Sample defaults for this OS's paths; git identity stays empty (the
+    # check below then fails by design - it can only be filled in by hand).
+    write_config
+    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__ block and GIT__ block)."
+  fi
 fi
-if [ -z "$INSTALL_DIR_RAW" ]; then
-  log "ERROR" "$CONFIG_FILE is missing or has an empty value for LINUX__INSTALL_DIR (see application.properties.sample)"
-  exit 1
+
+if [ "$INTERACTIVE" = 1 ]; then
+  EXTRA_WARNED=0
+  while :; do
+    MISSING="$(invalid_keys)"
+    EXTRA="$(extra_keys "$CONFIG_FILE")"
+    if [ -n "$EXTRA" ] && [ "$EXTRA_WARNED" = 0 ]; then
+      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__ block and GIT__ block (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
+      EXTRA_WARNED=1
+    fi
+    if [ -n "$MISSING" ]; then
+      log "WARN" "$CONFIG_FILE has missing/empty/invalid required value(s): ${MISSING// /, } - asking for them now."
+      # shellcheck disable=SC2086
+      ask_and_store $MISSING
+      log "Saved $CONFIG_FILE."
+      continue
+    fi
+    log "Current settings from $CONFIG_FILE:"
+    for key in $PATH_KEYS; do
+      printf '  %-24s %s\n' "$key" "$(resolve_configured_path "$key" "$(get_config_value "$key")")" >&2
+    done
+    printf '  %-24s %s\n' GIT__NAME "$(get_config_value GIT__NAME)" >&2
+    printf '  %-24s %s\n' GIT__EMAIL "$(get_config_value GIT__EMAIL)" >&2
+    CHOICE=""
+    while [ -z "$CHOICE" ]; do
+      ask "Use these settings? [Y/n/e]" "y"
+      case "$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')" in
+        y|yes) CHOICE="y" ;;
+        n|no) CHOICE="n" ;;
+        e|edit) CHOICE="e" ;;
+        *) log "WARN" "Please answer Y, n or e." ;;
+      esac
+    done
+    if [ "$CHOICE" = "y" ]; then
+      # Confirmed: a file with extra keys is normalized to the single-OS layout.
+      if [ -n "$EXTRA" ]; then
+        write_config
+        log "Saved $CONFIG_FILE without: ${EXTRA// /, }"
+      fi
+      break
+    fi
+    if [ "$CHOICE" = "n" ]; then
+      log "WARN" "Aborted by user: nothing was installed and $CONFIG_FILE was left untouched. Edit it and re-run prereq.sh."
+      exit 1
+    fi
+    # shellcheck disable=SC2086
+    ask_and_store $REQUIRED_KEYS
+    log "Saved $CONFIG_FILE."
+  done
+else
+  EXTRA="$(extra_keys "$CONFIG_FILE")"
+  if [ -n "$EXTRA" ]; then
+    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__ block and GIT__ block (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
+  fi
+  MISSING="$(invalid_keys)"
+  if [ -n "$MISSING" ]; then
+    log "ERROR" "Non-interactive session and $CONFIG_FILE has missing/empty/invalid required value(s): ${MISSING// /, }. Fill them in (see application.properties.sample) or run prereq.sh from an interactive terminal."
+    exit 1
+  fi
+  log "Non-interactive session: using the existing $CONFIG_FILE as is, no questions asked."
 fi
-DOWNLOADS_DIR="$(resolve_configured_path LINUX__DOWNLOADS_DIR "$DOWNLOADS_DIR_RAW")"
-INSTALL_DIR="$(resolve_configured_path LINUX__INSTALL_DIR "$INSTALL_DIR_RAW")"
+
+# Resolve AFTER the prompts, so everything below (pwsh7 download/install)
+# uses the confirmed values.
+DOWNLOADS_DIR="$(resolve_configured_path LINUX__DOWNLOADS_DIR "$(get_config_value LINUX__DOWNLOADS_DIR)")"
+INSTALL_DIR="$(resolve_configured_path LINUX__INSTALL_DIR "$(get_config_value LINUX__INSTALL_DIR)")"
+BACKUP_DIR="$(resolve_configured_path LINUX__BACKUP_DIR "$(get_config_value LINUX__BACKUP_DIR)")"
 mkdir -p "$DOWNLOADS_DIR" "$INSTALL_DIR"
 log "DownloadsDir: $DOWNLOADS_DIR"
 log "InstallDir:   $INSTALL_DIR"
+log "BackupDir:    $BACKUP_DIR"
 
 DEST_DIR="$INSTALL_DIR/pwsh7"
 PWSH_BIN="$DEST_DIR/pwsh"
