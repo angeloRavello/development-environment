@@ -1,10 +1,11 @@
 #Requires -Version 7.0
-# Installs the Eclipse Temurin JDKs listed in application.properties
-# (JAVA__VERSIONS, e.g. 8,11,17,21,25) side-by-side via mise. Runs under
-# pwsh7 on both Windows and Linux. JAVA__DEFAULT is set as the global
-# default (what `java`/`javac` resolve to with no extra config) and as the
-# JAVA_HOME user variable; the other versions stay installed on disk so any
-# project can pin to them via its own mise.toml without re-downloading.
+# Installs the JDKs listed in application.properties (JAVA__VERSIONS, e.g.
+# 8,11,17,21,25) side-by-side via mise: Eclipse Temurin downloads, or a JDK
+# you already have on disk (JAVA__LOCAL_PATHS). Runs under pwsh7 on both
+# Windows and Linux. JAVA__DEFAULT is set as the global default (what
+# `java`/`javac` resolve to with no extra config) and as the JAVA_HOME user
+# variable; the other versions stay installed so any project can pin to them
+# via its own mise.toml without re-downloading.
 #
 # Temurin specifically (not the generic "openjdk-N" mise resolves by
 # default) - Adoptium keeps Temurin build artifacts available long-term
@@ -13,33 +14,62 @@
 # resolves 8, 11, 17, 21 and 25; a major that Temurin does not publish makes
 # `mise install` fail with its own error.
 #
-# JAVA_HOME (user scope, no admin) points at mise's per-major link
-# <mise installs>/java/temurin-<DEFAULT> - a junction (Windows) / symlink
-# (Linux) that mise keeps pointing at the newest patch, so patch upgrades
-# never need a JAVA_HOME change. Majors removed from JAVA__VERSIONS are NOT
-# uninstalled (destructive); a WARN prints the exact commands.
+# Local JDKs (JAVA__LOCAL_PATHS=<path>[;<path>...], optional): each path is an
+# existing JDK home. Its major is read from <path>/release (JAVA_VERSION), else
+# from `bin/java -version`. That major must be in JAVA__VERSIONS (the list stays
+# the single source of truth) and two paths may not share a major. For such a
+# major nothing is downloaded: `mise link --force java@local-<N> <path>`
+# registers the directory (a junction on Windows / symlink on Linux under
+# <mise installs>/java/local-<N>); it is only re-run when the link points
+# somewhere else. mise never modifies or deletes the target directory.
+#
+# JAVA_HOME (user scope, no admin) points at mise's per-major link for the
+# default: <mise installs>/java/temurin-<DEFAULT> (a junction/symlink mise
+# keeps on the newest patch, so patch upgrades never need a JAVA_HOME change)
+# or <mise installs>/java/local-<DEFAULT> when the default is a local JDK.
 #
 # Steps, in this order:
-#   1. Install. `mise install java@temurin-<N>` resolves the prefix against
-#      the REMOTE list, so it installs every new patch release of that
-#      major as it ships (it is only a no-op when the newest patch is
-#      already installed). Older patches are not removed by mise.
-#   2. Prune. Per major, keep only the two newest installed patches (the
-#      current one and the previous one, as a fallback) and uninstall the
-#      rest. Not `mise prune`: that removes every version no config file
-#      references, and only the default is in the global config, so it
-#      would delete every other major entirely.
-#   3. JAVA_HOME + dropped majors (see above).
-#   4. Certificates. Import every certificate in ~/.config/java/certs into
-#      the cacerts truststore of every installed JDK (see Sync-JdkCerts).
+#   1. Install / link. `mise install java@temurin-<N>` resolves the prefix
+#      against the REMOTE list, so it installs every new patch release of that
+#      major as it ships (a no-op when the newest patch is already there).
+#      Local majors are linked instead. Any failure aborts the stage here, so
+#      nothing below (which removes things) runs after a failed install.
+#   2. `mise use --global` for the default.
+#   3. Prune patches. Per downloaded major, keep only the two newest installed
+#      patches (current + previous as a fallback) and uninstall the rest.
+#   4. JAVA_HOME.
+#   5. Uninstall what is no longer wanted (Get-JavaUninstallPlan): temurin
+#      versions of majors dropped from JAVA__VERSIONS, temurin versions of a
+#      major now covered by a local JDK, and local-<N> links whose major left
+#      the list or whose path left JAVA__LOCAL_PATHS. Only names starting with
+#      "temurin-" or "local-" are ever touched. One failure WARNs and the rest
+#      continue. `mise uninstall` of a linked version removes only the link,
+#      never the JDK directory it points at (verified on a throwaway copy).
+#      Not `mise prune java`: that removes every version no config file
+#      references, and only the default is in the global config, so it would
+#      delete every other major entirely - the plan is targeted instead.
+#   6. Certificates. Import every certificate in ~/.config/java/certs into
+#      the cacerts truststore of every installed JDK, local ones included
+#      (see Sync-JdkCerts).
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
-# Versions and default come from application.properties (JAVA__VERSIONS /
-# JAVA__DEFAULT), validated by Get-JavaConfig.
+# Versions, default and local paths come from application.properties
+# (JAVA__VERSIONS / JAVA__DEFAULT / JAVA__LOCAL_PATHS), validated by Get-JavaConfig.
 $javaConfig = Get-JavaConfig
-$versions = @($javaConfig.Versions | ForEach-Object { "temurin-$_" })
-$default = "temurin-$($javaConfig.Default)"
+# Resolved (and validated) BEFORE anything is installed: a bad local path or a
+# major missing from JAVA__VERSIONS fails fast with nothing half-done.
+$localJdks = Resolve-LocalJdks -Paths $javaConfig.LocalPaths -Versions $javaConfig.Versions
+# A local path inside mise's own java installs (e.g. installs/java/temurin-21)
+# would be uninstalled by step 5 as "superseded" - refuse it up front.
+if ($localJdks.Count -gt 0) {
+  $alreadyInstalled = Get-MiseInstalled -Tool "java"
+  foreach ($info in $localJdks.Values) { Assert-OutsideMiseInstalls -Path $info.Path -Installed $alreadyInstalled -Key "JAVA__LOCAL_PATHS" }
+}
+$localMajors = @($localJdks.Keys | ForEach-Object { [int]$_ })
+$downloadMajors = @($javaConfig.Versions | Where-Object { $localMajors -notcontains $_ })
+$defaultIsLocal = $localMajors -contains $javaConfig.Default
+$default = $defaultIsLocal ? "local-$($javaConfig.Default)" : "temurin-$($javaConfig.Default)"
 $keepPerMajor = 2
 
 # Per-machine certificates (corporate proxy, internal CAs). Kept outside
@@ -48,95 +78,118 @@ $certsDir = Join-Path (Get-HomeDir) ".config" "java" "certs"
 $certAliasPrefix = "devenv-"
 $storePass = "changeit"   # JDK default cacerts password
 
-Write-Log -Tag "java" -Message "Versions to ensure installed: $($versions -join ', ')"
+Write-Log -Tag "java" -Message "Majors wanted: $($javaConfig.Versions -join ', ') (downloaded: $($downloadMajors -join ', '); local: $(if ($localMajors.Count) { $localMajors -join ', ' } else { 'none' }))"
 Write-Log -Tag "java" -Message "Global default will be: $default"
 
-# --- 1. Install ---
-foreach ($v in $versions) {
-  Invoke-ExternalCommand -Exe "mise" -Arguments @("install", "java@$v") -Label "mise install java@$v"
+# Installed java versions as reported by mise: objects with .version
+# (e.g. "temurin-17.0.21+9", "local-21") and .install_path.
+function Get-InstalledJava { return Get-MiseInstalled -Tool "java" }
+
+# What to uninstall, as a pure function (testable with a fake installed list):
+# a list of [pscustomobject]@{ Version; Reason } for
+#   - dropped:    temurin-<N>.* whose major N is not in $Wanted
+#   - superseded: temurin-<N>.* whose major N IS wanted but is covered by a
+#                 local JDK ($LocalMajors) - the download is dead weight
+#   - stale-link: local-<N> whose major N is not in $LocalMajors (the major
+#                 left JAVA__VERSIONS, or its path left JAVA__LOCAL_PATHS)
+# Safety rails: only "temurin-*" and "local-*" names are considered (any other
+# vendor/source is left alone), and nothing the current default resolves to is
+# ever planned: temurin-<Default> when the default is downloaded, local-<Default>
+# when it is local (the latter is never stale by definition).
+function Get-JavaUninstallPlan {
+  param(
+    [Parameter(Mandatory)]$Installed,
+    [Parameter(Mandatory)][int[]]$Wanted,
+    [int[]]$LocalMajors = @(),
+    [Parameter(Mandatory)][int]$Default
+  )
+  $defaultIsLocal = $LocalMajors -contains $Default
+  $plan = @()
+  foreach ($item in $Installed) {
+    $v = [string]$item.version
+    if ($v -match '^temurin-(\d+)[.+]') {
+      $major = [int]$Matches[1]
+      if ($major -eq $Default -and -not $defaultIsLocal) { continue }
+      if ($Wanted -notcontains $major) { $plan += [pscustomobject]@{ Version = $v; Reason = "dropped" } }
+      elseif ($LocalMajors -contains $major) { $plan += [pscustomobject]@{ Version = $v; Reason = "superseded" } }
+    } elseif ($v -match '^local-(\d+)$') {
+      $major = [int]$Matches[1]
+      if ($LocalMajors -contains $major) { continue }
+      $plan += [pscustomobject]@{ Version = $v; Reason = "stale-link" }
+    }
+  }
+  return $plan
 }
 
+# --- 1. Install / link ---
+foreach ($major in $javaConfig.Versions) {
+  if ($localJdks.Contains("$major")) {
+    $info = $localJdks["$major"]
+    Write-Log -Tag "java" -Message "Java ${major}: local JDK $($info.FullVersion) at $($info.Path) - linking, not downloading"
+    Set-MiseLink -Tool "java" -Version "local-$major" -Path $info.Path -Tag "java" | Out-Null
+  } else {
+    Invoke-ExternalCommand -Exe "mise" -Arguments @("install", "java@temurin-$major") -Label "mise install java@temurin-$major"
+  }
+}
+
+# --- 2. Global default ---
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "java@$default") -Label "mise use --global java@$default"
 
-# Installed java versions as reported by mise: objects with .version
-# (e.g. "temurin-17.0.21+9") and .install_path.
-function Get-InstalledJava {
-  $json = & mise ls java --installed --json
-  if ($LASTEXITCODE -ne 0) { throw "mise ls java --installed --json exited with code $LASTEXITCODE" }
-  return @($json | ConvertFrom-Json)
-}
-
-# Sort key that orders patch releases numerically: every digit group is
-# zero-padded, so "17.0.20+101" sorts after "17.0.20+8" and "17.0.21+9"
-# after both.
-function Get-VersionSortKey {
-  param([Parameter(Mandatory)][string]$Version)
-  return (([regex]::Matches($Version, "\d+") | ForEach-Object { $_.Value.PadLeft(10, "0") }) -join ".")
-}
-
-# --- 2. Prune: keep the $keepPerMajor newest patches of each managed major ---
+# --- 3. Prune: keep the $keepPerMajor newest patches of each downloaded major ---
 $installed = Get-InstalledJava
-foreach ($v in $versions) {
-  $major = $v -replace "^temurin-", ""
-  $patches = @($installed | Where-Object { $_.version -match "^temurin-$major\." } |
+foreach ($major in $downloadMajors) {
+  $patches = @($installed | Where-Object { $_.version -match "^temurin-$major[.+]" } |
       Sort-Object -Property { Get-VersionSortKey $_.version } -Descending)
   $keep = @($patches | Select-Object -First $keepPerMajor)
   $remove = @($patches | Select-Object -Skip $keepPerMajor)
-  Write-Log -Tag "java" -Message "$v installed: $($patches.Count), keeping: $(($keep.version) -join ', ')"
+  Write-Log -Tag "java" -Message "temurin-$major installed: $($patches.Count), keeping: $(($keep.version) -join ', ')"
   foreach ($old in $remove) {
     Invoke-ExternalCommand -Exe "mise" -Arguments @("uninstall", "java@$($old.version)") -Label "mise uninstall java@$($old.version)"
   }
 }
 
-# --- 3. JAVA_HOME + dropped majors ---
+# --- 4. JAVA_HOME ---
 
-# Majors present on disk (any patch) that are not in the wanted list:
-# major -> @(exact mise versions). Pure function so it can be tested with a
-# fake installed list.
-function Get-DroppedJavaMajors {
-  param([Parameter(Mandatory)]$Installed, [Parameter(Mandatory)][int[]]$Wanted)
-  $dropped = [ordered]@{}
-  foreach ($item in $Installed) {
-    if ($item.version -notmatch '^temurin-(\d+)[.+]') { continue }
-    $major = [int]$Matches[1]
-    if ($Wanted -contains $major) { continue }
-    if (-not $dropped.Contains("$major")) { $dropped["$major"] = @() }
-    $dropped["$major"] += $item.version
-  }
-  return $dropped
-}
-
-# JAVA_HOME target for one major: mise's own per-major link
-# (<installs>/java/temurin-<N>, always the newest patch), derived from the
-# concrete dir `mise where` returns so no data-dir location is assumed. Falls
-# back to the concrete patch dir (WARN) when the link does not exist.
+# JAVA_HOME target for the default: mise's own per-major link
+# (<installs>/java/<name>, always the newest patch for temurin-<N>; the
+# junction to the user's directory for local-<N>), derived from the
+# concrete dir `mise where` returns so no data-dir location is assumed. For
+# temurin, falls back to the concrete patch dir (WARN) when the link does not exist.
 function Get-JavaHomeLink {
-  param([Parameter(Mandatory)][int]$Major)
-  $whereOut = @(& mise where "java@temurin-$Major")
+  param([Parameter(Mandatory)][int]$Major, [switch]$Local)
+  $name = $Local ? "local-$Major" : "temurin-$Major"
+  $whereOut = @(& mise where "java@$name")
   $concrete = [string]($whereOut | Select-Object -First 1)
-  if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($concrete)) { throw "mise where java@temurin-$Major failed (exit code $LASTEXITCODE)" }
+  if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($concrete)) { throw "mise where java@$name failed (exit code $LASTEXITCODE)" }
   $concrete = $concrete.Trim()
-  $link = Join-Path (Split-Path -Parent $concrete) "temurin-$Major"
+  if ($Local) { return $concrete }
+  $link = Join-Path (Split-Path -Parent $concrete) $name
   $item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
   if ($item -and $item.LinkType) { return $link }
   Write-Log -Tag "java" -Level "WARN" -Message "$link is not a mise link; JAVA_HOME falls back to the concrete patch dir $concrete (re-run this script after patch upgrades)"
   return $concrete
 }
 
-$javaHome = Get-JavaHomeLink -Major $javaConfig.Default
+$javaHome = Get-JavaHomeLink -Major $javaConfig.Default -Local:$defaultIsLocal
 Set-UserEnvVar -Name "JAVA_HOME" -Value $javaHome
 $env:JAVA_HOME = $javaHome
 Write-Log -Tag "java" -Message "JAVA_HOME (user) = $javaHome (open a new terminal to pick it up)"
 
-$dropped = Get-DroppedJavaMajors -Installed (Get-InstalledJava) -Wanted $javaConfig.Versions
-if ($dropped.Count -gt 0) {
-  Write-Log -Tag "java" -Level "WARN" -Message "Installed Temurin majors no longer in JAVA__VERSIONS: $($dropped.Keys -join ', '). Left installed; to remove them run:"
-  foreach ($major in $dropped.Keys) {
-    foreach ($ver in $dropped[$major]) { Write-Log -Tag "java" -Level "WARN" -Message "  mise uninstall java@$ver" }
+# --- 5. Uninstall what is no longer wanted ---
+$plan = @(Get-JavaUninstallPlan -Installed (Get-InstalledJava) -Wanted $javaConfig.Versions -LocalMajors $localMajors -Default $javaConfig.Default)
+if ($plan.Count -eq 0) {
+  Write-Log -Tag "java" -Message "Nothing to uninstall (no dropped, superseded or stale JDKs)"
+}
+foreach ($entry in $plan) {
+  Write-Log -Tag "java" -Message "Uninstalling java@$($entry.Version) ($($entry.Reason))"
+  try {
+    Invoke-ExternalCommand -Exe "mise" -Arguments @("uninstall", "java@$($entry.Version)") -Label "mise uninstall java@$($entry.Version)"
+  } catch {
+    Write-Log -Tag "java" -Level "WARN" -Message "Could not uninstall java@$($entry.Version): $($_.Exception.Message). Continuing; run 'mise uninstall java@$($entry.Version)' by hand."
   }
 }
 
-# --- 4. Certificates ---
+# --- 6. Certificates ---
 
 # Reads every certificate in $Dir (*.crt, *.cer, *.pem, *.der; PEM or DER).
 # A PEM file may hold several certificates (e.g. root + intermediate);
@@ -254,6 +307,14 @@ if (-not (Test-Path -LiteralPath $certsDir)) {
 $desired = Get-DesiredCerts -Dir $certsDir -Prefix $certAliasPrefix
 Write-Log -Tag "java" -Message "Certificates in ${certsDir}: $($desired.Count)"
 foreach ($jdk in Get-InstalledJava) {
+  if ($jdk.version -match '^local-\d+$') {
+    # A JDK the user owns: its cacerts is modified in place (devenv-* aliases
+    # only). A read-only location (e.g. under Program Files) must not fail the stage.
+    Write-Log -Tag "java" -Message "$($jdk.version) is a local JDK ($(Get-LinkTarget -Path $jdk.install_path)): its cacerts is modified in place (only devenv-* entries)"
+    try { Sync-JdkCerts -JdkHome $jdk.install_path -Desired $desired -Prefix $certAliasPrefix }
+    catch { Write-Log -Tag "java" -Level "WARN" -Message "Could not sync certificates into $($jdk.version): $($_.Exception.Message)" }
+    continue
+  }
   Sync-JdkCerts -JdkHome $jdk.install_path -Desired $desired -Prefix $certAliasPrefix
 }
 

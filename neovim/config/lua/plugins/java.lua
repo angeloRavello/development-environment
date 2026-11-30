@@ -16,10 +16,12 @@
 -- whatever maven-compiler-plugin <annotationProcessorPaths> the pom declares.
 --
 -- What this file adds on top:
---   - Every installed Temurin major (discovered under mise's installs, i.e.
---     whatever JAVA__VERSIONS installed) registered as a jdtls runtime, so
+--   - Every installed JDK major (discovered under mise's installs, i.e.
+--     whatever JAVA__VERSIONS installed: `temurin-<N>` downloads, or the
+--     `local-<N>` links of JAVA__LOCAL_PATHS, which win for their major)
+--     registered as a jdtls runtime, so
 --     each project compiles against the JDK its pom asks for. The default is the one JAVA_HOME points at.
---   - jdtls itself runs on the highest installed Temurin >= 21 with a
+--   - jdtls itself runs on the highest installed JDK >= 21 (local included) with a
 --     bounded heap, instead of whatever `java` is first on PATH.
 --   - Workspace data dirs that can't collide between two projects whose
 --     root folders share a name (common across microservice repos).
@@ -30,7 +32,7 @@
 -- multi-module build; raise it (e.g. JDTLS_XMX=2G) for a large monorepo.
 local jdtls_xmx = vim.env.JDTLS_XMX or "1G"
 
--- jdtls itself needs a JDK >= 21. It runs on the highest installed Temurin
+-- jdtls itself needs a JDK >= 21. It runs on the highest installed JDK
 -- major that satisfies this, independent of the JDKs a project compiles
 -- against (those are the runtimes below).
 local min_launcher_major = 21
@@ -75,15 +77,20 @@ local function normalize(path)
   return is_win and p:lower() or p
 end
 
--- Installed Temurin majors, ascending: { { major = 17, path = ".../temurin-17" }, ... }.
--- A directory only counts when it really holds a JDK (bin/java).
+-- Installed JDK majors, ascending: { { major = 17, path = ".../temurin-17" }, ... }.
+-- Two kinds of entry count: `temurin-<N>` (downloaded) and `local-<N>` (a JDK
+-- the user already had on disk, linked by java/install.ps1 from
+-- JAVA__LOCAL_PATHS). When a major has both, the local one wins - it is the one
+-- the user chose. A directory only counts when it really holds a JDK (bin/java;
+-- uv.fs_stat follows the link, so a dangling local link is skipped and the
+-- Temurin of that major, if any, is used instead).
 local function discover_jdks()
   local dir = mise_java_installs_dir()
   local exe = is_win and "java.exe" or "java"
-  local found = {}
+  local by_major = {}
   local handle = uv.fs_scandir(dir)
   if not handle then
-    return found
+    return {}
   end
   while true do
     local name = uv.fs_scandir_next(handle)
@@ -91,10 +98,22 @@ local function discover_jdks()
       break
     end
     local major = name:match("^temurin%-(%d+)$")
+    local is_local = false
+    if not major then
+      major = name:match("^local%-(%d+)$")
+      is_local = major ~= nil
+    end
     local path = vim.fs.joinpath(dir, name)
     if major and uv.fs_stat(vim.fs.joinpath(path, "bin", exe)) then
-      table.insert(found, { major = tonumber(major), path = path })
+      local n = tonumber(major)
+      if is_local or not by_major[n] then
+        by_major[n] = { major = n, path = path }
+      end
     end
+  end
+  local found = {}
+  for _, jdk in pairs(by_major) do
+    table.insert(found, jdk)
   end
   table.sort(found, function(a, b)
     return a.major < b.major
@@ -106,7 +125,7 @@ return {
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
-      -- Every installed Temurin major becomes a jdtls runtime, so each
+      -- Every installed JDK major becomes a jdtls runtime, so each
       -- project compiles against the JDK its pom asks for. Which majors
       -- exist is decided by JAVA__VERSIONS in application.properties
       -- (java/install.ps1), not here. Names must match Eclipse JDT's
@@ -139,7 +158,7 @@ return {
       if not launcher then
         vim.schedule(function()
           vim.notify(
-            ("jdtls needs a JDK >= %d but no Temurin >= %d is installed. Add one to JAVA__VERSIONS in application.properties and run `pwsh java/install.ps1`."):format(
+            ("jdtls needs a JDK >= %d but no JDK >= %d is installed. Add one to JAVA__VERSIONS in application.properties and run `pwsh java/install.ps1`."):format(
               min_launcher_major,
               min_launcher_major
             ),

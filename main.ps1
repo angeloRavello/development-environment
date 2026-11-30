@@ -28,7 +28,7 @@
     3. git        - also hard: neovim's install step needs `git` on PATH to
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-       fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim - "soft" stages: a
+       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
        and tmux no-ops on Windows (no native build); neovim is last
@@ -85,7 +85,8 @@ $Catalog = @(
   New-CatalogEntry -Name "python"           -Needs @("mise") -Description "Python"
   New-CatalogEntry -Name "rust"             -Needs @("mise") -Description "Rust toolchain"
   New-CatalogEntry -Name "zig"              -Needs @("mise") -Description "Zig"
-  New-CatalogEntry -Name "java"             -Needs @("mise") -Description "Temurin JDKs (JAVA__VERSIONS) + JAVA_HOME + certificates"
+  New-CatalogEntry -Name "java"             -Needs @("mise") -Description "JDKs (JAVA__VERSIONS; Temurin or JAVA__LOCAL_PATHS) + JAVA_HOME + certificates"
+  New-CatalogEntry -Name "maven"            -Needs @("mise") -Description "Apache Maven (latest, or MAVEN__LOCAL_PATH)"
   New-CatalogEntry -Name "fzf"              -Needs @("mise") -Description "Fuzzy finder"
   New-CatalogEntry -Name "zoxide"           -Needs @("mise") -Description "Smarter cd (recent directories)"
   New-CatalogEntry -Name "yazi"             -Needs @("mise") -Description "Terminal file manager + config"

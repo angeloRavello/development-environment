@@ -80,7 +80,10 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the WINDOWS__
 # section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL/GIT__SSL_VERIFY and JAVA__VERSIONS/JAVA__DEFAULT.
-# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise.
+# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise. Two more
+# keys, JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, are OPTIONAL (may be empty or absent).
+# When non-empty each path must exist and hold bin/java(.exe) / bin/mvn(.cmd); no
+# versions are detected here (java/install.ps1 and maven/install.ps1 do that).
 # Each path is an absolute Windows path (e.g. "D:\tools\download") or a
 # relative fragment joined with %USERPROFILE% - see
 # application.properties.sample for the full explanation.
@@ -102,6 +105,10 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 $PathKeys = @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR", "WINDOWS__BACKUP_DIR")
 $JavaKeys = @("JAVA__VERSIONS", "JAVA__DEFAULT")
 $RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL", "GIT__SSL_VERIFY") + $JavaKeys
+# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated) and
+# a local Maven home. Empty = download them with mise instead.
+$OptionalKeys = @("JAVA__LOCAL_PATHS", "MAVEN__LOCAL_PATH")
+$KnownKeys = $RequiredKeys + $OptionalKeys
 
 # Parses a JAVA__VERSIONS value ("8, 11,17") into a sorted, de-duplicated
 # int[]; $null when empty or when any entry is not a positive integer.
@@ -115,6 +122,22 @@ function Get-JavaVersionList {
     $list += [int]$p
   }
   return [int[]]@($list | Sort-Object -Unique)
+}
+
+# Error message for an OPTIONAL local-path value ($Exe = "java.exe" / "mvn.cmd"),
+# or $null when it is empty or every ";"-separated path is an existing absolute
+# Windows path holding bin\$Exe. Versions are NOT detected here (java/install.ps1 does).
+function Get-LocalPathListError {
+  param([string]$Value, [string]$Exe)
+  foreach ($part in ($Value -split ';')) {
+    $p = $part.Trim().Trim('"').Trim()
+    if (-not $p) { continue }
+    if ($p -match '^/') { return "'$p' looks like a Linux absolute path. Use a Windows path (e.g. C:\developmentApps\...)." }
+    if (-not (($p -match '^[A-Za-z]:[\\/]') -or ($p -match '^\\\\'))) { return "'$p' must be an absolute Windows path (X:\... or \\server\share)." }
+    if (-not (Test-Path -LiteralPath $p -PathType Container)) { return "'$p' does not exist or is not a folder." }
+    if (-not (Test-Path -LiteralPath (Join-Path $p (Join-Path "bin" $Exe)) -PathType Leaf)) { return "'$p' has no bin\$Exe - it is not a valid home." }
+  }
+  return $null
 }
 
 function Test-InteractiveSession {
@@ -187,7 +210,20 @@ function Read-ConfigSettings {
   param([string[]]$Keys, [hashtable]$Defaults)
   $result = [ordered]@{}
   foreach ($key in $Keys) {
-    if ($PathKeys -contains $key) {
+    if ($OptionalKeys -contains $key) {
+      # Optional: Enter = the shown default (empty when there is none), "-" clears it.
+      $isJava = $key -eq "JAVA__LOCAL_PATHS"
+      $exe = if ($isJava) { "java.exe" } else { "mvn.cmd" }
+      $what = if ($isJava) { "existing JDK homes, separated by semicolons" } else { "an existing Maven home" }
+      while ($true) {
+        $v = Read-Answer -Prompt "$key (optional: $what; Enter = none/keep, - clears)" -Default $Defaults[$key]
+        if ($v -eq "-") { $v = "" }
+        $err = Get-LocalPathListError -Value $v -Exe $exe
+        if ($err) { Write-Log -Level WARN "${key}: $err"; continue }
+        $result[$key] = $v
+        break
+      }
+    } elseif ($PathKeys -contains $key) {
       $result[$key] = Read-PathSetting -Key $key -Default $Defaults[$key]
     } elseif ($key -eq "JAVA__VERSIONS") {
       while ($true) {
@@ -274,6 +310,12 @@ function New-ConfigText {
     "# one that is the system default (must be in the list). Same on every OS.",
     "JAVA__VERSIONS=$($Values['JAVA__VERSIONS'])",
     "JAVA__DEFAULT=$($Values['JAVA__DEFAULT'])",
+    "# OPTIONAL (may be empty = download): existing JDK homes, separated by ;",
+    "# Each major must be in JAVA__VERSIONS. Example: C:\developmentApps\jdk-21.0.2",
+    "JAVA__LOCAL_PATHS=$($Values['JAVA__LOCAL_PATHS'])",
+    "",
+    "# OPTIONAL (may be empty = download): an existing Maven home.",
+    "MAVEN__LOCAL_PATH=$($Values['MAVEN__LOCAL_PATH'])",
     ""
   )
   return ($lines -join "`n")
@@ -289,7 +331,7 @@ function Write-ConfigFile {
 function Save-ConfigValues {
   param([string]$Path, [hashtable]$Config, $Answers)
   $values = [ordered]@{}
-  foreach ($key in $RequiredKeys) {
+  foreach ($key in $KnownKeys) {
     if ($Answers -and $Answers.Contains($key)) { $values[$key] = $Answers[$key] } else { $values[$key] = $Config[$key] }
   }
   Write-ConfigFile -Path $Path -Text (New-ConfigText -Values $values)
@@ -299,7 +341,7 @@ function Save-ConfigValues {
 # block, or anything unknown) - they are dropped whenever the file is rewritten.
 function Get-ExtraConfigKeys {
   param([hashtable]$Config)
-  return @($Config.Keys | Where-Object { $RequiredKeys -notcontains $_ } | Sort-Object)
+  return @($Config.Keys | Where-Object { $KnownKeys -notcontains $_ } | Sort-Object)
 }
 
 function Read-ConfigFile {
@@ -314,8 +356,15 @@ function Read-ConfigFile {
 
 # Required keys that are absent/empty (or, for paths/email, invalid).
 function Get-InvalidConfigKeys {
-  param([hashtable]$Config)
+  param([hashtable]$Config, [switch]$AskAbsentOptional)
   $bad = @()
+  # Optional keys: empty is fine; a non-empty one must pass validation. With
+  # -AskAbsentOptional (interactive) a key missing from the file is asked once.
+  foreach ($key in $OptionalKeys) {
+    if (-not $Config.ContainsKey($key)) { if ($AskAbsentOptional) { $bad += $key }; continue }
+    $exe = if ($key -eq "JAVA__LOCAL_PATHS") { "java.exe" } else { "mvn.cmd" }
+    if (Get-LocalPathListError -Value $Config[$key] -Exe $exe) { $bad += $key }
+  }
   foreach ($key in $RequiredKeys) {
     $v = $Config[$key]
     if ([string]::IsNullOrWhiteSpace($v)) { $bad += $key; continue }
@@ -351,7 +400,7 @@ $interactive = Test-InteractiveSession
 function Get-PromptDefaultsFromSample {
   $sample = Read-ConfigFile -Path $samplePath
   $defaults = @{}
-  foreach ($key in $RequiredKeys) { $defaults[$key] = $sample[$key] }
+  foreach ($key in $KnownKeys) { $defaults[$key] = $sample[$key] }
   $defaults["__SAMPLE_JAVA__DEFAULT"] = $sample["JAVA__DEFAULT"]
   return $defaults
 }
@@ -360,7 +409,7 @@ function Get-PromptDefaults {
   param([hashtable]$Config)
   $defaults = @{}
   $sample = Read-ConfigFile -Path $samplePath
-  foreach ($key in $RequiredKeys) { $defaults[$key] = $Config[$key] }
+  foreach ($key in $KnownKeys) { $defaults[$key] = $Config[$key] }
   foreach ($key in $PathKeys) {
     if ([string]::IsNullOrWhiteSpace($defaults[$key]) -or (Get-WindowsPathShapeError -Value $defaults[$key])) { $defaults[$key] = $sample[$key] }
   }
@@ -378,24 +427,24 @@ if (-not (Test-Path -LiteralPath $configPath)) {
   if (-not (Test-Path -LiteralPath $samplePath)) { throw "Missing config file $configPath and its template $samplePath" }
   if ($interactive) {
     Write-Log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
-    $answers = Read-ConfigSettings -Keys $RequiredKeys -Defaults (Get-PromptDefaults -Config @{})
+    $answers = Read-ConfigSettings -Keys $KnownKeys -Defaults (Get-PromptDefaults -Config @{})
     Save-ConfigValues -Path $configPath -Config @{} -Answers $answers
-    Write-Log "Created $configPath (only the WINDOWS__, GIT__ and JAVA__ blocks) with your answers."
+    Write-Log "Created $configPath (only the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks) with your answers."
   } else {
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     Save-ConfigValues -Path $configPath -Config (Get-PromptDefaultsFromSample) -Answers $null
-    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__, GIT__ and JAVA__ blocks)."
+    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks)."
   }
 }
 
 if ($interactive) {
   while ($true) {
     $cfg = Read-ConfigFile -Path $configPath
-    $missing = @(Get-InvalidConfigKeys -Config $cfg)
+    $missing = @(Get-InvalidConfigKeys -Config $cfg -AskAbsentOptional)
     $extra = @(Get-ExtraConfigKeys -Config $cfg)
     if ($extra.Count -gt 0 -and -not $extraWarned) {
-      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__ and JAVA__ blocks (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
+      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
       $extraWarned = $true
     }
     if ($missing.Count -gt 0) {
@@ -414,6 +463,8 @@ if ($interactive) {
     Write-Host "  GIT__SSL_VERIFY          $($cfg['GIT__SSL_VERIFY'])"
     Write-Host "  JAVA__VERSIONS           $($cfg['JAVA__VERSIONS'])"
     Write-Host "  JAVA__DEFAULT            $($cfg['JAVA__DEFAULT'])"
+    Write-Host "  JAVA__LOCAL_PATHS        $($cfg['JAVA__LOCAL_PATHS'])"
+    Write-Host "  MAVEN__LOCAL_PATH        $($cfg['MAVEN__LOCAL_PATH'])"
     $choice = $null
     while (-not $choice) {
       $a = (Read-Answer -Prompt "Use these settings? [Y/n/e]" -Default "y").ToLowerInvariant()
@@ -432,7 +483,7 @@ if ($interactive) {
       Write-Log -Level WARN "Aborted by user: nothing was installed and $configPath was left untouched. Edit it and re-run prereq.ps1."
       exit 1
     }
-    $answers = Read-ConfigSettings -Keys $RequiredKeys -Defaults (Get-PromptDefaults -Config $cfg)
+    $answers = Read-ConfigSettings -Keys $KnownKeys -Defaults (Get-PromptDefaults -Config $cfg)
     Save-ConfigValues -Path $configPath -Config $cfg -Answers $answers
     Write-Log "Saved $configPath."
   }
@@ -440,7 +491,7 @@ if ($interactive) {
   $cfgNow = Read-ConfigFile -Path $configPath
   $extra = @(Get-ExtraConfigKeys -Config $cfgNow)
   if ($extra.Count -gt 0) {
-    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__ and JAVA__ blocks (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
+    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
   }
   $missing = @(Get-InvalidConfigKeys -Config $cfgNow)
   if ($missing.Count -gt 0) {

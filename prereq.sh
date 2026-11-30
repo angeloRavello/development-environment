@@ -56,7 +56,10 @@ log "Dotfiles repo: $REPO_ROOT"
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the LINUX__
 # section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL/GIT__SSL_VERIFY and JAVA__VERSIONS/JAVA__DEFAULT.
-# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise.
+# ALL EIGHT are required (non-empty) - main.ps1 refuses to run otherwise. Two more
+# keys, JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, are OPTIONAL (may be empty or absent).
+# When non-empty each path must exist and hold bin/java(.exe) / bin/mvn(.cmd); no
+# versions are detected here (java/install.ps1 and maven/install.ps1 do that).
 # Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
 # relative fragment joined with $HOME - see application.properties.sample.
 #
@@ -78,6 +81,32 @@ CONFIG_FILE="$REPO_ROOT/application.properties"
 SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
 PATH_KEYS="LINUX__DOWNLOADS_DIR LINUX__INSTALL_DIR LINUX__BACKUP_DIR"
 REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL GIT__SSL_VERIFY JAVA__VERSIONS JAVA__DEFAULT"
+# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated) and
+# a local Maven home. Empty = download them with mise instead.
+OPTIONAL_KEYS="JAVA__LOCAL_PATHS MAVEN__LOCAL_PATH"
+ALL_KEYS="$REQUIRED_KEYS $OPTIONAL_KEYS"
+
+local_paths_error() {
+  # $1 = key, $2 = value. Prints an error message when the OPTIONAL value is
+  # non-empty and any ";"-separated path is not an existing absolute Linux
+  # path holding bin/java (JAVA__LOCAL_PATHS) or bin/mvn (MAVEN__LOCAL_PATH).
+  # Prints nothing when fine. Versions are NOT detected here.
+  local key="$1" value="$2" exe="mvn" part p
+  [ "$key" = "JAVA__LOCAL_PATHS" ] && exe="java"
+  local IFS=';'
+  for part in $value; do
+    p="${part#"${part%%[![:space:]]*}"}"; p="${p%"${p##*[![:space:]]}"}"
+    p="${p#\"}"; p="${p%\"}"
+    [ -n "$p" ] || continue
+    case "$p" in
+      [A-Za-z]:'\'*|[A-Za-z]:/*|'\\'*|[A-Za-z]:*) printf "'%s' looks like a Windows path. Use an absolute Linux path (e.g. /opt/jdk-21)." "$p"; return 0 ;;
+      /*) ;;
+      *) printf "'%s' must be an absolute path (starting with /)." "$p"; return 0 ;;
+    esac
+    if [ ! -d "$p" ]; then printf "'%s' does not exist or is not a folder." "$p"; return 0; fi
+    if [ ! -f "$p/bin/$exe" ]; then printf "'%s' has no bin/%s - it is not a valid home." "$p" "$exe"; return 0; fi
+  done
+}
 
 is_interactive() { [ "${DEVENV_FORCE_INTERACTIVE:-}" = "1" ] || [ -t 0 ]; }
 
@@ -180,6 +209,13 @@ ask_setting() {
   local key="$1" default="$2" msg resolved err
   while :; do
     case "$key" in
+      JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH)
+        # Optional: Enter = the shown default (empty when none), "-" clears it.
+        ask "$key (optional: existing home(s)$([ "$key" = JAVA__LOCAL_PATHS ] && printf ', separated by semicolons'); Enter = none/keep, - clears)" "$default"
+        [ "$ANSWER" = "-" ] && ANSWER=""
+        msg="$(local_paths_error "$key" "$ANSWER")"
+        if [ -n "$msg" ]; then log "WARN" "$key: $msg"; continue; fi
+        return 0 ;;
       GIT__NAME)  ask "GIT__NAME (your git user.name)" "$default" ;;
       GIT__EMAIL) ask "GIT__EMAIL (your git user.email)" "$default" ;;
       GIT__SSL_VERIFY) ask "GIT__SSL_VERIFY (verify git HTTPS certificates: true or false)" "$default" ;;
@@ -235,7 +271,7 @@ write_config() {
   # current file, else from the sample. Values are read BEFORE the file is
   # overwritten.
   local key var tmp
-  for key in $REQUIRED_KEYS; do
+  for key in $ALL_KEYS; do
     var="VAL_$key"
     if [ -n "${!var+x}" ]; then printf -v "CUR_$key" '%s' "${!var}"
     elif [ -f "$CONFIG_FILE" ]; then printf -v "CUR_$key" '%s' "$(get_config_value "$key")"
@@ -268,11 +304,17 @@ write_config() {
       "# JDKs java/install.ps1 installs (Temurin majors, comma-separated) and the" \
       "# one that is the system default (must be in the list). Same on every OS." \
       "JAVA__VERSIONS=$CUR_JAVA__VERSIONS" \
-      "JAVA__DEFAULT=$CUR_JAVA__DEFAULT"
+      "JAVA__DEFAULT=$CUR_JAVA__DEFAULT" \
+      "# OPTIONAL (may be empty = download): existing JDK homes, separated by ;" \
+      "# Each major must be in JAVA__VERSIONS. Example: /opt/jdk-21.0.2" \
+      "JAVA__LOCAL_PATHS=$CUR_JAVA__LOCAL_PATHS" \
+      "" \
+      "# OPTIONAL (may be empty = download): an existing Maven home." \
+      "MAVEN__LOCAL_PATH=$CUR_MAVEN__LOCAL_PATH"
   } > "$tmp"
   cat "$tmp" > "$CONFIG_FILE"
   rm -f "$tmp"
-  for key in $REQUIRED_KEYS; do unset "VAL_$key"; done
+  for key in $ALL_KEYS; do unset "VAL_$key"; done
 }
 
 extra_keys() {
@@ -280,7 +322,7 @@ extra_keys() {
   # OS's block or unknown ones), space separated.
   local key out=""
   while IFS= read -r key; do
-    case " $REQUIRED_KEYS " in *" $key "*) ;; *) out="$out $key" ;; esac
+    case " $ALL_KEYS " in *" $key "*) ;; *) out="$out $key" ;; esac
   done < <(sed "1s/^$(printf '\357\273\277')//" "$1" | { grep -oE '^[[:space:]]*[A-Za-z0-9_]+[[:space:]]*=' || true; } | tr -d ' \t\r=' | sort -u)
   printf '%s' "${out# }"
 }
@@ -291,6 +333,7 @@ default_for() {
   local key="$1" value=""
   [ -f "$CONFIG_FILE" ] && value="$(get_config_value "$key")"
   case "$key" in
+    JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH) ;;   # optional: the file's value, else empty
     GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
     GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
     GIT__SSL_VERIFY)
@@ -313,7 +356,17 @@ default_for() {
 
 invalid_keys() {
   # Prints the required keys that are missing/empty/invalid in CONFIG_FILE.
-  local key value out=""
+  # $1 = "ask-absent" (interactive): an OPTIONAL key missing from the file is
+  # listed too, so it is asked once. Optional keys may be empty; a non-empty
+  # one must pass local_paths_error.
+  local key value out="" present
+  for key in $OPTIONAL_KEYS; do
+    value="$(get_config_value "$key")"
+    present=0
+    grep -qE "^[[:space:]]*${key}[[:space:]]*=" "$CONFIG_FILE" && present=1
+    if [ "$present" = 0 ]; then [ "${1:-}" = "ask-absent" ] && out="$out $key"; continue; fi
+    [ -n "$(local_paths_error "$key" "$value")" ] && out="$out $key"
+  done
   for key in $REQUIRED_KEYS; do
     value="$(get_config_value "$key")"
     if [ -z "$value" ]; then out="$out $key"; continue; fi
@@ -352,23 +405,23 @@ if [ ! -f "$CONFIG_FILE" ]; then
   if [ "$INTERACTIVE" = 1 ]; then
     log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     # shellcheck disable=SC2086
-    ask_and_store $REQUIRED_KEYS
-    log "Created $CONFIG_FILE (only the LINUX__, GIT__ and JAVA__ blocks) with your answers."
+    ask_and_store $ALL_KEYS
+    log "Created $CONFIG_FILE (only the LINUX__, GIT__, JAVA__ and MAVEN__ blocks) with your answers."
   else
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     write_config
-    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__ and JAVA__ blocks)."
+    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__, JAVA__ and MAVEN__ blocks)."
   fi
 fi
 
 if [ "$INTERACTIVE" = 1 ]; then
   EXTRA_WARNED=0
   while :; do
-    MISSING="$(invalid_keys)"
+    MISSING="$(invalid_keys ask-absent)"
     EXTRA="$(extra_keys "$CONFIG_FILE")"
     if [ -n "$EXTRA" ] && [ "$EXTRA_WARNED" = 0 ]; then
-      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__ and JAVA__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
+      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
       EXTRA_WARNED=1
     fi
     if [ -n "$MISSING" ]; then
@@ -387,6 +440,8 @@ if [ "$INTERACTIVE" = 1 ]; then
     printf '  %-24s %s\n' GIT__SSL_VERIFY "$(get_config_value GIT__SSL_VERIFY)" >&2
     printf '  %-24s %s\n' JAVA__VERSIONS "$(get_config_value JAVA__VERSIONS)" >&2
     printf '  %-24s %s\n' JAVA__DEFAULT "$(get_config_value JAVA__DEFAULT)" >&2
+    printf '  %-24s %s\n' JAVA__LOCAL_PATHS "$(get_config_value JAVA__LOCAL_PATHS)" >&2
+    printf '  %-24s %s\n' MAVEN__LOCAL_PATH "$(get_config_value MAVEN__LOCAL_PATH)" >&2
     CHOICE=""
     while [ -z "$CHOICE" ]; do
       ask "Use these settings? [Y/n/e]" "y"
@@ -410,13 +465,13 @@ if [ "$INTERACTIVE" = 1 ]; then
       exit 1
     fi
     # shellcheck disable=SC2086
-    ask_and_store $REQUIRED_KEYS
+    ask_and_store $ALL_KEYS
     log "Saved $CONFIG_FILE."
   done
 else
   EXTRA="$(extra_keys "$CONFIG_FILE")"
   if [ -n "$EXTRA" ]; then
-    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__ and JAVA__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
+    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
   fi
   MISSING="$(invalid_keys)"
   if [ -n "$MISSING" ]; then

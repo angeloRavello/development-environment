@@ -24,7 +24,8 @@ for that; it was removed - see "Why no external tool" below.)
 | `atac` | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed) | via mise | via mise |
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
-| `java` | `mise install` the Eclipse Temurin majors listed in `JAVA__VERSIONS` (default 8, 11, 17, 21, 25) side-by-side; `JAVA__DEFAULT` set as `mise use --global` default and as the `JAVA_HOME` user variable; keeps 2 patches per major; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
+| `java` | `mise install` the Eclipse Temurin majors listed in `JAVA__VERSIONS` (default 8, 11, 17, 21, 25) side-by-side, or `mise link` a JDK you already have (`JAVA__LOCAL_PATHS`); `JAVA__DEFAULT` set as `mise use --global` default and as the `JAVA_HOME` user variable; keeps 2 patches per major; uninstalls dropped/superseded JDKs; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
+| `maven` | `mise use --global maven@latest` (keeps only the newest), or `mise link` an existing Maven (`MAVEN__LOCAL_PATH`) - [`maven/README.md`](maven/README.md) | via mise | via mise |
 | `fzf` | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md) | via mise | via mise |
 | `zoxide` | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md) | via mise | via mise |
 | `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
@@ -161,14 +162,14 @@ start/finish/elapsed lines.
       and, on Windows only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/
       `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
       `~/.config/<tool>` the same way they do by default on Linux.
-   2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/fzf/
-      zoxide/yazi/tmux/lazygit/lazysql/neovim all need it. If this stage
+   2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
       stages that can't possibly work without it.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -284,10 +285,12 @@ GIT__EMAIL=
 GIT__SSL_VERIFY=true                      # false = git does NOT verify TLS certificates (insecure, see below)
 JAVA__VERSIONS=8,11,17,21,25                 # Temurin majors java/install.ps1 installs, both OSes
 JAVA__DEFAULT=25                              # system default (java/javac, JAVA_HOME); must be in the list
+JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
+MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
 ```
 
 Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
-Linux; `GIT__*` and `JAVA__*` on both). Each directory value can be **relative** (joined
+Linux; `GIT__*`, `JAVA__*` and `MAVEN__*` on both). Each directory value can be **relative** (joined
 with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
@@ -323,6 +326,19 @@ system certificate store, `http.sslCAInfo` or a per-host override - see
 which JDK is the default; it also sets the `JAVA_HOME` user variable to
 mise's `temurin-<DEFAULT>` link. Both are required. After changing them re-run
 `pwsh ./main.ps1 -Tool java` (see [`java/README.md`](java/README.md)).
+Dropping a major from the list **uninstalls** its Temurin JDKs on that run
+(never the default; only `temurin-*`/`local-*` names are touched).
+
+**Local JDK / Maven (optional keys).** `JAVA__LOCAL_PATHS` (`;`-separated
+JDK homes, each major must be in `JAVA__VERSIONS`) and `MAVEN__LOCAL_PATH` (one
+Maven home) let you use installs you already have: they are linked into mise
+(`mise link`, a junction/symlink; your directory is never changed) instead of
+downloaded, and the Temurin download of a covered major is uninstalled. These
+are the **only keys that may be empty or absent** (everything else is
+required). `prereq` asks for them (Enter = empty = download; `-` clears an
+existing value) and rejects paths that do not exist or lack `bin/java(.exe)` /
+`bin/mvn(.cmd)`. Details: [`java/README.md`](java/README.md),
+[`maven/README.md`](maven/README.md).
 In practice:
 
 - **`DOWNLOADS_DIR`** ends up holding the raw `.zip`/`.tar.gz`/self-extracting
@@ -499,7 +515,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, Neovim, rustup/cargo, zig. jdtls telemetry is opt-in and off by
+tmux, atac, Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 
@@ -531,14 +547,15 @@ prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
 prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
 main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
                     stage order, logging, summary
-application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity/SSL_VERIFY, JAVA__ versions
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity/SSL_VERIFY, JAVA__ versions/local JDKs, MAVEN__ local path
 application.properties        - per-machine copy of the sample (gitignored)
 lib/
   common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,
                     Get-AppConfig, Get-AppConfigValue,
                     Get-BootstrapPaths, Get-LatestGithubAsset,
                     Install-PortableZip/TarGz, Add-UserPath, Set-UserEnvVar,
-                    Invoke-ExternalCommand)
+                    Invoke-ExternalCommand, Get-LocalJdkInfo,
+                    Get-LocalMavenInfo, Set-MiseLink)
 <tool>/
   install.ps1    - installs the tool, deploys its config via Sync-DotLink
   <config files> - whatever that tool's install.ps1 deploys

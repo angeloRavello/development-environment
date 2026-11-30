@@ -172,7 +172,7 @@ function Get-AppConfigValue {
 # Default = [int] }. Throws a clear error when a version is not a positive
 # integer, the list is empty, or the default is not in the list.
 function ConvertTo-JavaConfig {
-  param([string]$Versions, [string]$Default)
+  param([string]$Versions, [string]$Default, [string]$LocalPaths = "")
   if ([string]::IsNullOrWhiteSpace($Versions)) { throw "JAVA__VERSIONS is empty (expected e.g. 8,11,17,21,25)" }
   if ([string]::IsNullOrWhiteSpace($Default)) { throw "JAVA__DEFAULT is empty (expected one of JAVA__VERSIONS)" }
   $list = @()
@@ -185,16 +185,233 @@ function ConvertTo-JavaConfig {
   $d = $Default.Trim()
   if ($d -notmatch '^[1-9][0-9]{0,3}$') { throw "JAVA__DEFAULT '$d' is not a positive integer" }
   if ($list -notcontains [int]$d) { throw "JAVA__DEFAULT $d is not in JAVA__VERSIONS ($($list -join ','))" }
-  return [pscustomobject]@{ Versions = [int[]]$list; Default = [int]$d }
+  return [pscustomobject]@{ Versions = [int[]]$list; Default = [int]$d; LocalPaths = [string[]]@(ConvertTo-LocalPathList -Value $LocalPaths) }
 }
 
-# Reads and validates JAVA__VERSIONS / JAVA__DEFAULT from application.properties.
+# Splits a JAVA__LOCAL_PATHS value ("C:\jdk8; C:\jdk21") on ";" (both OSes),
+# trims spaces and surrounding double quotes, and drops empty items. Returns
+# an array (possibly empty - wrap the call in @() to be safe).
+function ConvertTo-LocalPathList {
+  param([AllowEmptyString()][string]$Value)
+  $list = @()
+  foreach ($part in ($Value -split ';')) {
+    $p = $part.Trim().Trim('"').Trim()
+    if ($p) { $list += $p }
+  }
+  return $list
+}
+
+# Reads and validates JAVA__VERSIONS / JAVA__DEFAULT (required) and
+# JAVA__LOCAL_PATHS (optional, may be absent or empty) from application.properties.
 function Get-JavaConfig {
   $config = Get-AppConfig
   foreach ($key in @("JAVA__VERSIONS", "JAVA__DEFAULT")) {
     if (-not $config.ContainsKey($key)) { throw "application.properties is missing key $key (see application.properties.sample)" }
   }
-  return ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"]
+  return ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"] -LocalPaths ([string]$config["JAVA__LOCAL_PATHS"])
+}
+
+# Sort key that orders patch releases numerically: every digit group is
+# zero-padded, so "17.0.20+101" sorts after "17.0.20+8" and "17.0.21+9"
+# after both. The part before "+" (the version) is padded to a fixed number
+# of groups before the build number is appended, so a Temurin respin "17.0.21.1+2"
+# sorts after "17.0.21+9" (comparing all digit groups flat would put "+9"
+# above ".1+2", the opposite of mise's own order).
+function Get-VersionSortKey {
+  param([Parameter(Mandatory)][string]$Version)
+  $parts = $Version -split '\+', 2
+  $main = @([regex]::Matches($parts[0], "\d+") | ForEach-Object { $_.Value })
+  while ($main.Count -lt 8) { $main += "0" }
+  $build = @(if ($parts.Count -gt 1) { [regex]::Matches($parts[1], "\d+") | ForEach-Object { $_.Value } })
+  return (@($main + $build) | ForEach-Object { $_.PadLeft(10, "0") }) -join "."
+}
+
+# Runs an external program with stdout/stderr CAPTURED and a hard timeout
+# (killed when it does not finish in time - same rule as every network call
+# in this repo). Returns ExitCode/StdOut/StdErr. For short probes such as
+# `java -version` / `mvn -v`; use Invoke-ExternalCommand when the program's
+# own output should reach the console.
+function Invoke-ProcessWithTimeout {
+  param(
+    [Parameter(Mandatory)][string]$FilePath,
+    [string[]]$Arguments = @(),
+    [int]$TimeoutSec = 30
+  )
+  $psi = [System.Diagnostics.ProcessStartInfo]::new($FilePath)
+  foreach ($a in $Arguments) { $psi.ArgumentList.Add($a) }
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $proc = [System.Diagnostics.Process]::Start($psi)
+  $outTask = $proc.StandardOutput.ReadToEndAsync()
+  $errTask = $proc.StandardError.ReadToEndAsync()
+  if (-not $proc.WaitForExit($TimeoutSec * 1000)) {
+    try { $proc.Kill($true) } catch { }
+    throw "$FilePath $($Arguments -join ' ') did not finish within ${TimeoutSec}s and was killed"
+  }
+  $proc.WaitForExit()
+  return [pscustomobject]@{ ExitCode = $proc.ExitCode; StdOut = $outTask.Result; StdErr = $errTask.Result }
+}
+
+# Major version from a JAVA_VERSION string: "1.8.0_402" -> 8, "21.0.2" -> 21,
+# "25" -> 25, "17.0.1-ea" -> 17. Throws on anything else.
+function ConvertTo-JavaMajor {
+  param([Parameter(Mandatory)][string]$Version)
+  if ($Version -match '^1\.(\d+)') { return [int]$Matches[1] }
+  if ($Version -match '^(\d+)') { return [int]$Matches[1] }
+  throw "Cannot read a Java major version from '$Version'"
+}
+
+# Describes a JDK home the user already has on disk (JAVA__LOCAL_PATHS entry).
+# Validates bin/java(.exe) exists, then reads the version from
+# <path>/release (JAVA_VERSION="...") and, when that file is missing or has no
+# such line, from `bin/java -version` (stderr, with a timeout).
+# Returns [pscustomobject]@{ Path; Major = [int]; FullVersion = [string] }.
+function Get-LocalJdkInfo {
+  param([Parameter(Mandatory)][string]$Path, [int]$TimeoutSec = 30)
+  $p = $Path.Trim()
+  if (-not (Test-Path -LiteralPath $p -PathType Container)) { throw "JDK path '$p' does not exist or is not a directory" }
+  $exe = Join-Path $p "bin" ($IsWindows ? "java.exe" : "java")
+  if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$p' is not a JDK home: $exe not found" }
+
+  $full = $null
+  $release = Join-Path $p "release"
+  if (Test-Path -LiteralPath $release -PathType Leaf) {
+    $line = Select-String -LiteralPath $release -Pattern '^\s*JAVA_VERSION\s*=\s*"?([^"\r\n]+?)"?\s*$' | Select-Object -First 1
+    if ($line) { $full = $line.Matches[0].Groups[1].Value.Trim() }
+  }
+  if (-not $full) {
+    $run = Invoke-ProcessWithTimeout -FilePath $exe -Arguments @("-version") -TimeoutSec $TimeoutSec
+    $text = $run.StdErr + "`n" + $run.StdOut
+    if ($text -match 'version "([^"]+)"') { $full = $Matches[1] }
+    else { throw "Could not read the Java version of '$p' (no JAVA_VERSION in $release and `java -version` printed: $($text.Trim()))" }
+  }
+  return [pscustomobject]@{ Path = $p; Major = (ConvertTo-JavaMajor -Version $full); FullVersion = $full }
+}
+
+# Turns the JAVA__LOCAL_PATHS entries into major -> info (string keys, so
+# `.Contains("21")` works - integer keys of an ordered dictionary are read as
+# positions). Throws when a JDK's major is not in JAVA__VERSIONS (that list
+# stays the single source of truth) or when two paths are the same major.
+function Resolve-LocalJdks {
+  param([string[]]$Paths = @(), [Parameter(Mandatory)][int[]]$Versions)
+  $map = [ordered]@{}
+  foreach ($path in $Paths) {
+    $info = Get-LocalJdkInfo -Path $path
+    if ($Versions -notcontains $info.Major) {
+      throw "JAVA__LOCAL_PATHS entry '$($info.Path)' is JDK $($info.FullVersion) (major $($info.Major)), but $($info.Major) is not in JAVA__VERSIONS ($($Versions -join ',')). Add $($info.Major) to JAVA__VERSIONS or remove the path."
+    }
+    if ($map.Contains("$($info.Major)")) {
+      throw "JAVA__LOCAL_PATHS has two JDKs of major $($info.Major): '$($map["$($info.Major)"].Path)' and '$($info.Path)'. Keep one per major."
+    }
+    $map["$($info.Major)"] = $info
+  }
+  return $map
+}
+
+# Describes a Maven home the user already has on disk (MAVEN__LOCAL_PATH).
+# Validates bin/mvn (Linux) / bin/mvn.cmd (Windows), then reads the version
+# from lib/maven-core-<version>.jar and, when there is none, from
+# `bin/mvn -v` (needs a JDK: JAVA_HOME or java on PATH).
+# Returns [pscustomobject]@{ Path; Version }.
+function Get-LocalMavenInfo {
+  param([Parameter(Mandatory)][string]$Path, [int]$TimeoutSec = 60)
+  $p = $Path.Trim()
+  if (-not (Test-Path -LiteralPath $p -PathType Container)) { throw "Maven path '$p' does not exist or is not a directory" }
+  $exe = Join-Path $p "bin" ($IsWindows ? "mvn.cmd" : "mvn")
+  if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "'$p' is not a Maven home: $exe not found" }
+
+  $version = $null
+  $lib = Join-Path $p "lib"
+  if (Test-Path -LiteralPath $lib -PathType Container) {
+    $jar = Get-ChildItem -LiteralPath $lib -File -Filter "maven-core-*.jar" | Select-Object -First 1
+    if ($jar -and $jar.Name -match '^maven-core-(\d.*)\.jar$') { $version = $Matches[1] }
+  }
+  if (-not $version) {
+    $run = Invoke-ProcessWithTimeout -FilePath $exe -Arguments @("-v") -TimeoutSec $TimeoutSec
+    if (($run.StdOut + "`n" + $run.StdErr) -match 'Apache Maven (\d[^\s]*)') { $version = $Matches[1] }
+    else { throw "Could not read the Maven version of '$p' (no lib/maven-core-*.jar and `mvn -v` printed: $(($run.StdOut + $run.StdErr).Trim())). mvn needs JAVA_HOME or java on PATH." }
+  }
+  return [pscustomobject]@{ Path = $p; Version = $version }
+}
+
+# Installed versions of a mise tool as reported by mise: objects with
+# .version (e.g. "temurin-17.0.21+9", "local-21") and .install_path.
+function Get-MiseInstalled {
+  param([Parameter(Mandatory)][string]$Tool)
+  $json = & mise ls $Tool --installed --json
+  if ($LASTEXITCODE -ne 0) { throw "mise ls $Tool --installed --json exited with code $LASTEXITCODE" }
+  $text = ($json -join "`n").Trim()
+  if (-not $text) { return @() }
+  return @($text | ConvertFrom-Json)
+}
+
+# Throws when a JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH entry lies inside mise's
+# own installs directory for that tool (the parent of the install_path of any
+# entry in $Installed, from Get-MiseInstalled), either as given or via the final
+# target when $Path is itself a link. Such a path (e.g. installs/java/temurin-21
+# or a concrete temurin-21.0.x dir) would be linked as local-<N> and then
+# deleted by the uninstall step ("superseded"), leaving a dangling link and a
+# broken JAVA_HOME. With nothing installed there is nothing to compare against
+# (and nothing that could be uninstalled), so it returns.
+function Assert-OutsideMiseInstalls {
+  param(
+    [Parameter(Mandatory)][string]$Path,
+    [AllowNull()]$Installed,
+    [Parameter(Mandatory)][string]$Key
+  )
+  $first = @($Installed) | Where-Object { $_ -and $_.install_path } | Select-Object -First 1
+  if (-not $first) { return }
+  $toolDir = Get-NormalizedPathEntry (Split-Path -Parent ([string]$first.install_path))
+  $candidates = @(Get-NormalizedPathEntry $Path)
+  try {
+    $target = [System.IO.Directory]::ResolveLinkTarget($Path, $true)
+    if ($target) { $candidates += Get-NormalizedPathEntry $target.FullName }
+  } catch { }
+  $sep = [string][System.IO.Path]::DirectorySeparatorChar
+  foreach ($c in $candidates) {
+    if ($c -eq $toolDir -or $c.StartsWith($toolDir + $sep)) {
+      throw "$Key entry '$Path' is inside mise's own install directory ($toolDir). Point it at a home outside mise's data dir (a mise-managed install would be uninstalled by this script and the link left dangling), or leave $Key empty to let mise manage it."
+    }
+  }
+}
+
+# Target of a junction/symlink, or $null when $Path is not a link. Windows
+# junction targets can carry a "\\?\" prefix - removed so they compare.
+function Get-LinkTarget {
+  param([Parameter(Mandatory)][string]$Path)
+  $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+  if (-not $item -or -not $item.LinkType) { return $null }
+  $target = [string](@($item.Target) | Select-Object -First 1)
+  return $target -replace '^\\\\\?\\', ''
+}
+
+# Registers an existing directory as `<Tool>@<Version>` in mise
+# (`mise link --force`: a junction on Windows, a symlink on Linux under
+# <mise installs>/<tool>/<version>). Idempotent: when that version is already
+# linked to $Path nothing is run (returns $false); a link to a different
+# directory is replaced (returns $true). mise only ever creates/removes the
+# link - the target directory is never touched (mise uninstall of a linked
+# version removes the link only).
+function Set-MiseLink {
+  param(
+    [Parameter(Mandatory)][string]$Tool,
+    [Parameter(Mandatory)][string]$Version,
+    [Parameter(Mandatory)][string]$Path,
+    [string]$Tag = "common"
+  )
+  $existing = Get-MiseInstalled -Tool $Tool | Where-Object { $_.version -eq $Version } | Select-Object -First 1
+  if ($existing) {
+    $current = Get-LinkTarget -Path $existing.install_path
+    if ($current -and (Get-NormalizedPathEntry $current) -eq (Get-NormalizedPathEntry $Path)) {
+      Write-Log -Tag $Tag -Message "$Tool@$Version already linked to $Path - skipping"
+      return $false
+    }
+    Write-Log -Tag $Tag -Message "$Tool@$Version currently points at '$current' - relinking to $Path"
+  }
+  Invoke-ExternalCommand -Exe "mise" -Arguments @("link", "--force", "$Tool@$Version", $Path) -Label "mise link --force $Tool@$Version $Path"
+  return $true
 }
 
 # Throws unless every required application.properties value is filled in: the
@@ -230,6 +447,18 @@ function Test-AppConfigComplete {
   if ($config["JAVA__VERSIONS"] -and $config["JAVA__DEFAULT"]) {
     try { $null = ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"] }
     catch { $bad += "JAVA__VERSIONS/JAVA__DEFAULT ($($_.Exception.Message))" }
+  }
+  # JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH are the only OPTIONAL keys: absent
+  # or empty is fine (the tool is downloaded instead). When set, every path
+  # must be an existing JDK / Maven home. Which major a JDK is (and that it
+  # is in JAVA__VERSIONS) is checked later, by java/install.ps1.
+  $javaExe = $IsWindows ? "java.exe" : "java"
+  foreach ($p in @(ConvertTo-LocalPathList -Value ([string]$config["JAVA__LOCAL_PATHS"]))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $p "bin" $javaExe) -PathType Leaf)) { $bad += "JAVA__LOCAL_PATHS ('$p' is not an existing JDK home: bin/$javaExe not found)" }
+  }
+  $mvnExe = $IsWindows ? "mvn.cmd" : "mvn"
+  foreach ($p in @(ConvertTo-LocalPathList -Value ([string]$config["MAVEN__LOCAL_PATH"]))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $p "bin" $mvnExe) -PathType Leaf)) { $bad += "MAVEN__LOCAL_PATH ('$p' is not an existing Maven home: bin/$mvnExe not found)" }
   }
   if ($bad.Count -gt 0) {
     $path = Join-Path (Split-Path -Parent $PSScriptRoot) "application.properties"

@@ -4,9 +4,11 @@
 # gitignored (it can hold personal data such as your git identity). This
 # sample is a REFERENCE that documents both OS blocks; prereq.ps1 / prereq.sh
 # ask you for the values and write application.properties with ONLY your OS
-# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__* and JAVA__*
-# blocks - prereq keeps only your OS block. Every value is required (main.ps1 refuses
-# to run with an empty one). Edit application.properties afterwards (or
+# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__*, JAVA__* and
+# MAVEN__* blocks - prereq keeps only your OS block. Every value is required
+# (main.ps1 refuses to run with an empty one) EXCEPT the two optional keys
+# JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, which may be absent or empty.
+# Edit application.properties afterwards (or
 # re-run prereq to be asked again); never edit this sample for one machine.
 #
 # Format: plain KEY=value lines, "#" comments, no quoting needed. Keys are
@@ -14,7 +16,8 @@
 #   WINDOWS__*  read only when running on Windows
 #   LINUX__*    read only when running on Linux
 #   GIT__*      git identity + TLS verification switch, used on both OSes
-#   JAVA__*     JDK versions to install + default, used on both OSes
+#   JAVA__*     JDK versions to install + default (+ optional local JDKs), both OSes
+#   MAVEN__*    optional local Maven, used on both OSes
 # Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
 # runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
 # (everything else, via lib/common.ps1) - and the first two run before pwsh7
@@ -56,9 +59,24 @@
 # versions (positive integers, spaces allowed, order irrelevant, duplicates
 # ignored) - the format has no arrays. JAVA__DEFAULT must be one of them: it
 # is what `java`/`javac` resolve to and what JAVA_HOME (user variable) points
-# at. Removing a major from the list does NOT uninstall it (the install log
-# prints the `mise uninstall` command). After changing them, re-run
-# `pwsh ./main.ps1 -Tool java`.
+# at. Removing a major from the list UNINSTALLS its Temurin JDKs on the next
+# `pwsh ./main.ps1 -Tool java` (never the default). After changing them,
+# re-run that command.
+#
+# JAVA__LOCAL_PATHS (OPTIONAL, may be empty): JDKs you already have on disk,
+# ";"-separated on both OSes (spaces around items are trimmed, empty items
+# ignored), each an ABSOLUTE path to a JDK home (the folder with bin/java).
+# The major is read from <path>/release, else from `bin/java -version`; it must
+# be in JAVA__VERSIONS, and two paths cannot share a major. For that major
+# nothing is downloaded: mise links it as java@local-<N> (the directory is
+# never modified or deleted by mise). java/install.ps1 does import
+# ~/.config/java/certs into its cacerts. Its Temurin download is uninstalled.
+# Removing the path later removes the link (not your directory).
+#
+# MAVEN__LOCAL_PATH (OPTIONAL, may be empty): an existing Maven home (the
+# folder with bin/mvn, bin/mvn.cmd on Windows). Empty: maven/install.ps1
+# installs the latest Maven with mise and keeps only the newest.
+# These two are the ONLY keys allowed to be empty.
 #
 # Absolute-path examples (uncomment and adapt in application.properties,
 # not here):
@@ -83,3 +101,10 @@ GIT__SSL_VERIFY=true
 
 JAVA__VERSIONS=8,11,17,21,25
 JAVA__DEFAULT=25
+# Optional, may be empty (JDKs are then downloaded). Example:
+#JAVA__LOCAL_PATHS=C:\developmentApps\jdk-21.0.2
+JAVA__LOCAL_PATHS=
+
+# Optional, may be empty (Maven is then downloaded). Example:
+#MAVEN__LOCAL_PATH=C:\developmentApps\apache-maven-3.9.9
+MAVEN__LOCAL_PATH=
