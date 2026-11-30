@@ -10,10 +10,11 @@ There is no build, lint, or test suite — this is configuration, not applicatio
 
 ## Commands
 
-- **Step 1, fresh machine (Windows, non-admin PowerShell):** `powershell -ExecutionPolicy Bypass -File .\prereq.ps1` — only installs pwsh7 (and creates `paths.env`); it does not install tools and does not hand off.
+- **Step 1, fresh machine (Windows, non-admin PowerShell):** `powershell -ExecutionPolicy Bypass -File .\prereq.ps1` — only installs pwsh7 (and creates `application.properties`); it does not install tools and does not hand off.
 - **Step 1, fresh machine (Linux):** `bash prereq.sh`
 - **Step 2, in a NEW terminal (both OSes):** `pwsh ./main.ps1` (interactive menu), `pwsh ./main.ps1 -All` (everything, non-interactive), `pwsh ./main.ps1 -Tool lazysql` / `-Tool neovim,fonts` (a selection; `pwsh -File` passes `a,b` as one string, `main.ps1` splits it), `pwsh ./main.ps1 -List` (tools + descriptions, then exit).
 - **Test one tool in isolation** (fastest inner loop when editing a single `install.ps1`): `pwsh <tool>/install.ps1`, e.g. `pwsh wezterm/install.ps1`
+- **Set/refresh the git identity** after editing `GIT__NAME`/`GIT__EMAIL` in `application.properties`: `pwsh ./main.ps1 -Tool git` (writes `~/.gitconfig.local`).
 - **Parse-check a script without running it:** `pwsh -Command "[System.Management.Automation.Language.Parser]::ParseFile('<path>', [ref]$null, [ref]$null)"` — any parse errors land in the second `[ref]` output
 - Always open a **new terminal** after a bootstrap run before verifying PATH/env var changes — they're written to `HKCU\Environment` / shell profiles, not the current process.
 
@@ -51,8 +52,8 @@ This repo previously used [rotz](https://volllly.github.io/rotz) (a Rust dotfile
 prereq.ps1       - Windows step 1 (stock PowerShell 5.1): installs pwsh7, no hand-off
 prereq.sh        - Linux step 1 (bash): installs pwsh7, no hand-off
 main.ps1         - pwsh7 orchestrator: tool catalog, menu/-All/-Tool/-List, stage order (see below), logging, summary
-paths.env.sample - tracked template: DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR defaults (see below)
-paths.env        - per-machine copy of the sample (GITIGNORED, created automatically if missing)
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs + GIT__ identity (see below)
+application.properties - per-machine copy of the sample (GITIGNORED, created automatically if missing)
 lib/
   common.ps1     - shared functions, see next section
 <tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim
@@ -80,7 +81,7 @@ When the user asks for documentation of another tool, add a `<tool>/README.md` f
 `lib/common.ps1` functions, all used by `main.ps1` and/or per-tool `install.ps1`:
 - `Write-Log` — the standard log line (see below).
 - `Invoke-Stage` — runs a named scriptblock, logs start/finish/elapsed via `Write-Log`, `-ContinueOnError` swallows a throw into a logged `ERROR` + `$false` return instead of propagating.
-- `Get-BootstrapPaths` / `Resolve-ConfiguredPath` — resolve `paths.env` (see below).
+- `Get-BootstrapPaths` / `Resolve-ConfiguredPath` — resolve `application.properties` (`Get-AppConfig`/`Get-AppConfigValue` read it; see below).
 - `Get-LatestGithubAsset`, `Install-PortableZip`, `Install-PortableTarGz` — GitHub release download helpers.
 - `Add-UserPath`, `Set-UserEnvVar` — persist PATH/env vars, branching on `$IsWindows`/`$IsLinux` (registry vs. `~/.profile`/`~/.bashrc`).
 - `Test-DotLinkUpToDate`, `Sync-DotLink` — config deployment (see "Deploying dotfiles" below).
@@ -88,7 +89,7 @@ When the user asks for documentation of another tool, add a `<tool>/README.md` f
 
 ## Bootstrap flow — one ordered tool table in `main.ps1`
 
-1. `prereq.ps1`/`prereq.sh` install pwsh7 and create `paths.env` if missing. They do **not** hand off: they log "open a NEW terminal and run `pwsh ./main.ps1`" (PATH changes only reach new terminals anyway).
+1. `prereq.ps1`/`prereq.sh` install pwsh7 and create `application.properties` if missing. They do **not** hand off: they log "open a NEW terminal and run `pwsh ./main.ps1`" (PATH changes only reach new terminals anyway).
 2. `main.ps1` (pwsh7, both OSes). Entry modes: `-All` (everything, non-interactive), `-Tool <names>` (comma/space separated, case-insensitive, unknown name throws listing valid ones; mutually exclusive with `-All`), `-List` (print and exit), no params → numbered menu (`A` all, numbers like `3,5 7`, `Q` quit; invalid input re-prompts; refuses with a message pointing at `-All`/`-Tool` when `[Environment]::UserInteractive` is false or stdin is redirected).
 3. **`$Catalog` is the single source of truth**: ordered `New-CatalogEntry` rows (name, folder, description, `-Needs` hard deps, `-Platform`, `-Hard`). Canonical order: `mise`, `git`, `fonts`, `wezterm`, `windows-terminal`, `atac`, `gh`, `python`, `rust`, `zig`, `java`, `fzf`, `zoxide`, `yazi`, `tmux`, `lazygit`, `lazysql`, `neovim`. `Needs` was verified per `install.ps1`: every mise-installed tool needs `mise` (atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim); `neovim` and `tmux` (clones TPM/plugins) also need `git`; `fonts`, `wezterm`, `windows-terminal`, `git`, `mise` need neither.
 4. `Get-InstallPlan` turns the selection into the run list, in canonical order: selected tools plus every dependency not selected **and not already resolvable via `Get-Command`** (so `-Tool lazysql` on a machine with mise runs only lazysql). `-All`/`A` is just "select everything".
@@ -105,15 +106,19 @@ Adding a tool: add a `New-CatalogEntry` row in install order (after whatever it 
 
 ## pwsh7 boundary: `prereq.ps1`/`prereq.sh` vs. everything else
 
-`prereq.ps1` (Windows, stock PowerShell 5.1) and `prereq.sh` (Linux, bash), both at the repo root, are the only scripts not written against pwsh7 — their entire job is installing pwsh7 itself, which can't be done by a pwsh7 script. They deliberately do **not** dot-source `lib/common.ps1` (it uses `$IsWindows`/`$IsLinux`, which don't exist under Windows PowerShell 5.1) and carry their own small, intentionally duplicated copies of: the standard log function, `paths.env` parsing/resolution including the create-from-sample step (`Resolve-ConfiguredPathWindows` in `prereq.ps1`, `resolve_configured_path` in `prereq.sh`), and portable-zip/tarball download+extract logic. This is the one deliberate piece of duplication in the repo — everything past pwsh7 installation lives in exactly one place. `main.ps1` itself starts with `#Requires -Version 7.0` plus an explicit version check that throws a clear error if invoked under 5.1 directly, so skipping `prereq.ps1`/`prereq.sh` (or running it with `powershell` instead of `pwsh`) fails fast instead of confusingly.
+`prereq.ps1` (Windows, stock PowerShell 5.1) and `prereq.sh` (Linux, bash), both at the repo root, are the only scripts not written against pwsh7 — their entire job is installing pwsh7 itself, which can't be done by a pwsh7 script. They deliberately do **not** dot-source `lib/common.ps1` (it uses `$IsWindows`/`$IsLinux`, which don't exist under Windows PowerShell 5.1) and carry their own small, intentionally duplicated copies of: the standard log function, `application.properties` parsing/resolution including the create-from-sample step (`Resolve-ConfiguredPathWindows` in `prereq.ps1`, `resolve_configured_path` in `prereq.sh`), and portable-zip/tarball download+extract logic. This is the one deliberate piece of duplication in the repo — everything past pwsh7 installation lives in exactly one place. `main.ps1` itself starts with `#Requires -Version 7.0` plus an explicit version check that throws a clear error if invoked under 5.1 directly, so skipping `prereq.ps1`/`prereq.sh` (or running it with `powershell` instead of `pwsh`) fails fast instead of confusingly.
 
-## `paths.env` / `paths.env.sample`: DOWNLOADS_DIR / INSTALL_DIR / BACKUP_DIR
+## `application.properties` / `application.properties.sample`: WINDOWS__ / LINUX__ / GIT__ keys
 
-`paths.env` lives at the repo root, is **per machine and gitignored**; the tracked `paths.env.sample` is the template, with safe defaults relative to home (`.local/downloads`, `.local/opt`, `.local/backup`) and the absolute `_WINDOWS`/`_LINUX` examples commented out. All three parsers create `paths.env` by copying the sample (and log the new file's path plus "edit it to change install locations") when it doesn't exist, then continue: `Get-BootstrapPaths` (`lib/common.ps1`, pwsh7, repo root = parent of `$PSScriptRoot`) and the two prereq scripts' own hand-rolled copies (PowerShell 5.1 and bash). Never put machine-specific values in the sample, and never track `paths.env`.
+`application.properties` lives at the repo root, is **per machine and gitignored** (it holds personal data: the git identity); the tracked `application.properties.sample` is the template, with generic defaults relative to home (`.local/downloads`, `.local/opt`, `.local/backup`) for both sections, empty `GIT__NAME`/`GIT__EMAIL`, and absolute-path examples commented out. All three parsers create `application.properties` by copying the sample (and log the new file's path) when it doesn't exist, then continue: `Get-AppConfig` (`lib/common.ps1`, pwsh7, repo root = parent of `$PSScriptRoot`; `Get-AppConfigValue -Key` for a single value; `Get-BootstrapPaths` is built on it) and the two prereq scripts' own hand-rolled copies (PowerShell 5.1 and bash). Never put machine-specific values in the sample, and never track `application.properties`.
 
-Plain `KEY=value` text (not YAML/PSD1) — read by those three different runtimes. If you add a new key, update the sample and all three parsers.
+Plain `KEY=value` text (not YAML/PSD1), `#` comments, no quoting — read by those three different runtimes. Keys use a double-underscore section separator: `WINDOWS__DOWNLOADS_DIR`/`WINDOWS__INSTALL_DIR`/`WINDOWS__BACKUP_DIR`, the same three under `LINUX__`, and `GIT__NAME`/`GIT__EMAIL`. Each OS reads only its own section; a missing/empty key for the running OS throws an error naming the key. If you add a new key, update the sample and all three parsers.
 
-Each key is either relative to `$HOME`/`%USERPROFILE%` (joined at runtime) or an **absolute path** (e.g. `DOWNLOADS_DIR=D:\tools\download`), resolved by `Resolve-ConfiguredPath` (`lib/common.ps1`) / the prereq scripts' equivalents. Absolute paths are OS-specific — a bare key can be overridden per OS with a `_WINDOWS`/`_LINUX` suffixed key (checked first, falls back to the bare key). A value that's absolute but shaped for the *other* OS (Windows drive letter on Linux, or vice versa) throws a clear error naming the suffixed key to add, rather than silently mangling the path. **Bash gotcha found and fixed while building this**: an unquoted `\\` in a `case` glob pattern matches two literal backslashes, not one — matching a single-backslash Windows path requires a quoted `'\'` in the pattern (`[A-Za-z]:'\'*`), not `\\`.
+Each directory value is either relative to `$HOME`/`%USERPROFILE%` (joined at runtime) or an **absolute path** (e.g. `WINDOWS__DOWNLOADS_DIR=D:\tools\download`), resolved by `Resolve-ConfiguredPath` (`lib/common.ps1`) / the prereq scripts' equivalents. An absolute value shaped for the *other* OS than its section (a `/...` path under `WINDOWS__`, a drive letter under `LINUX__`) throws a clear error naming the key, rather than silently mangling the path. **Bash gotcha found and fixed while building this**: an unquoted `\\` in a `case` glob pattern matches two literal backslashes, not one — matching a single-backslash Windows path requires a quoted `'\'` in the pattern (`[A-Za-z]:'\'*`), not `\\`.
+
+**Git identity flow:** `git/gitconfig` has no `[user]` section; it has `[include] path = ~/.gitconfig.local`. `git/install.ps1` (`Set-GitIdentity`, after git is installed and `gitconfig` is synced) reads `GIT__NAME`/`GIT__EMAIL` and writes them to `~/.gitconfig.local` with the installed git (`git config --file`), logging `SET` or `OK` per key and rewriting only on difference. Empty/missing values → a WARN to fill them in and re-run `pwsh ./main.ps1 -Tool git`; empty values are never written and no other key in that file is touched.
+
+**Long paths check (Windows):** right after the environment stage `main.ps1` runs `Test-WindowsLongPaths`, which only *reads* `HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem` `LongPathsEnabled` (no admin needed) and logs OK or a WARN with the exact elevated command. The repo never writes it (admin); git copes through `core.longpaths` in `git/gitconfig`.
 
 `Install-PortableZip`/`Install-PortableTarGz` take `-DownloadsDir`/`-DestDir` derived from this — no script hardcodes `.local/opt/<tool>` or a temp path. Every install script resolves its executable dynamically from inside its own `INSTALL_DIR` subfolder (`Get-ChildItem -Recurse` for the binary name) rather than assuming an exact archive layout.
 
@@ -155,7 +160,7 @@ Two `lib/common.ps1` helpers have optional params for exactly this, unused by ev
 ## Core invariant: no hardcoded paths, no admin/sudo
 
 Every install path in this repo is derived from `$env:USERPROFILE`/`$HOME`, never a hardcoded drive letter or absolute path, so it behaves the same whether Windows puts user profiles on `C:` or `D:`:
-- Portable tool downloads/installs: `DOWNLOADS_DIR`/`INSTALL_DIR` from `paths.env` — defaults to `~/.local/downloads` and `~/.local/opt/<tool>`
+- Portable tool downloads/installs: `DOWNLOADS_DIR`/`INSTALL_DIR` from the current OS section of `application.properties` — defaults to `~/.local/downloads` and `~/.local/opt/<tool>`
 - mise's own data: `~/.local/share/mise`, `~/.local/bin` (Linux mise binary only) — mise's own convention, not ours
 - Config files: `~/.config/<tool>/...` on both OSes
 
@@ -191,7 +196,7 @@ Every `Invoke-WebRequest`/`Invoke-RestMethod` call passes an explicit `-TimeoutS
 ## Gotchas
 
 - **Never commit a tracked `mise/config.toml` at the repo root.** `mise` recognizes `mise/config.toml` (relative to cwd) as one of its own local-project config file names, so a repo-tracked one makes every `mise` invocation from inside this repo prompt to "trust" and load it as a project config. Tool versions are pinned instead by each tool's `install.ps1` running `mise use --global <tool>`, which writes straight to mise's real global config (`~/.config/mise/config.toml`).
-- `git/gitconfig` ships without `user.name`/`user.email` — these must be set per-machine (`git config --global user.name "..."`) or by editing the tracked file directly (then re-run the bootstrap, or call `Sync-DotLink` by hand, to redeploy it — editing the file alone doesn't touch what's already deployed at `~/.gitconfig`).
+- `git/gitconfig` ships without `user.name`/`user.email`: the identity is per machine and lives in `GIT__NAME`/`GIT__EMAIL` of `application.properties`; `git/install.ps1` writes it to `~/.gitconfig.local`, which the tracked config includes. Never put it back in the tracked file. Editing `application.properties` alone changes nothing until you re-run `pwsh ./main.ps1 -Tool git`.
 - `gh/install.ps1` only installs the binary — `gh auth login` (interactive browser/device-code flow) and, if needed, `gh auth setup-git` (wires `gh` in as git's credential helper so HTTPS `push`/`pull` authenticate through it) are manual per-machine steps, same spirit as `user.name`/`user.email` above — see README.md's "Configuring GitHub CLI" section.
 - **yazi on Windows reads `%APPDATA%\yazi\config`, not `~/.config/yazi`**, unless `YAZI_CONFIG_HOME` is set (confirmed with `yazi --debug`, "Config" section). `yazi/install.ps1` sets `YAZI_CONFIG_HOME=~/.config/yazi` (Windows only — Linux already defaults there) and moves any leftover `%APPDATA%\yazi\config` into `BackupDir`. Before this, every file it deployed was silently ignored on Windows. `yazi/init.lua` enables the built-in zoxide plugin's `update_db`, and `zoxide`/`fzf` have their own stages (`zoxide/`, `fzf/`) that run before `yazi`, so `g z`/`Z` jumps work on both OSes. Install them only through mise: a second copy (e.g. winget) just shadows or duplicates the mise shim on PATH.
 - `mise/install.ps1` shells out to `bash -c "curl ... | sh"` on Linux for mise's own official installer — this is the one intentional exception to "everything is pwsh", since it's the vendor-documented install method, not custom logic worth reimplementing.

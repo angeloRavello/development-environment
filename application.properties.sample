@@ -1,0 +1,60 @@
+# Per-machine configuration for this repo's bootstrap scripts.
+#
+# The real file is `application.properties` next to this one - per machine,
+# gitignored (it can hold personal data such as your git identity). The
+# bootstrap scripts (prereq.ps1, prereq.sh and main.ps1) copy this sample to
+# application.properties automatically when it does not exist yet. Edit
+# application.properties afterwards; never edit this sample for one machine.
+#
+# Format: plain KEY=value lines, "#" comments, no quoting needed. Keys are
+# grouped in sections with a double-underscore separator: <SECTION>__<KEY>.
+#   WINDOWS__*  read only when running on Windows
+#   LINUX__*    read only when running on Linux
+#   GIT__*      git identity, used on both OSes
+# Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
+# runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
+# (everything else, via lib/common.ps1) - and the first two run before pwsh7
+# exists.
+#
+# Directory values can be EITHER:
+#   - a RELATIVE fragment (e.g. ".local/downloads") - joined with the
+#     current user's home directory at runtime; or
+#   - an ABSOLUTE path - used exactly as given. A WINDOWS__ value must be a
+#     Windows path (drive letter or \\server\share) and a LINUX__ value must
+#     not have a drive letter; anything else fails fast with a clear error.
+# Both point at user-writable locations - no admin/sudo is ever needed.
+#
+# DOWNLOADS_DIR: where downloaded archives (.zip / .tar.gz / self-extracting
+# .exe) are saved before extraction. They are kept afterwards.
+#
+# INSTALL_DIR: where portable tools get extracted to, one subfolder per tool
+# (<INSTALL_DIR>/git, <INSTALL_DIR>/wezterm, <INSTALL_DIR>/pwsh7, ...).
+#
+# BACKUP_DIR: before this repo's config deployment replaces a file or folder
+# that already exists and differs, the old one is moved to
+# <BACKUP_DIR>/<timestamp>/<same relative path under home> first.
+#
+# GIT__NAME / GIT__EMAIL: your git identity. git/install.ps1 writes them to
+# ~/.gitconfig.local (included by the tracked git/gitconfig). Leave empty to
+# skip - git then warns until you fill them in and re-run
+# `pwsh ./main.ps1 -Tool git`.
+#
+# Absolute-path examples (uncomment and adapt in application.properties,
+# not here):
+#WINDOWS__DOWNLOADS_DIR=D:\tools\download
+#WINDOWS__INSTALL_DIR=D:\tools\apps
+#WINDOWS__BACKUP_DIR=D:\tools\backup
+#LINUX__DOWNLOADS_DIR=/opt/tools/download
+#LINUX__INSTALL_DIR=/opt/tools/apps
+#LINUX__BACKUP_DIR=/opt/tools/backup
+
+WINDOWS__DOWNLOADS_DIR=.local/downloads
+WINDOWS__INSTALL_DIR=.local/opt
+WINDOWS__BACKUP_DIR=.local/backup
+
+LINUX__DOWNLOADS_DIR=.local/downloads
+LINUX__INSTALL_DIR=.local/opt
+LINUX__BACKUP_DIR=.local/backup
+
+GIT__NAME=
+GIT__EMAIL=

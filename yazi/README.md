@@ -50,7 +50,7 @@ that directory.
    `YAZI_CONFIG_HOME=%USERPROFILE%\.config\yazi` as a user variable
    (`HKCU\Environment`, no admin). Linux already reads `~/.config/yazi`.
 2. **Old AppData config backed up.** If `%APPDATA%\yazi\config` exists, it
-   is moved to `<BACKUP_DIR>/<timestamp>/AppData-yazi-config`. yazi's
+   is moved to `<WINDOWS__BACKUP_DIR>/<timestamp>/AppData-yazi-config`. yazi's
    `state` folder next to it is not touched. The hand-made jumps that lived
    there were migrated into `keymap.toml`:
    - `g e` (Desktop) and `g w` (Downloads) are unchanged.

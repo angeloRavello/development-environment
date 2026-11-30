@@ -50,64 +50,68 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
 log "Dotfiles repo: $REPO_ROOT"
 
-# --- Step 0: read <repo root>/paths.env (same file main.ps1 reads later
-# via Get-BootstrapPaths - parsed here with grep/cut since pwsh7 doesn't
-# exist yet to use the PowerShell-side parser) -----------------------------
+# --- Step 0: read <repo root>/application.properties (same file main.ps1
+# reads later via Get-BootstrapPaths - parsed here with grep/cut since pwsh7
+# doesn't exist yet to use the PowerShell-side parser) ----------------------
 #
-# Each key can be an absolute Linux path (e.g. "/opt/tools/download"), a
-# "_LINUX"-suffixed override (e.g. DOWNLOADS_DIR_LINUX=...), or a relative
-# fragment joined with $HOME - see paths.env.sample for the full
+# Keys use a "<SECTION>__<KEY>" form; this script reads only the LINUX__
+# section (LINUX__DOWNLOADS_DIR, LINUX__INSTALL_DIR). Each value is an
+# absolute Linux path (e.g. "/opt/tools/download") or a relative fragment
+# joined with $HOME - see application.properties.sample for the full
 # explanation. A value shaped like a Windows absolute path (a drive letter)
 # is a configuration mistake on Linux, so this fails fast with a clear
 # message instead of silently mangling it.
-CONFIG_FILE="$REPO_ROOT/paths.env"
-SAMPLE_FILE="$REPO_ROOT/paths.env.sample"
-# paths.env is per machine and gitignored; create it from the tracked sample
-# when missing (main.ps1's Get-BootstrapPaths does the same).
+CONFIG_FILE="$REPO_ROOT/application.properties"
+SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
+# application.properties is per machine and gitignored; create it from the
+# tracked sample when missing (main.ps1's Get-AppConfig does the same).
 if [ ! -f "$CONFIG_FILE" ]; then
   if [ ! -f "$SAMPLE_FILE" ]; then
     log "ERROR" "Missing config file $CONFIG_FILE and its template $SAMPLE_FILE"
     exit 1
   fi
   cp "$SAMPLE_FILE" "$CONFIG_FILE"
-  log "Created $CONFIG_FILE from paths.env.sample - edit it to change install locations."
+  log "Created $CONFIG_FILE from application.properties.sample - edit it to change install locations and your git identity."
 fi
 
 get_config_value() {
-  # $1 = bare key name, e.g. DOWNLOADS_DIR - prefers <key>_LINUX if set
-  local key="$1" suffixed
-  suffixed="$(grep -E "^${key}_LINUX=" "$CONFIG_FILE" | head -n1 | cut -d= -f2-)"
-  if [ -n "$suffixed" ]; then
-    printf '%s' "$suffixed"
-  else
-    grep -E "^${key}=" "$CONFIG_FILE" | head -n1 | cut -d= -f2-
-  fi
+  # $1 = full key, e.g. LINUX__DOWNLOADS_DIR. Prints the trimmed value of
+  # the first matching KEY=value line (empty if missing or empty). The
+  # `|| true` keeps `set -e`/pipefail from aborting on grep's no-match.
+  local key="$1"
+  # A UTF-8 BOM (Windows editors) on line 1 is stripped so a first-line key still matches.
+  { sed "1s/^$(printf '\357\273\277')//" "$CONFIG_FILE" | grep -E "^[[:space:]]*${key}[[:space:]]*=" || true; } \
+    | head -n1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/\r$//'
 }
 
 resolve_configured_path() {
-  # $1 = key name (for error messages), $2 = raw value from paths.env
+  # $1 = full key name (for error messages), $2 = raw value
   local key="$1" value="$2"
   case "$value" in
     /*) printf '%s' "$value" ;;
     [A-Za-z]:'\'*|[A-Za-z]:/*)
-      # The '\' above is quoted deliberately - an unquoted \\ in a case
+      # The '\' above is quoted deliberately - an unquoted \ in a case
       # pattern matches two literal backslashes, not one, and would fail
       # to match a real single-backslash Windows path like "D:\tools\...".
-      log "ERROR" "$key is set to '$value', which looks like a Windows absolute path, but this is Linux. Set ${key}_LINUX in paths.env to a Linux path instead."
+      log "ERROR" "$key is set to '$value', which looks like a Windows absolute path, but $key is read on Linux. Use a Linux path (e.g. /opt/tools/...) or a path relative to your home folder."
       exit 1
       ;;
     *) printf '%s/%s' "$HOME" "$value" ;;
   esac
 }
 
-DOWNLOADS_DIR_RAW="$(get_config_value DOWNLOADS_DIR)"
-INSTALL_DIR_RAW="$(get_config_value INSTALL_DIR)"
-if [ -z "$DOWNLOADS_DIR_RAW" ] || [ -z "$INSTALL_DIR_RAW" ]; then
-  log "ERROR" "$CONFIG_FILE is missing DOWNLOADS_DIR or INSTALL_DIR"
+DOWNLOADS_DIR_RAW="$(get_config_value LINUX__DOWNLOADS_DIR)"
+INSTALL_DIR_RAW="$(get_config_value LINUX__INSTALL_DIR)"
+if [ -z "$DOWNLOADS_DIR_RAW" ]; then
+  log "ERROR" "$CONFIG_FILE is missing or has an empty value for LINUX__DOWNLOADS_DIR (see application.properties.sample)"
   exit 1
 fi
-DOWNLOADS_DIR="$(resolve_configured_path DOWNLOADS_DIR "$DOWNLOADS_DIR_RAW")"
-INSTALL_DIR="$(resolve_configured_path INSTALL_DIR "$INSTALL_DIR_RAW")"
+if [ -z "$INSTALL_DIR_RAW" ]; then
+  log "ERROR" "$CONFIG_FILE is missing or has an empty value for LINUX__INSTALL_DIR (see application.properties.sample)"
+  exit 1
+fi
+DOWNLOADS_DIR="$(resolve_configured_path LINUX__DOWNLOADS_DIR "$DOWNLOADS_DIR_RAW")"
+INSTALL_DIR="$(resolve_configured_path LINUX__INSTALL_DIR "$INSTALL_DIR_RAW")"
 mkdir -p "$DOWNLOADS_DIR" "$INSTALL_DIR"
 log "DownloadsDir: $DOWNLOADS_DIR"
 log "InstallDir:   $INSTALL_DIR"

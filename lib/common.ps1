@@ -75,23 +75,22 @@ function Invoke-Stage {
   }
 }
 
-# Resolves one raw value from paths.env into a final absolute path:
+# Resolves one raw directory value from application.properties into a final
+# absolute path:
 #   - Already absolute FOR THE CURRENT OS (Windows: "D:\..."/"D:/..." or a
 #     "\\server\share" UNC path; Linux: starts with "/") -> used exactly as
 #     given, never joined with home.
-#   - Looks absolute but shaped for the OTHER OS (a Windows drive-letter
-#     path while running on Linux, or a leading "/" path while running on
-#     Windows) -> throws a clear, actionable error instead of silently
-#     mangling it. Windows and Linux paths are never interchangeable -
-#     backslashes and drive letters mean nothing on Linux, and a leading
-#     "/" is just another path segment on Windows, not root.
-#   - Otherwise (e.g. ".local/downloads") -> treated as relative and
-#     joined with $HomeDir, same as before this could hold absolute paths.
+#   - Absolute but shaped for the OTHER OS (a leading "/" path under a
+#     WINDOWS__ key, a drive-letter path under a LINUX__ key) -> throws a
+#     clear error naming the key. Windows and Linux paths are never
+#     interchangeable - backslashes and drive letters mean nothing on Linux,
+#     and a leading "/" is just another path segment on Windows, not root.
+#   - Otherwise (e.g. ".local/downloads") -> relative, joined with $HomeDir.
 function Resolve-ConfiguredPath {
   param(
     [Parameter(Mandatory)][string]$Value,
     [Parameter(Mandatory)][string]$HomeDir,
-    [Parameter(Mandatory)][string]$KeyName   # only used to make error messages point at the right paths.env key
+    [Parameter(Mandatory)][string]$KeyName   # full key (e.g. WINDOWS__INSTALL_DIR), only used to make error messages point at the right key
   )
   $looksWindowsAbsolute = ($Value -match '^[A-Za-z]:[\\/]') -or ($Value -match '^\\\\')
   $looksLinuxAbsolute = $Value -match '^/'
@@ -99,76 +98,102 @@ function Resolve-ConfiguredPath {
   if ($IsWindows) {
     if ($looksWindowsAbsolute) { return $Value }
     if ($looksLinuxAbsolute) {
-      throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in paths.env to a Windows path (e.g. D:\tools\...) instead."
+      throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but $KeyName is read on Windows. Use a Windows path (e.g. D:\tools\...) or a path relative to your home folder."
     }
   }
   if ($IsLinux) {
     if ($looksLinuxAbsolute) { return $Value }
     if ($looksWindowsAbsolute) {
-      throw "$KeyName is set to '$Value', which looks like a Windows absolute path, but this is Linux. Set ${KeyName}_LINUX in paths.env to a Linux path (e.g. /opt/tools/...) instead."
+      throw "$KeyName is set to '$Value', which looks like a Windows absolute path, but $KeyName is read on Linux. Use a Linux path (e.g. /opt/tools/...) or a path relative to your home folder."
     }
   }
 
-  # $Value comes straight from paths.env and may use either slash style
-  # (e.g. ".local/downloads") - normalize it to this OS's separator before
-  # joining, so the result is never a Windows base path with a stray "/"
-  # spliced in (or vice versa on Linux).
+  # $Value comes straight from application.properties and may use either
+  # slash style (e.g. ".local/downloads") - normalize it to this OS's
+  # separator before joining, so the result is never a Windows base path
+  # with a stray "/" spliced in (or vice versa on Linux).
   $normalized = $Value -replace '[\\/]', [System.IO.Path]::DirectorySeparatorChar
   return Join-Path $HomeDir $normalized
 }
 
-# Reads <repo root>/paths.env (per machine, gitignored; created from
-# paths.env.sample when missing) - the single source of truth for where
-# downloaded archives and extracted tools live - and resolves all three
-# values to absolute paths, creating them if they don't exist yet. Every
-# script that downloads/extracts a portable tool calls this instead of
-# hardcoding ".local/downloads"/".local/opt" itself, so there's exactly
-# one place to change where things land.
-#
-# Each key (DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR) can be overridden with a
-# separate value per OS by adding a "_WINDOWS" or "_LINUX" suffixed key -
-# e.g. DOWNLOADS_DIR_WINDOWS=D:\tools\download. If no suffixed key exists
-# for the current OS, the bare key is used (and can itself be either an
-# absolute path for the current OS, or a relative fragment joined with
-# home - see Resolve-ConfiguredPath above).
-function Get-BootstrapPaths {
-  $homeDir = Get-HomeDir
+# Reads <repo root>/application.properties (per machine, gitignored; created
+# from application.properties.sample when missing) into a hashtable of every
+# KEY=value pair (keys like WINDOWS__INSTALL_DIR, LINUX__BACKUP_DIR,
+# GIT__NAME). Plain text on purpose: prereq.ps1 (Windows PowerShell 5.1) and
+# prereq.sh (bash) parse the same file by hand, before pwsh7 exists.
+# Blank lines and lines starting with "#" are ignored; values are trimmed
+# and need no quoting. Empty values are kept (as empty strings).
+function Get-AppConfig {
   # $PSScriptRoot is lib/ here (this file is dot-sourced from there), so the
   # repo root is one level up.
   $repoRoot = Split-Path -Parent $PSScriptRoot
-  $configPath = Join-Path $repoRoot "paths.env"
-  $samplePath = Join-Path $repoRoot "paths.env.sample"
+  $configPath = Join-Path $repoRoot "application.properties"
+  $samplePath = Join-Path $repoRoot "application.properties.sample"
 
-  # paths.env is per machine and gitignored; the tracked sample holds safe
-  # defaults relative to home. First run on a machine: create it from the
-  # sample (prereq.ps1/prereq.sh do the same, in their own runtimes).
+  # application.properties is per machine and gitignored; the tracked sample
+  # holds safe defaults relative to home. First run on a machine: create it
+  # from the sample (prereq.ps1/prereq.sh do the same, in their own runtimes).
   if (-not (Test-Path -LiteralPath $configPath)) {
     if (-not (Test-Path -LiteralPath $samplePath)) {
       throw "Missing config file $configPath and its template $samplePath"
     }
     Copy-Item -LiteralPath $samplePath -Destination $configPath
-    Write-Log -Message "Created $configPath from paths.env.sample - edit it to change install locations."
+    Write-Log -Message "Created $configPath from application.properties.sample - edit it to change install locations and your git identity."
   }
 
-  $raw = @{}
-  Get-Content $configPath | ForEach-Object {
-    if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
-    if ($_ -match '^([A-Z_]+)=(.*)$') { $raw[$matches[1]] = $matches[2].Trim() }
+  $config = @{}
+  foreach ($line in (Get-Content -LiteralPath $configPath)) {
+    if ($line -match '^\s*#' -or $line -match '^\s*$') { continue }
+    if ($line -match '^\s*([A-Za-z0-9_]+)\s*=(.*)$') { $config[$matches[1]] = $matches[2].Trim() }
   }
-  foreach ($key in @("DOWNLOADS_DIR", "INSTALL_DIR", "BACKUP_DIR")) {
-    if (-not $raw.ContainsKey($key)) { throw "$configPath is missing required key $key" }
+  return $config
+}
+
+# Returns one value from application.properties (see Get-AppConfig). A
+# missing key throws; an empty value is returned as "" unless -Required is
+# given, which also throws on empty - with an error naming the key.
+function Get-AppConfigValue {
+  param(
+    [Parameter(Mandatory)][string]$Key,
+    [switch]$Required
+  )
+  $config = Get-AppConfig
+  if (-not $config.ContainsKey($Key)) {
+    throw "application.properties is missing key $Key (see application.properties.sample)"
+  }
+  if ($Required -and [string]::IsNullOrWhiteSpace($config[$Key])) {
+    throw "application.properties has an empty value for $Key (see application.properties.sample)"
+  }
+  return $config[$Key]
+}
+
+# Resolves where downloaded archives, extracted tools and config backups
+# live, from the current OS's section of application.properties
+# (WINDOWS__DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR or the LINUX__ equivalents)
+# - the single source of truth, so no script hardcodes ".local/downloads"
+# or ".local/opt". Each value is either an absolute path for this OS or a
+# fragment relative to home (see Resolve-ConfiguredPath). Creates the three
+# directories if they don't exist yet.
+function Get-BootstrapPaths {
+  $homeDir = Get-HomeDir
+  $section = $null
+  if ($IsWindows) { $section = "WINDOWS" }
+  if ($IsLinux) { $section = "LINUX" }
+  if (-not $section) { throw "Unsupported OS: only Windows and Linux are supported." }
+
+  $config = Get-AppConfig
+  $resolved = @{}
+  foreach ($name in @("DOWNLOADS_DIR", "INSTALL_DIR", "BACKUP_DIR")) {
+    $key = "${section}__$name"
+    if (-not $config.ContainsKey($key) -or [string]::IsNullOrWhiteSpace($config[$key])) {
+      throw "application.properties is missing or has an empty value for $key (see application.properties.sample)"
+    }
+    $resolved[$name] = Resolve-ConfiguredPath -Value $config[$key] -HomeDir $homeDir -KeyName $key
   }
 
-  $osSuffix = $null
-  if ($IsWindows) { $osSuffix = "_WINDOWS" }
-  if ($IsLinux) { $osSuffix = "_LINUX" }
-  $downloadsRaw = $raw.ContainsKey("DOWNLOADS_DIR$osSuffix") ? $raw["DOWNLOADS_DIR$osSuffix"] : $raw['DOWNLOADS_DIR']
-  $installRaw = $raw.ContainsKey("INSTALL_DIR$osSuffix") ? $raw["INSTALL_DIR$osSuffix"] : $raw['INSTALL_DIR']
-  $backupRaw = $raw.ContainsKey("BACKUP_DIR$osSuffix") ? $raw["BACKUP_DIR$osSuffix"] : $raw['BACKUP_DIR']
-
-  $downloadsDir = Resolve-ConfiguredPath -Value $downloadsRaw -HomeDir $homeDir -KeyName "DOWNLOADS_DIR"
-  $installDir = Resolve-ConfiguredPath -Value $installRaw -HomeDir $homeDir -KeyName "INSTALL_DIR"
-  $backupDir = Resolve-ConfiguredPath -Value $backupRaw -HomeDir $homeDir -KeyName "BACKUP_DIR"
+  $downloadsDir = $resolved["DOWNLOADS_DIR"]
+  $installDir = $resolved["INSTALL_DIR"]
+  $backupDir = $resolved["BACKUP_DIR"]
 
   New-Item -ItemType Directory -Force -Path $downloadsDir | Out-Null
   New-Item -ItemType Directory -Force -Path $installDir | Out-Null

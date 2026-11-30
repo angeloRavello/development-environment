@@ -6,7 +6,7 @@ Verified against JetBrains docs (2026.2 / 2026.3 help) and against an installed 
 
 ## Script: `disable-plugins.ps1`
 
-Adds groups of bundled plugin IDs to `<config dir>/disabled_plugins.txt` (the newest `IntelliJIdea*` config dir unless `-ConfigDir` is given). It only adds IDs, never removes yours. The IDE must be closed. The previous file is backed up to `<BACKUP_DIR>/<timestamp>/`.
+Adds groups of bundled plugin IDs to `<config dir>/disabled_plugins.txt` (the newest `IntelliJIdea*` config dir unless `-ConfigDir` is given). It only adds IDs, never removes yours. The IDE must be closed. The previous file is backed up to the backup dir from `application.properties` (`<timestamp>/` subfolder).
 
 | Command | Action |
 | --- | --- |

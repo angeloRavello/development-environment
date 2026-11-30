@@ -43,7 +43,7 @@ if ($IsWindows) {
   } else {
     # Get-Command resolves past the App Execution Alias reparse point to the
     # real target - fine for a portable pwsh7 (this repo's own install under
-    # INSTALL_DIR, a stable path), but wrong for a Store/MSIX-installed pwsh:
+    # the configured install dir, a stable path), but wrong for a Store/MSIX-installed pwsh:
     # .Source there is a version-pinned folder
     # (Microsoft.PowerShell_7.x.x.0_x64__...) that disappears the moment the
     # Store silently updates the package, breaking this hardcoded commandline

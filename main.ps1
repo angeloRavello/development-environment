@@ -196,6 +196,21 @@ function Read-ToolSelection {
   }
 }
 
+# Windows-only, read-only: reports whether OS-wide long path support
+# (HKLM ...\FileSystem\LongPathsEnabled) is on. Reading HKLM needs no admin;
+# this repo never writes it (that needs an elevated shell). Git already
+# copes through core.longpaths in git/gitconfig. Returns $true when enabled.
+function Test-WindowsLongPaths {
+  $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
+  $value = (Get-ItemProperty -LiteralPath $regPath -Name LongPathsEnabled -ErrorAction SilentlyContinue).LongPathsEnabled
+  if ($value -eq 1) {
+    Write-Log -Tag "bootstrap" -Message "Windows long paths: OK (LongPathsEnabled = 1)"
+    return $true
+  }
+  Write-Log -Tag "bootstrap" -Level "WARN" -Message "Windows long paths are NOT enabled (LongPathsEnabled = $(if ($null -eq $value) { 'not set' } else { $value })). Git already handles long paths through core.longpaths, but other tools (Maven/node_modules trees beyond 260 chars) may still fail. Enabling it OS-wide needs admin, so this repo never does it; from an ELEVATED PowerShell run: New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force"
+  return $false
+}
+
 # --- Decide what to install --------------------------------------------------
 if ($List) {
   Write-Log -Tag "bootstrap" -Message "Tools (canonical install order):"
@@ -251,6 +266,11 @@ Invoke-Stage -Name "environment variables" -Action {
     Write-Log -Tag "bootstrap" -Message "Linux: leaving XDG_* vars alone (tools default to ~/.config etc. on their own)"
   }
 } | Out-Null
+
+# --- Windows long paths (read-only check, never written) ---------------------
+if ($IsWindows) {
+  Invoke-Stage -Name "long paths check" -ContinueOnError -Action { Test-WindowsLongPaths | Out-Null } | Out-Null
+}
 
 # --- Tool stages, canonical order. Hard tools (mise, git) abort the run on
 # failure - or if their command isn't resolvable afterwards; everything else

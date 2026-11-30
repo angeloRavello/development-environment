@@ -2,13 +2,42 @@
 # Installs git and deploys gitconfig -> ~/.gitconfig. Runs under pwsh7 on
 # both Windows and Linux.
 #   Windows: portable Git for Windows under <InstallDir>/git (see
-#            paths.env) - no admin, no installer.
+#            application.properties) - no admin, no installer.
 #   Linux:   apt (sudo) if available; otherwise prints manual instructions -
 #            most Ubuntu images already ship git, so this is usually a no-op.
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $paths = Get-BootstrapPaths
+
+# Writes GIT__NAME / GIT__EMAIL from application.properties into
+# ~/.gitconfig.local with the given git. Idempotent: a key is rewritten only
+# when its current value differs. Empty values are never written - a WARN
+# tells the user what to fill in instead. No other key in the file is touched.
+function Set-GitIdentity {
+  param([Parameter(Mandatory)][string]$GitCommand)
+  # A key missing entirely (application.properties older than the sample)
+  # is treated like an empty one: warn, don't abort the git stage.
+  $config = Get-AppConfig
+  $name = $config["GIT__NAME"]
+  $email = $config["GIT__EMAIL"]
+  if ([string]::IsNullOrWhiteSpace($name) -or [string]::IsNullOrWhiteSpace($email)) {
+    Write-Log -Tag "git" -Level "WARN" -Message "GIT__NAME and/or GIT__EMAIL are empty in application.properties - git identity NOT configured. Fill them in and re-run: pwsh ./main.ps1 -Tool git"
+    return
+  }
+
+  $localConfig = Join-Path (Get-HomeDir) ".gitconfig.local"
+  foreach ($entry in @(@{ Key = "user.name"; Value = $name }, @{ Key = "user.email"; Value = $email })) {
+    $current = & $GitCommand config --file $localConfig --get $entry.Key 2>$null
+    if ($LASTEXITCODE -eq 0 -and $current -ceq $entry.Value) {
+      Write-Log -Tag "git" -Message "OK: $($entry.Key) already set to '$($entry.Value)' in $localConfig"
+      continue
+    }
+    & $GitCommand config --file $localConfig $entry.Key $entry.Value
+    if ($LASTEXITCODE -ne 0) { throw "git config --file $localConfig $($entry.Key) failed (exit $LASTEXITCODE)" }
+    Write-Log -Tag "git" -Message "SET: $($entry.Key) = '$($entry.Value)' in $localConfig"
+  }
+}
 
 if (Get-Command git -ErrorAction SilentlyContinue) {
   Write-Log -Tag "git" -Message "Already available: $(git --version)"
@@ -85,3 +114,13 @@ Options:
 }
 
 Sync-DotLink -Source (Join-Path $PSScriptRoot "gitconfig") -Target "~/.gitconfig" -BackupDir $paths.BackupDir
+
+# --- Per-machine identity -> ~/.gitconfig.local --------------------------
+# The tracked gitconfig has no [user] section; it includes ~/.gitconfig.local
+# instead. The identity comes from GIT__NAME / GIT__EMAIL in
+# application.properties (per machine, gitignored). Only user.name and
+# user.email are ever touched in that file, and only when they differ.
+$gitCmd = (Get-Command git -ErrorAction SilentlyContinue)?.Source
+if (-not $gitCmd -and $gitExe) { $gitCmd = $gitExe }   # portable git on Windows isn't on this process's PATH yet
+if (-not $gitCmd) { throw "git is not resolvable - cannot write the git identity" }
+Set-GitIdentity -GitCommand $gitCmd

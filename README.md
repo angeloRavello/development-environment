@@ -81,14 +81,16 @@ copy this folder onto the new machine (USB drive, `scp`, cloud sync, etc.)
 and run the prerequisite script from there - `main.ps1` installs git for
 you (see "What actually runs" below).
 
-### `paths.env`: per-machine install locations
+### `application.properties`: per-machine configuration
 
-Where downloads/installs/backups land is configured in `paths.env` at the
-repo root. It is **per machine and gitignored**; the tracked
-`paths.env.sample` holds safe defaults relative to your home folder. If
-`paths.env` doesn't exist, `prereq.ps1`, `prereq.sh` and `main.ps1` each
-copy the sample to `paths.env` and say so in the log - edit it afterwards
-(or before the first run) to move things elsewhere. See "Where downloads
+Where downloads/installs/backups land, and your git identity, are
+configured in `application.properties` at the repo root. It is **per
+machine and gitignored** (it holds personal data); the tracked
+`application.properties.sample` holds safe defaults relative to your home
+folder. If `application.properties` doesn't exist, `prereq.ps1`,
+`prereq.sh` and `main.ps1` each copy the sample to it and say so in the
+log - edit it afterwards (or before the first run) to move things
+elsewhere and to fill in `GIT__NAME`/`GIT__EMAIL`. See "Where downloads
 and installs land" below.
 
 Every line printed follows the same format:
@@ -108,7 +110,7 @@ start/finish/elapsed lines.
    with Windows - nothing else is guaranteed to exist yet) or
    **`prereq.sh`** (Linux, under plain bash). Its only job: install
    PowerShell 7 (`pwsh`) portably, no admin/sudo, if it isn't already on
-   PATH, and create `paths.env` from the sample if missing. It does not
+   PATH, and create `application.properties` from the sample if missing. It does not
    install any tool and does not hand off - you open a new terminal and run
    `main.ps1`. This is the *one* deliberately duplicated piece of logic in
    the repo - see "Why PowerShell 7 for everything" below for why.
@@ -221,41 +223,47 @@ log function (see "Why PowerShell 7 for everything" above for why they
 can't share `common.ps1`), so the format is consistent from the very first
 line the bootstrap ever prints.
 
-## Where downloads and installs land (`paths.env`)
+## Where downloads and installs land, and your git identity (`application.properties`)
 
-Locations, configured in one place - `paths.env` at the repo root (per
-machine, gitignored, created from the tracked `paths.env.sample` when
-missing) - instead of hardcoded per tool:
-
-```
-DOWNLOADS_DIR=.local/downloads   # where downloaded archives are saved
-INSTALL_DIR=.local/opt           # where they get extracted to, one folder per tool
-BACKUP_DIR=.local/backup         # where replaced config files are moved to
-```
-
-Each value can be **relative** (joined with `$HOME`/`%USERPROFILE%`, as
-above) or an **absolute path**, e.g.:
+Configured in one place - `application.properties` at the repo root (per
+machine, gitignored, created from the tracked
+`application.properties.sample` when missing) - instead of hardcoded per
+tool. Plain `KEY=value` lines with `#` comments; keys use a double
+underscore as the section separator:
 
 ```
-DOWNLOADS_DIR=D:\tools\download
-INSTALL_DIR=D:\tools\apps
+WINDOWS__DOWNLOADS_DIR=.local/downloads   # where downloaded archives are saved
+WINDOWS__INSTALL_DIR=.local/opt           # where they get extracted to, one folder per tool
+WINDOWS__BACKUP_DIR=.local/backup         # where replaced config files are moved to
+LINUX__DOWNLOADS_DIR=.local/downloads
+LINUX__INSTALL_DIR=.local/opt
+LINUX__BACKUP_DIR=.local/backup
+GIT__NAME=                                # git identity, used on both OSes
+GIT__EMAIL=
 ```
 
-Windows and Linux paths are never interchangeable, so an absolute path is
-inherently OS-specific - add a `_WINDOWS` or `_LINUX` suffixed key to give
-each OS its own value; it takes priority over the bare key on that OS:
+Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
+Linux; `GIT__*` on both). Each directory value can be **relative** (joined
+with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
-DOWNLOADS_DIR_WINDOWS=D:\tools\download
-DOWNLOADS_DIR_LINUX=/opt/tools/download
+WINDOWS__DOWNLOADS_DIR=D:\tools\download
+LINUX__DOWNLOADS_DIR=/opt/tools/download
 ```
 
-If the bare key is absolute and shaped for the *other* OS (a Windows drive
-letter while running on Linux, or the reverse) and no suffixed override
-exists for the OS actually running, every script that resolves these
+Windows and Linux paths are never interchangeable: an absolute `WINDOWS__`
+value must be Windows-shaped (drive letter or UNC) and a `LINUX__` value
+must not have a drive letter. A wrong-shaped value, or a missing/empty key
+for the running OS, makes every script that reads these
 (`Get-BootstrapPaths` in `lib/common.ps1`, and `prereq.ps1`/`prereq.sh` by
-hand) fails immediately with a clear message telling you which suffixed
-key to add, instead of silently mangling the path.
+hand) fail immediately with a clear message naming the key, instead of
+silently mangling the path.
+
+**Git identity.** The tracked `git/gitconfig` has no `[user]` section; it
+includes `~/.gitconfig.local` instead. `git/install.ps1` writes
+`GIT__NAME`/`GIT__EMAIL` there (only when they differ, never touching other
+keys in that file, never writing empty values). If they're empty it logs a
+WARN - fill them in and re-run `pwsh ./main.ps1 -Tool git`.
 
 In practice:
 
@@ -266,7 +274,7 @@ In practice:
   skips the download entirely (GitHub release asset names virtually always
   embed the version, so this is a meaningful cache, not just a debugging
   convenience).
-- **`INSTALL_DIR`** ends up holding one subfolder per tool -
+- **`INSTALL_DIR`** (the current OS's `INSTALL_DIR`) ends up holding one subfolder per tool -
   `<INSTALL_DIR>/git`, `<INSTALL_DIR>/wezterm`, `<INSTALL_DIR>/mise`,
   `<INSTALL_DIR>/pwsh7` - each the full extracted contents of that tool's
   archive. Every install script resolves its executable from inside its
@@ -279,6 +287,13 @@ is installed by mise's own official installer script, which picks its own
 location (`~/.local/bin/mise`); and mise's *own* internal data (installed
 toolchains, shims) lives under `~/.local/share/mise/...`, mise's own
 convention, unrelated to `INSTALL_DIR`.
+
+**Windows long paths.** On Windows, `main.ps1` reads (never writes)
+`HKLM\SYSTEM\CurrentControlSet\Control\FileSystem\LongPathsEnabled` right
+after the environment stage and logs OK or a WARN. Git already copes via
+`core.longpaths` in `git/gitconfig`; enabling long paths OS-wide needs
+admin, so the repo never does it - from an elevated PowerShell run
+`New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force`.
 
 ## WezTerm is pinned to nightly (the one exception)
 
@@ -417,7 +432,7 @@ deploying over it:
   everything every single time.
 - **Target exists and differs** - move it to
   `BACKUP_DIR/<timestamp>/<same relative path under home>` (`BACKUP_DIR`
-  is configured in `paths.env`, default `~/.local/backup`) first,
+  is configured in `application.properties`, default `~/.local/backup`) first,
   *then* copy the current source over it. This also means: if you edit a
   tracked file in this repo and re-run the bootstrap, the previously
   deployed version gets backed up before being replaced by the new one -
@@ -478,10 +493,11 @@ prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
 prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
 main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
                     stage order, logging, summary
-paths.env.sample  - tracked template for DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR
-paths.env         - per-machine copy of the sample (gitignored)
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity
+application.properties        - per-machine copy of the sample (gitignored)
 lib/
   common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,
+                    Get-AppConfig, Get-AppConfigValue,
                     Get-BootstrapPaths, Get-LatestGithubAsset,
                     Install-PortableZip/TarGz, Add-UserPath, Set-UserEnvVar,
                     Invoke-ExternalCommand)
@@ -518,10 +534,11 @@ lib/
   running `mise use --global <tool>`, which writes straight to mise's real
   global config (`~/.config/mise/config.toml`) - no repo-tracked mise
   config needed.
-- `git/gitconfig` ships without `user.name`/`user.email` - set those once
-  per machine (`git config --global user.name "..."`) or edit the tracked
-  file directly (then re-run the bootstrap, or `Sync-DotLink` by hand, to
-  redeploy it).
+- `git/gitconfig` ships without `user.name`/`user.email` - the identity is
+  per machine: set `GIT__NAME`/`GIT__EMAIL` in `application.properties` and
+  run `pwsh ./main.ps1 -Tool git`, which writes them to `~/.gitconfig.local`
+  (included by the deployed `~/.gitconfig`). Don't put them in the tracked
+  file.
 - If `main.ps1` is run directly under Windows PowerShell 5.1 instead
   of `pwsh`, it fails immediately with a clear error (it
   requires pwsh7 - see `#Requires -Version 7.0` at the top of the file)

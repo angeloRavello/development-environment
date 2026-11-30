@@ -2,5 +2,5 @@
 Thumbs.db
 *.log
 
-# per-machine install locations (created from paths.env.sample)
-paths.env
+# per-machine configuration and git identity (created from application.properties.sample)
+application.properties

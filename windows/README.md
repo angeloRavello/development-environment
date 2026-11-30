@@ -10,7 +10,7 @@ Conventions:
 
 ## Script: `optimize.ps1`
 
-Applies the per-user registry tweaks below, idempotently. It is standalone, not a bootstrap stage, and only writes under `HKCU` (each key verified writable without elevation). Every value it changes is saved first to `<BACKUP_DIR>/<timestamp>/windows-optimize.json`.
+Applies the per-user registry tweaks below, idempotently. It is standalone, not a bootstrap stage, and only writes under `HKCU` (each key verified writable without elevation). Every value it changes is saved first to `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (the backup dir from `application.properties`).
 
 | Command | Action |
 | --- | --- |

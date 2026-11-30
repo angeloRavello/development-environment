@@ -65,7 +65,7 @@ function Assert-WeztermNightly {
   Write-Log -Tag "wezterm" -Message "A new shell resolves 'wezterm' to the nightly: $resolved"
 }
 
-# Before INSTALL_DIR existed (paths.env), WezTerm was installed
+# Before INSTALL_DIR existed (application.properties), WezTerm was installed
 # to ~/.local/opt/wezterm. With INSTALL_DIR pointing elsewhere, that old
 # copy stays on PATH, ahead of the new one, so `wezterm` kept running a
 # stable build from 2024 instead of nightly. Remove the old folder and

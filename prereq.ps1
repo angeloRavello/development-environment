@@ -54,46 +54,47 @@ Write-Log "Running under Windows PowerShell $($PSVersionTable.PSVersion) (this i
 $RepoRoot = $PSScriptRoot
 Write-Log "Dotfiles repo: $RepoRoot"
 
-# --- Step 0: read <repo root>/paths.env (same file main.ps1 reads later
-# via Get-BootstrapPaths - parsed by hand here since common.ps1's helper is
-# pwsh7-only and pwsh7 doesn't exist yet at this point) --------------------
+# --- Step 0: read <repo root>/application.properties (same file main.ps1
+# reads later via Get-BootstrapPaths - parsed by hand here since
+# the common.ps1 helper is pwsh7-only and pwsh7 does not exist yet) ----
 #
-# Each key can be an absolute Windows path (e.g. "D:\tools\download"), a
-# "_WINDOWS"-suffixed override (e.g. DOWNLOADS_DIR_WINDOWS=...), or a
-# relative fragment joined with %USERPROFILE% - see paths.env.sample
-# for the full explanation. A value that looks like a Linux absolute path
-# (starts with "/") is a configuration mistake on Windows, so this fails
-# fast with a clear message instead of silently mangling it.
+# Keys use a "<SECTION>__<KEY>" form; this script reads only the WINDOWS__
+# section (WINDOWS__DOWNLOADS_DIR, WINDOWS__INSTALL_DIR). Each value is an
+# absolute Windows path (e.g. "D:\tools\download") or a relative fragment
+# joined with %USERPROFILE% - see application.properties.sample for the full
+# explanation. A value that looks like a Linux absolute path (starts with
+# "/") is a configuration mistake on Windows, so this fails fast with a
+# clear message instead of silently mangling it.
 function Resolve-ConfiguredPathWindows {
   param([string]$Value, [string]$HomeDir, [string]$KeyName)
   if (($Value -match '^[A-Za-z]:[\\/]') -or ($Value -match '^\\\\')) { return $Value }
   if ($Value -match '^/') {
-    throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in paths.env to a Windows path instead."
+    throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but $KeyName is read on Windows. Use a Windows path (e.g. D:\tools\...) or a path relative to your home folder."
   }
   return Join-Path $HomeDir $Value
 }
 
-$configPath = Join-Path $RepoRoot "paths.env"
-$samplePath = Join-Path $RepoRoot "paths.env.sample"
-# paths.env is per machine and gitignored; create it from the tracked sample
-# when missing (main.ps1's Get-BootstrapPaths does the same).
+$configPath = Join-Path $RepoRoot "application.properties"
+$samplePath = Join-Path $RepoRoot "application.properties.sample"
+# application.properties is per machine and gitignored; create it from the
+# tracked sample when missing (main.ps1's Get-AppConfig does the same).
 if (-not (Test-Path $configPath)) {
   if (-not (Test-Path $samplePath)) { throw "Missing config file $configPath and its template $samplePath" }
   Copy-Item -LiteralPath $samplePath -Destination $configPath
-  Write-Log "Created $configPath from paths.env.sample - edit it to change install locations."
+  Write-Log "Created $configPath from application.properties.sample - edit it to change install locations and your git identity."
 }
 $rawConfig = @{}
 Get-Content $configPath | ForEach-Object {
   if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
-  if ($_ -match '^([A-Z_]+)=(.*)$') { $rawConfig[$matches[1]] = $matches[2].Trim() }
+  if ($_ -match '^\s*([A-Za-z0-9_]+)\s*=(.*)$') { $rawConfig[$matches[1]] = $matches[2].Trim() }
 }
-foreach ($key in @("DOWNLOADS_DIR", "INSTALL_DIR")) {
-  if (-not $rawConfig.ContainsKey($key)) { throw "$configPath is missing required key $key" }
+foreach ($key in @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR")) {
+  if (-not $rawConfig.ContainsKey($key) -or [string]::IsNullOrWhiteSpace($rawConfig[$key])) {
+    throw "$configPath is missing or has an empty value for $key (see application.properties.sample)"
+  }
 }
-$downloadsRaw = if ($rawConfig.ContainsKey("DOWNLOADS_DIR_WINDOWS")) { $rawConfig["DOWNLOADS_DIR_WINDOWS"] } else { $rawConfig["DOWNLOADS_DIR"] }
-$installRaw = if ($rawConfig.ContainsKey("INSTALL_DIR_WINDOWS")) { $rawConfig["INSTALL_DIR_WINDOWS"] } else { $rawConfig["INSTALL_DIR"] }
-$downloadsDir = Resolve-ConfiguredPathWindows -Value $downloadsRaw -HomeDir $env:USERPROFILE -KeyName "DOWNLOADS_DIR"
-$installDir = Resolve-ConfiguredPathWindows -Value $installRaw -HomeDir $env:USERPROFILE -KeyName "INSTALL_DIR"
+$downloadsDir = Resolve-ConfiguredPathWindows -Value $rawConfig["WINDOWS__DOWNLOADS_DIR"] -HomeDir $env:USERPROFILE -KeyName "WINDOWS__DOWNLOADS_DIR"
+$installDir = Resolve-ConfiguredPathWindows -Value $rawConfig["WINDOWS__INSTALL_DIR"] -HomeDir $env:USERPROFILE -KeyName "WINDOWS__INSTALL_DIR"
 New-Item -ItemType Directory -Force -Path $downloadsDir | Out-Null
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 Write-Log "DownloadsDir: $downloadsDir"
