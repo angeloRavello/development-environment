@@ -412,12 +412,15 @@ exactly where you started. The `y` function works around that by passing
 quit, and `cd`-ing your actual shell there - so `y` (instead of `yazi`) is
 the "browse around, then actually land there" version.
 
-This is written to your profile idempotently, via the same marker-comment
-pattern `Sync-DotLink` uses for backups: the function body is wrapped in
-`# >>> yazi shell wrapper ... >>>` / `# <<< ... <<<` markers, and a re-run
-replaces everything between them instead of appending a duplicate. Open a
-**new terminal** (or `. $PROFILE` / `source ~/.bashrc`) before `y` is
-available.
+This is written idempotently between `# >>> yazi shell wrapper ... >>>` /
+`# <<< ... <<<` markers, and a re-run replaces everything between them
+instead of appending a duplicate. On Windows it goes into pwsh7's
+all-hosts profile (`$PROFILE.CurrentUserAllHosts`,
+`Documents\PowerShell\profile.ps1`), so `y` also works in the VS Code and
+IntelliJ terminals; a block left in the console-only `$PROFILE` by older
+versions is moved there. On Linux it goes into `~/.bashrc`. Open a **new
+terminal** (or `. $PROFILE.CurrentUserAllHosts` / `source ~/.bashrc`)
+before `y` is available.
 
 It also enables yazi's zoxide plugin (`zoxide` and `fzf` come from their
 own stages, which run right before `yazi`), so `g z` / `Z` inside yazi jumps back to recently visited

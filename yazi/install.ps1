@@ -95,7 +95,11 @@ function Set-ManagedBlock {
   if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
   if (-not (Test-Path $ProfilePath)) { New-Item -ItemType File -Path $ProfilePath -Force | Out-Null }
 
-  $existing = Get-Content -Path $ProfilePath
+  # @() is load-bearing: Get-Content of an empty file (a brand new profile,
+  # created just above) returns $null, and [array]::IndexOf($null, ...)
+  # throws - which failed the whole yazi stage on fresh machines, so `y`
+  # was never installed there.
+  $existing = @(Get-Content -Path $ProfilePath)
   $beginIdx = [array]::IndexOf($existing, $BeginMarker)
   $endIdx = [array]::IndexOf($existing, $EndMarker)
   $block = @($BeginMarker) + $Content + @($EndMarker)
@@ -116,11 +120,13 @@ $beginMarker = "# >>> yazi shell wrapper (managed by development-environment/yaz
 $endMarker   = "# <<< yazi shell wrapper (managed by development-environment/yazi) <<<"
 
 if ($IsWindows) {
-  # $PROFILE resolves to pwsh7's own CurrentUserCurrentHost profile - not
-  # Windows PowerShell 5.1's (different, separate file). That's
-  # deliberate: everything past prereq.ps1 in this repo assumes
-  # pwsh7 is the shell you actually use day to day.
-  Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into pwsh profile: $PROFILE"
+  # pwsh7's CurrentUserAllHosts profile (Documents\PowerShell\profile.ps1):
+  # loaded by every pwsh host - console (WezTerm, Windows Terminal) and the
+  # VS Code / IntelliJ terminals alike - unlike $PROFILE (CurrentUserCurrentHost,
+  # console host only). Windows PowerShell 5.1 uses a different folder and
+  # is deliberately not touched: everything past prereq.ps1 assumes pwsh7.
+  $allHostsProfile = $PROFILE.CurrentUserAllHosts
+  Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into pwsh profile: $allHostsProfile"
   $pwshWrapper = @(
     'function y {',
     '  $tmp = [System.IO.Path]::GetTempFileName()',
@@ -132,7 +138,23 @@ if ($IsWindows) {
     '  Remove-Item -Path $tmp -Force',
     '}'
   )
-  Set-ManagedBlock -ProfilePath $PROFILE -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper
+  Set-ManagedBlock -ProfilePath $allHostsProfile -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper
+
+  # Migration: earlier versions wrote the block into the console-only
+  # $PROFILE. Remove it there so `y` isn't defined twice.
+  $oldProfile = $PROFILE.CurrentUserCurrentHost
+  if ((Test-Path -LiteralPath $oldProfile) -and ($oldProfile -ne $allHostsProfile)) {
+    $old = @(Get-Content -Path $oldProfile)
+    $b = [array]::IndexOf($old, $beginMarker)
+    $e = [array]::IndexOf($old, $endMarker)
+    if ($b -ge 0 -and $e -gt $b) {
+      $kept = @()
+      if ($b -gt 0) { $kept += $old[0..($b - 1)] }
+      if ($e -lt $old.Count - 1) { $kept += $old[($e + 1)..($old.Count - 1)] }
+      Set-Content -Path $oldProfile -Value $kept
+      Write-Log -Tag "yazi" -Message "Moved the 'y' wrapper out of $oldProfile (now in $allHostsProfile)"
+    }
+  }
 }
 if ($IsLinux) {
   $bashrc = Join-Path $HOME ".bashrc"
