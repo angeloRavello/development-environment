@@ -135,7 +135,7 @@ if ($IsWindows) {
   Set-ManagedBlock -ProfilePath $PROFILE -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper
 }
 if ($IsLinux) {
-  $bashrc = "$HOME/.bashrc"
+  $bashrc = Join-Path $HOME ".bashrc"
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into $bashrc"
   $bashWrapper = @(
     'function y() {',
