@@ -1,17 +1,25 @@
 #Requires -Version 7.0
-# Installs Eclipse Temurin JDK 8, 11, 17, 21 and 25 side-by-side via mise.
-# Runs under pwsh7 on both Windows and Linux. 25 is set as the global
-# default (what `java`/`javac` resolve to with no extra config); the other
-# four stay installed on disk so any project can pin to them via its own
-# mise.toml without re-downloading.
+# Installs the Eclipse Temurin JDKs listed in application.properties
+# (JAVA__VERSIONS, e.g. 8,11,17,21,25) side-by-side via mise. Runs under
+# pwsh7 on both Windows and Linux. JAVA__DEFAULT is set as the global
+# default (what `java`/`javac` resolve to with no extra config) and as the
+# JAVA_HOME user variable; the other versions stay installed on disk so any
+# project can pin to them via its own mise.toml without re-downloading.
 #
 # Temurin specifically (not the generic "openjdk-N" mise resolves by
 # default) - Adoptium keeps Temurin build artifacts available long-term
 # for every LTS release, unlike some other distributions whose older
-# builds get pulled once a newer one ships. Confirmed all five versions
-# below resolve via `mise latest java@temurin-<N>` before writing this.
+# builds get pulled once a newer one ships. `mise latest java@temurin-<N>`
+# resolves 8, 11, 17, 21 and 25; a major that Temurin does not publish makes
+# `mise install` fail with its own error.
 #
-# Three steps, in this order:
+# JAVA_HOME (user scope, no admin) points at mise's per-major link
+# <mise installs>/java/temurin-<DEFAULT> - a junction (Windows) / symlink
+# (Linux) that mise keeps pointing at the newest patch, so patch upgrades
+# never need a JAVA_HOME change. Majors removed from JAVA__VERSIONS are NOT
+# uninstalled (destructive); a WARN prints the exact commands.
+#
+# Steps, in this order:
 #   1. Install. `mise install java@temurin-<N>` resolves the prefix against
 #      the REMOTE list, so it installs every new patch release of that
 #      major as it ships (it is only a no-op when the newest patch is
@@ -19,15 +27,19 @@
 #   2. Prune. Per major, keep only the two newest installed patches (the
 #      current one and the previous one, as a fallback) and uninstall the
 #      rest. Not `mise prune`: that removes every version no config file
-#      references, and only the default (temurin-25) is in the global
-#      config, so it would delete 8/11/17/21 entirely.
-#   3. Certificates. Import every certificate in ~/.config/java/certs into
+#      references, and only the default is in the global config, so it
+#      would delete every other major entirely.
+#   3. JAVA_HOME + dropped majors (see above).
+#   4. Certificates. Import every certificate in ~/.config/java/certs into
 #      the cacerts truststore of every installed JDK (see Sync-JdkCerts).
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
-$versions = @("temurin-8", "temurin-11", "temurin-17", "temurin-21", "temurin-25")
-$default = "temurin-25"
+# Versions and default come from application.properties (JAVA__VERSIONS /
+# JAVA__DEFAULT), validated by Get-JavaConfig.
+$javaConfig = Get-JavaConfig
+$versions = @($javaConfig.Versions | ForEach-Object { "temurin-$_" })
+$default = "temurin-$($javaConfig.Default)"
 $keepPerMajor = 2
 
 # Per-machine certificates (corporate proxy, internal CAs). Kept outside
@@ -76,7 +88,55 @@ foreach ($v in $versions) {
   }
 }
 
-# --- 3. Certificates ---
+# --- 3. JAVA_HOME + dropped majors ---
+
+# Majors present on disk (any patch) that are not in the wanted list:
+# major -> @(exact mise versions). Pure function so it can be tested with a
+# fake installed list.
+function Get-DroppedJavaMajors {
+  param([Parameter(Mandatory)]$Installed, [Parameter(Mandatory)][int[]]$Wanted)
+  $dropped = [ordered]@{}
+  foreach ($item in $Installed) {
+    if ($item.version -notmatch '^temurin-(\d+)[.+]') { continue }
+    $major = [int]$Matches[1]
+    if ($Wanted -contains $major) { continue }
+    if (-not $dropped.Contains("$major")) { $dropped["$major"] = @() }
+    $dropped["$major"] += $item.version
+  }
+  return $dropped
+}
+
+# JAVA_HOME target for one major: mise's own per-major link
+# (<installs>/java/temurin-<N>, always the newest patch), derived from the
+# concrete dir `mise where` returns so no data-dir location is assumed. Falls
+# back to the concrete patch dir (WARN) when the link does not exist.
+function Get-JavaHomeLink {
+  param([Parameter(Mandatory)][int]$Major)
+  $whereOut = @(& mise where "java@temurin-$Major")
+  $concrete = [string]($whereOut | Select-Object -First 1)
+  if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($concrete)) { throw "mise where java@temurin-$Major failed (exit code $LASTEXITCODE)" }
+  $concrete = $concrete.Trim()
+  $link = Join-Path (Split-Path -Parent $concrete) "temurin-$Major"
+  $item = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+  if ($item -and $item.LinkType) { return $link }
+  Write-Log -Tag "java" -Level "WARN" -Message "$link is not a mise link; JAVA_HOME falls back to the concrete patch dir $concrete (re-run this script after patch upgrades)"
+  return $concrete
+}
+
+$javaHome = Get-JavaHomeLink -Major $javaConfig.Default
+Set-UserEnvVar -Name "JAVA_HOME" -Value $javaHome
+$env:JAVA_HOME = $javaHome
+Write-Log -Tag "java" -Message "JAVA_HOME (user) = $javaHome (open a new terminal to pick it up)"
+
+$dropped = Get-DroppedJavaMajors -Installed (Get-InstalledJava) -Wanted $javaConfig.Versions
+if ($dropped.Count -gt 0) {
+  Write-Log -Tag "java" -Level "WARN" -Message "Installed Temurin majors no longer in JAVA__VERSIONS: $($dropped.Keys -join ', '). Left installed; to remove them run:"
+  foreach ($major in $dropped.Keys) {
+    foreach ($ver in $dropped[$major]) { Write-Log -Tag "java" -Level "WARN" -Message "  mise uninstall java@$ver" }
+  }
+}
+
+# --- 4. Certificates ---
 
 # Reads every certificate in $Dir (*.crt, *.cer, *.pem, *.der; PEM or DER).
 # A PEM file may hold several certificates (e.g. root + intermediate);

@@ -85,7 +85,7 @@ $Catalog = @(
   New-CatalogEntry -Name "python"           -Needs @("mise") -Description "Python"
   New-CatalogEntry -Name "rust"             -Needs @("mise") -Description "Rust toolchain"
   New-CatalogEntry -Name "zig"              -Needs @("mise") -Description "Zig"
-  New-CatalogEntry -Name "java"             -Needs @("mise") -Description "Temurin JDKs 8/11/17/21/25 + certificates"
+  New-CatalogEntry -Name "java"             -Needs @("mise") -Description "Temurin JDKs (JAVA__VERSIONS) + JAVA_HOME + certificates"
   New-CatalogEntry -Name "fzf"              -Needs @("mise") -Description "Fuzzy finder"
   New-CatalogEntry -Name "zoxide"           -Needs @("mise") -Description "Smarter cd (recent directories)"
   New-CatalogEntry -Name "yazi"             -Needs @("mise") -Description "Terminal file manager + config"

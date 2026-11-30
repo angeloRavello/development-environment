@@ -4,8 +4,8 @@
 # gitignored (it can hold personal data such as your git identity). This
 # sample is a REFERENCE that documents both OS blocks; prereq.ps1 / prereq.sh
 # ask you for the values and write application.properties with ONLY your OS
-# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__* block -
-# prereq keeps only your OS block. Every value is required (main.ps1 refuses
+# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__* and JAVA__*
+# blocks - prereq keeps only your OS block. Every value is required (main.ps1 refuses
 # to run with an empty one). Edit application.properties afterwards (or
 # re-run prereq to be asked again); never edit this sample for one machine.
 #
@@ -14,6 +14,7 @@
 #   WINDOWS__*  read only when running on Windows
 #   LINUX__*    read only when running on Linux
 #   GIT__*      git identity, used on both OSes
+#   JAVA__*     JDK versions to install + default, used on both OSes
 # Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
 # runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
 # (everything else, via lib/common.ps1) - and the first two run before pwsh7
@@ -42,6 +43,16 @@
 # required (the email must contain "@"). After changing them, re-run
 # `pwsh ./main.ps1 -Tool git`.
 #
+# JAVA__VERSIONS / JAVA__DEFAULT: which Eclipse Temurin JDKs java/install.ps1
+# installs (side by side, via mise) and which one is the system default.
+# Same on both OSes. JAVA__VERSIONS is a comma-separated list of major
+# versions (positive integers, spaces allowed, order irrelevant, duplicates
+# ignored) - the format has no arrays. JAVA__DEFAULT must be one of them: it
+# is what `java`/`javac` resolve to and what JAVA_HOME (user variable) points
+# at. Removing a major from the list does NOT uninstall it (the install log
+# prints the `mise uninstall` command). After changing them, re-run
+# `pwsh ./main.ps1 -Tool java`.
+#
 # Absolute-path examples (uncomment and adapt in application.properties,
 # not here):
 #WINDOWS__DOWNLOADS_DIR=D:\tools\download
@@ -61,3 +72,6 @@ LINUX__BACKUP_DIR=.local/backup
 
 GIT__NAME=
 GIT__EMAIL=
+
+JAVA__VERSIONS=8,11,17,21,25
+JAVA__DEFAULT=25

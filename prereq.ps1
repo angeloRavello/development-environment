@@ -79,15 +79,15 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 # since the common.ps1 helper is pwsh7-only and pwsh7 does not exist yet.
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the WINDOWS__
-# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL.
-# ALL FIVE are required (non-empty) - main.ps1 refuses to run otherwise.
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL and JAVA__VERSIONS/JAVA__DEFAULT.
+# ALL SEVEN are required (non-empty) - main.ps1 refuses to run otherwise.
 # Each path is an absolute Windows path (e.g. "D:\tools\download") or a
 # relative fragment joined with %USERPROFILE% - see
 # application.properties.sample for the full explanation.
 #
 # Interactive session (a real console, stdin not redirected):
-#   - file missing: ask for the five values (Enter = the [default] shown),
-#     then GENERATE the file: header + only the WINDOWS__ block + GIT__ block;
+#   - file missing: ask for the seven values (Enter = the [default] shown),
+#     then GENERATE the file: header + only the WINDOWS__ block + GIT__ block + JAVA__ block;
 #   - file present: any missing/empty/invalid required key is asked first;
 #     then the resolved settings are shown with "Use these settings?
 #     [Y/n/e]" (e = edit: same questions, current values as defaults). The
@@ -100,7 +100,22 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 # Test hook: DEVENV_FORCE_INTERACTIVE=1 forces the interactive path even
 # with piped stdin (used to script answers in tests).
 $PathKeys = @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR", "WINDOWS__BACKUP_DIR")
-$RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL")
+$JavaKeys = @("JAVA__VERSIONS", "JAVA__DEFAULT")
+$RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL") + $JavaKeys
+
+# Parses a JAVA__VERSIONS value ("8, 11,17") into a sorted, de-duplicated
+# int[]; $null when empty or when any entry is not a positive integer.
+function Get-JavaVersionList {
+  param([string]$Value)
+  if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
+  $list = @()
+  foreach ($part in ($Value -split ',')) {
+    $p = $part.Trim()
+    if ($p -notmatch '^[1-9][0-9]{0,3}$') { return $null }
+    $list += [int]$p
+  }
+  return [int[]]@($list | Sort-Object -Unique)
+}
 
 function Test-InteractiveSession {
   if ($env:DEVENV_FORCE_INTERACTIVE -eq "1") { return $true }
@@ -174,6 +189,32 @@ function Read-ConfigSettings {
   foreach ($key in $Keys) {
     if ($PathKeys -contains $key) {
       $result[$key] = Read-PathSetting -Key $key -Default $Defaults[$key]
+    } elseif ($key -eq "JAVA__VERSIONS") {
+      while ($true) {
+        $v = Read-Answer -Prompt "JAVA__VERSIONS (comma-separated Temurin majors)" -Default $Defaults[$key]
+        $list = Get-JavaVersionList -Value $v
+        if (-not $list) { Write-Log -Level WARN "JAVA__VERSIONS '$v' must be a comma-separated list of positive integers (e.g. 8,11,17,21,25)."; continue }
+        $result[$key] = ($list -join ",")
+        break
+      }
+    } elseif ($key -eq "JAVA__DEFAULT") {
+      # The list it must belong to: the answer just given, else the file's.
+      $versionsRaw = $Defaults["JAVA__VERSIONS"]
+      if ($result.Contains("JAVA__VERSIONS")) { $versionsRaw = $result["JAVA__VERSIONS"] }
+      $list = Get-JavaVersionList -Value $versionsRaw
+      $def = $Defaults[$key]
+      if ($list -and ($def -notmatch '^[0-9]+$' -or $list -notcontains [int]$def)) {
+        $def = [string]($list | Select-Object -Last 1)
+        $sampleDef = $Defaults["__SAMPLE_JAVA__DEFAULT"]
+        if ($sampleDef -match '^[0-9]+$' -and $list -contains [int]$sampleDef) { $def = $sampleDef }
+      }
+      while ($true) {
+        $v = Read-Answer -Prompt "JAVA__DEFAULT (system default, one of the versions)" -Default $def
+        if ($v -notmatch '^[1-9][0-9]{0,3}$') { Write-Log -Level WARN "JAVA__DEFAULT '$v' must be a positive integer."; continue }
+        if ($list -and ($list -notcontains [int]$v)) { Write-Log -Level WARN "JAVA__DEFAULT $v is not in JAVA__VERSIONS ($($list -join ','))."; continue }
+        $result[$key] = $v
+        break
+      }
     } elseif ($key -eq "GIT__NAME") {
       while ($true) {
         $v = Read-Answer -Prompt "GIT__NAME (your git user.name)" -Default $Defaults[$key]
@@ -216,6 +257,11 @@ function New-ConfigText {
     "# Git identity, written to ~/.gitconfig.local by git/install.ps1.",
     "GIT__NAME=$($Values['GIT__NAME'])",
     "GIT__EMAIL=$($Values['GIT__EMAIL'])",
+    "",
+    "# JDKs java/install.ps1 installs (Temurin majors, comma-separated) and the",
+    "# one that is the system default (must be in the list). Same on every OS.",
+    "JAVA__VERSIONS=$($Values['JAVA__VERSIONS'])",
+    "JAVA__DEFAULT=$($Values['JAVA__DEFAULT'])",
     ""
   )
   return ($lines -join "`n")
@@ -237,7 +283,7 @@ function Save-ConfigValues {
   Write-ConfigFile -Path $Path -Text (New-ConfigText -Values $values)
 }
 
-# Keys in the file that are not this OS's block or GIT__* (the other OS's
+# Keys in the file that are not this OS's block, GIT__* or JAVA__* (the other OS's
 # block, or anything unknown) - they are dropped whenever the file is rewritten.
 function Get-ExtraConfigKeys {
   param([hashtable]$Config)
@@ -262,7 +308,13 @@ function Get-InvalidConfigKeys {
     $v = $Config[$key]
     if ([string]::IsNullOrWhiteSpace($v)) { $bad += $key; continue }
     if (($PathKeys -contains $key) -and (Get-WindowsPathShapeError -Value $v)) { $bad += $key; continue }
-    if (($key -eq "GIT__EMAIL") -and ($v -notmatch '@')) { $bad += $key }
+    if (($key -eq "GIT__EMAIL") -and ($v -notmatch '@')) { $bad += $key; continue }
+    if ($key -eq "JAVA__VERSIONS" -and -not (Get-JavaVersionList -Value $v)) { $bad += $key; continue }
+    if ($key -eq "JAVA__DEFAULT") {
+      if ($v -notmatch '^[1-9][0-9]{0,3}$') { $bad += $key; continue }
+      $list = Get-JavaVersionList -Value $Config["JAVA__VERSIONS"]
+      if ($list -and ($list -notcontains [int]$v)) { $bad += $key }
+    }
   }
   return $bad
 }
@@ -287,6 +339,7 @@ function Get-PromptDefaultsFromSample {
   $sample = Read-ConfigFile -Path $samplePath
   $defaults = @{}
   foreach ($key in $RequiredKeys) { $defaults[$key] = $sample[$key] }
+  $defaults["__SAMPLE_JAVA__DEFAULT"] = $sample["JAVA__DEFAULT"]
   return $defaults
 }
 
@@ -298,6 +351,8 @@ function Get-PromptDefaults {
   foreach ($key in $PathKeys) {
     if ([string]::IsNullOrWhiteSpace($defaults[$key]) -or (Get-WindowsPathShapeError -Value $defaults[$key])) { $defaults[$key] = $sample[$key] }
   }
+  $defaults["__SAMPLE_JAVA__DEFAULT"] = $sample["JAVA__DEFAULT"]
+  if (-not (Get-JavaVersionList -Value $defaults["JAVA__VERSIONS"])) { $defaults["JAVA__VERSIONS"] = $sample["JAVA__VERSIONS"] }
   if ([string]::IsNullOrWhiteSpace($defaults["GIT__NAME"])) { $defaults["GIT__NAME"] = Get-GitConfigValue -Name "user.name" }
   if ([string]::IsNullOrWhiteSpace($defaults["GIT__EMAIL"])) { $defaults["GIT__EMAIL"] = Get-GitConfigValue -Name "user.email" }
   return $defaults
@@ -311,12 +366,12 @@ if (-not (Test-Path -LiteralPath $configPath)) {
     Write-Log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     $answers = Read-ConfigSettings -Keys $RequiredKeys -Defaults (Get-PromptDefaults -Config @{})
     Save-ConfigValues -Path $configPath -Config @{} -Answers $answers
-    Write-Log "Created $configPath (only the WINDOWS__ block and GIT__ block) with your answers."
+    Write-Log "Created $configPath (only the WINDOWS__, GIT__ and JAVA__ blocks) with your answers."
   } else {
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     Save-ConfigValues -Path $configPath -Config (Get-PromptDefaultsFromSample) -Answers $null
-    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__ block and GIT__ block)."
+    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__, GIT__ and JAVA__ blocks)."
   }
 }
 
@@ -326,7 +381,7 @@ if ($interactive) {
     $missing = @(Get-InvalidConfigKeys -Config $cfg)
     $extra = @(Get-ExtraConfigKeys -Config $cfg)
     if ($extra.Count -gt 0 -and -not $extraWarned) {
-      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__ block and GIT__ block (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
+      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__ and JAVA__ blocks (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
       $extraWarned = $true
     }
     if ($missing.Count -gt 0) {
@@ -342,6 +397,8 @@ if ($interactive) {
     }
     Write-Host "  GIT__NAME                $($cfg['GIT__NAME'])"
     Write-Host "  GIT__EMAIL               $($cfg['GIT__EMAIL'])"
+    Write-Host "  JAVA__VERSIONS           $($cfg['JAVA__VERSIONS'])"
+    Write-Host "  JAVA__DEFAULT            $($cfg['JAVA__DEFAULT'])"
     $choice = $null
     while (-not $choice) {
       $a = (Read-Answer -Prompt "Use these settings? [Y/n/e]" -Default "y").ToLowerInvariant()
@@ -368,7 +425,7 @@ if ($interactive) {
   $cfgNow = Read-ConfigFile -Path $configPath
   $extra = @(Get-ExtraConfigKeys -Config $cfgNow)
   if ($extra.Count -gt 0) {
-    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__ block and GIT__ block (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
+    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__ and JAVA__ blocks (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
   }
   $missing = @(Get-InvalidConfigKeys -Config $cfgNow)
   if ($missing.Count -gt 0) {

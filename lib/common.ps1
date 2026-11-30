@@ -167,9 +167,40 @@ function Get-AppConfigValue {
   return $config[$Key]
 }
 
+# Parses the raw JAVA__VERSIONS ("8, 11,17") and JAVA__DEFAULT ("25") strings
+# into [pscustomobject]@{ Versions = [int[]] sorted ascending, no duplicates;
+# Default = [int] }. Throws a clear error when a version is not a positive
+# integer, the list is empty, or the default is not in the list.
+function ConvertTo-JavaConfig {
+  param([string]$Versions, [string]$Default)
+  if ([string]::IsNullOrWhiteSpace($Versions)) { throw "JAVA__VERSIONS is empty (expected e.g. 8,11,17,21,25)" }
+  if ([string]::IsNullOrWhiteSpace($Default)) { throw "JAVA__DEFAULT is empty (expected one of JAVA__VERSIONS)" }
+  $list = @()
+  foreach ($part in ($Versions -split ',')) {
+    $p = $part.Trim()
+    if ($p -notmatch '^[1-9][0-9]{0,3}$') { throw "JAVA__VERSIONS entry '$p' is not a positive integer (in '$Versions')" }
+    $list += [int]$p
+  }
+  $list = @($list | Sort-Object -Unique)
+  $d = $Default.Trim()
+  if ($d -notmatch '^[1-9][0-9]{0,3}$') { throw "JAVA__DEFAULT '$d' is not a positive integer" }
+  if ($list -notcontains [int]$d) { throw "JAVA__DEFAULT $d is not in JAVA__VERSIONS ($($list -join ','))" }
+  return [pscustomobject]@{ Versions = [int[]]$list; Default = [int]$d }
+}
+
+# Reads and validates JAVA__VERSIONS / JAVA__DEFAULT from application.properties.
+function Get-JavaConfig {
+  $config = Get-AppConfig
+  foreach ($key in @("JAVA__VERSIONS", "JAVA__DEFAULT")) {
+    if (-not $config.ContainsKey($key)) { throw "application.properties is missing key $key (see application.properties.sample)" }
+  }
+  return ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"]
+}
+
 # Throws unless every required application.properties value is filled in: the
 # current OS section's DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR plus GIT__NAME and
-# GIT__EMAIL (the email must contain "@"). main.ps1 calls this first, so a
+# GIT__EMAIL (the email must contain "@") and JAVA__VERSIONS/JAVA__DEFAULT
+# (numeric list, default inside it). main.ps1 calls this first, so a
 # hand-edited file cannot skip what prereq.ps1/prereq.sh ask for. The error
 # lists every missing/empty/invalid key.
 function Test-AppConfigComplete {
@@ -179,7 +210,7 @@ function Test-AppConfigComplete {
   if (-not $section) { throw "Unsupported OS: only Windows and Linux are supported." }
 
   $config = Get-AppConfig
-  $keys = @("${section}__DOWNLOADS_DIR", "${section}__INSTALL_DIR", "${section}__BACKUP_DIR", "GIT__NAME", "GIT__EMAIL")
+  $keys = @("${section}__DOWNLOADS_DIR", "${section}__INSTALL_DIR", "${section}__BACKUP_DIR", "GIT__NAME", "GIT__EMAIL", "JAVA__VERSIONS", "JAVA__DEFAULT")
   # Only this OS's block + GIT__* are required. The other OS's keys are
   # ignored (a warning, not an error); prereq removes them when it saves.
   $otherPrefix = if ($section -eq "WINDOWS") { "LINUX__" } else { "WINDOWS__" }
@@ -192,6 +223,12 @@ function Test-AppConfigComplete {
     $value = $config[$key]
     if ([string]::IsNullOrWhiteSpace($value)) { $bad += "$key (missing or empty)"; continue }
     if ($key -eq "GIT__EMAIL" -and $value -notmatch '@') { $bad += "$key (must contain '@')" }
+  }
+  # JAVA__VERSIONS / JAVA__DEFAULT: when both are present, validate them
+  # together (numeric list, default inside it).
+  if ($config["JAVA__VERSIONS"] -and $config["JAVA__DEFAULT"]) {
+    try { $null = ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"] }
+    catch { $bad += "JAVA__VERSIONS/JAVA__DEFAULT ($($_.Exception.Message))" }
   }
   if ($bad.Count -gt 0) {
     $path = Join-Path (Split-Path -Parent $PSScriptRoot) "application.properties"

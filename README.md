@@ -24,7 +24,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `atac` | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed) | via mise | via mise |
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
-| `java` | `mise install` Eclipse Temurin 8, 11, 17, 21 and 25 side-by-side; 25 set as `mise use --global` default; keeps 2 patches per major; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
+| `java` | `mise install` the Eclipse Temurin majors listed in `JAVA__VERSIONS` (default 8, 11, 17, 21, 25) side-by-side; `JAVA__DEFAULT` set as `mise use --global` default and as the `JAVA_HOME` user variable; keeps 2 patches per major; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
 | `fzf` | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md) | via mise | via mise |
 | `zoxide` | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md) | via mise | via mise |
 | `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
@@ -97,12 +97,13 @@ machine and gitignored** (it holds personal data); the tracked
 folder and documents both OS blocks as a reference. **`prereq.ps1` /
 `prereq.sh` configure it interactively**, and the file they write holds
 only YOUR OS block (`WINDOWS__*` on Windows, `LINUX__*` on Linux) plus
-`GIT__*`, with a short header:
+`GIT__*` and `JAVA__*`, with a short header:
 
 - **File missing:** they ask, for this OS, `DOWNLOADS_DIR`, `INSTALL_DIR`,
-  `BACKUP_DIR`, then `GIT__NAME` and `GIT__EMAIL`. The default is shown in
-  brackets (the sample's value for paths; `git config --global` for the git
-  identity when git exists) and Enter accepts it.
+  `BACKUP_DIR`, then `GIT__NAME` and `GIT__EMAIL`, then `JAVA__VERSIONS`/
+  `JAVA__DEFAULT`. The default is shown in brackets (the sample's value for
+  paths and Java; `git config --global` for the git identity when git exists)
+  and Enter accepts it.
 - **File present:** any missing/empty/invalid required key is asked first;
   then the resolved absolute paths and git identity are printed with
   `Use these settings? [Y/n/e]` - `Y`/Enter continues, `n` aborts cleanly
@@ -114,14 +115,16 @@ only YOUR OS block (`WINDOWS__*` on Windows, `LINUX__*` on Linux) plus
   relative to home or absolute *for this OS* (the other OS's shape is
   rejected and re-asked), and must be creatable and writable (no admin/sudo;
   it is created and a temp file written/removed to prove it). `GIT__NAME`
-  cannot be empty and `GIT__EMAIL` must contain `@`.
+  cannot be empty and `GIT__EMAIL` must contain `@`. `JAVA__VERSIONS` is a
+  comma-separated list of positive integers (spaces tolerated, duplicates
+  dropped) and `JAVA__DEFAULT` must be one of them; invalid answers are re-asked.
 - **Non-interactive** (no terminal, piped input, CI): no questions. A missing
   file is generated with the sample's defaults, and the script **fails**
   listing the keys still empty - the git identity is empty in the sample, so
   a first non-interactive run fails by design; fill in
   `application.properties` and re-run. An existing file is left untouched
   (with a warning if it still has the other OS's keys).
-- `main.ps1` refuses to run until this OS's block and `GIT__*` are complete
+- `main.ps1` refuses to run until this OS's block, `GIT__*` and `JAVA__*` are complete
   (so a hand-edited file can't skip the checks); other-OS keys only produce a
   warning there.
 
@@ -276,10 +279,12 @@ LINUX__INSTALL_DIR=.local/opt
 LINUX__BACKUP_DIR=.local/backup
 GIT__NAME=                                # git identity, used on both OSes
 GIT__EMAIL=
+JAVA__VERSIONS=8,11,17,21,25                 # Temurin majors java/install.ps1 installs, both OSes
+JAVA__DEFAULT=25                              # system default (java/javac, JAVA_HOME); must be in the list
 ```
 
 Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
-Linux; `GIT__*` on both). Each directory value can be **relative** (joined
+Linux; `GIT__*` and `JAVA__*` on both). Each directory value can be **relative** (joined
 with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
@@ -303,6 +308,11 @@ asks for them and `main.ps1` refuses to run with them empty); to change them
 later edit `application.properties` (or re-run prereq and choose `e`) and
 re-run `pwsh ./main.ps1 -Tool git`.
 
+**Java versions.** `JAVA__VERSIONS` (comma-separated Temurin majors) and
+`JAVA__DEFAULT` (one of them) tell `java/install.ps1` what to install and
+which JDK is the default; it also sets the `JAVA_HOME` user variable to
+mise's `temurin-<DEFAULT>` link. Both are required. After changing them re-run
+`pwsh ./main.ps1 -Tool java` (see [`java/README.md`](java/README.md)).
 In practice:
 
 - **`DOWNLOADS_DIR`** ends up holding the raw `.zip`/`.tar.gz`/self-extracting
@@ -531,7 +541,7 @@ prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
 prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
 main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
                     stage order, logging, summary
-application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity, JAVA__ versions
 application.properties        - per-machine copy of the sample (gitignored)
 lib/
   common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,

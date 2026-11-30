@@ -16,9 +16,10 @@
 -- whatever maven-compiler-plugin <annotationProcessorPaths> the pom declares.
 --
 -- What this file adds on top:
---   - Every installed JDK registered as a jdtls runtime, so each project
---     compiles against the JDK its pom asks for.
---   - jdtls itself always runs on a known JDK (mise's Temurin 25) with a
+--   - Every installed Temurin major (discovered under mise's installs, i.e.
+--     whatever JAVA__VERSIONS installed) registered as a jdtls runtime, so
+--     each project compiles against the JDK its pom asks for. The default is the one JAVA_HOME points at.
+--   - jdtls itself runs on the highest installed Temurin >= 21 with a
 --     bounded heap, instead of whatever `java` is first on PATH.
 --   - Workspace data dirs that can't collide between two projects whose
 --     root folders share a name (common across microservice repos).
@@ -29,51 +30,123 @@
 -- multi-module build; raise it (e.g. JDTLS_XMX=2G) for a large monorepo.
 local jdtls_xmx = vim.env.JDTLS_XMX or "1G"
 
--- JDK that runs jdtls itself (it needs 21+). Independent from the JDKs a
--- project compiles against - those are the runtimes below.
-local launcher_jdk = "temurin-25"
+-- jdtls itself needs a JDK >= 21. It runs on the highest installed Temurin
+-- major that satisfies this, independent of the JDKs a project compiles
+-- against (those are the runtimes below).
+local min_launcher_major = 21
 
--- Resolves each Temurin install's real path via `mise where` instead of
--- hardcoding one - mise's install folder names embed the full patch version
--- (e.g. "temurin-21.0.12+101.0.LTS"), which changes every time mise upgrades
--- that version, so a hardcoded path would silently go stale.
-local function mise_java_home(version)
-  local handle = io.popen("mise where java@" .. version .. " 2>" .. (vim.fn.has("win32") == 1 and "NUL" or "/dev/null"))
+local uv = vim.uv or vim.loop
+local is_win = vim.fn.has("win32") == 1
+
+-- Directory holding mise's Java installs. mise keeps one link per major in
+-- there (temurin-<N>, a junction on Windows / symlink on Linux) that always
+-- points at the newest installed patch, plus the concrete patch dirs and
+-- partial-version links (temurin-17.0, global, ...), which are ignored.
+local function mise_java_installs_dir()
+  local data = vim.env.MISE_DATA_DIR
+  if not data or data == "" then
+    local xdg = vim.env.XDG_DATA_HOME
+    if xdg and xdg ~= "" then
+      data = vim.fs.joinpath(xdg, "mise")
+    else
+      data = vim.fs.joinpath(uv.os_homedir(), ".local", "share", "mise")
+    end
+  end
+  local dir = vim.fs.joinpath(data, "installs", "java")
+  if vim.fn.isdirectory(dir) == 1 then
+    return dir
+  end
+  -- Non-standard layout: ask mise for any install path and take its parent.
+  if vim.fn.executable("mise") == 1 then
+    local out = vim.fn.system({ "mise", "ls", "java", "--installed", "--json" })
+    local ok, list = pcall(vim.json.decode, out)
+    if ok and type(list) == "table" and list[1] and list[1].install_path then
+      return vim.fs.dirname(list[1].install_path)
+    end
+  end
+  return dir
+end
+
+local function normalize(path)
+  if not path or path == "" then
+    return nil
+  end
+  local p = (uv.fs_realpath(path) or path):gsub("\\", "/"):gsub("/+$", "")
+  return is_win and p:lower() or p
+end
+
+-- Installed Temurin majors, ascending: { { major = 17, path = ".../temurin-17" }, ... }.
+-- A directory only counts when it really holds a JDK (bin/java).
+local function discover_jdks()
+  local dir = mise_java_installs_dir()
+  local exe = is_win and "java.exe" or "java"
+  local found = {}
+  local handle = uv.fs_scandir(dir)
   if not handle then
-    return nil
+    return found
   end
-  local path = handle:read("*l")
-  handle:close()
-  if path == nil or path == "" then
-    return nil
+  while true do
+    local name = uv.fs_scandir_next(handle)
+    if not name then
+      break
+    end
+    local major = name:match("^temurin%-(%d+)$")
+    local path = vim.fs.joinpath(dir, name)
+    if major and uv.fs_stat(vim.fs.joinpath(path, "bin", exe)) then
+      table.insert(found, { major = tonumber(major), path = path })
+    end
   end
-  return path
+  table.sort(found, function(a, b)
+    return a.major < b.major
+  end)
+  return found
 end
 
 return {
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
-      -- name must match Eclipse JDT's execution-environment names -
-      -- JavaSE-1.8 for 8, JavaSE-<N> for everything since 9.
-      local runtime_versions = {
-        { name = "JavaSE-1.8", mise = "temurin-8" },
-        { name = "JavaSE-11", mise = "temurin-11" },
-        { name = "JavaSE-17", mise = "temurin-17" },
-        { name = "JavaSE-21", mise = "temurin-21" },
-        { name = "JavaSE-25", mise = "temurin-25", default = true }, -- matches java/install.ps1's mise global default
-      }
+      -- Every installed Temurin major becomes a jdtls runtime, so each
+      -- project compiles against the JDK its pom asks for. Which majors
+      -- exist is decided by JAVA__VERSIONS in application.properties
+      -- (java/install.ps1), not here. Names must match Eclipse JDT's
+      -- execution-environment names: JavaSE-1.8 for 8, JavaSE-<N> since 9.
+      local jdks = discover_jdks()
 
-      local homes = {}
-      local runtimes = {}
-      for _, rt in ipairs(runtime_versions) do
-        local path = mise_java_home(rt.mise)
-        if path then
-          homes[rt.mise] = path
-          table.insert(runtimes, { name = rt.name, path = path, default = rt.default })
+      -- Default runtime: the JDK JAVA_HOME points at (set by java/install.ps1
+      -- from JAVA__DEFAULT) when it is one of ours, else the highest.
+      local java_home = normalize(vim.env.JAVA_HOME)
+      local default_major = jdks[#jdks] and jdks[#jdks].major
+      for _, jdk in ipairs(jdks) do
+        if java_home and normalize(jdk.path) == java_home then
+          default_major = jdk.major
         end
       end
 
+      local runtimes = {}
+      local launcher
+      for _, jdk in ipairs(jdks) do
+        table.insert(runtimes, {
+          name = jdk.major == 8 and "JavaSE-1.8" or ("JavaSE-" .. jdk.major),
+          path = jdk.path,
+          default = jdk.major == default_major or nil,
+        })
+        if jdk.major >= min_launcher_major then
+          launcher = jdk -- ascending order: ends on the highest
+        end
+      end
+
+      if not launcher then
+        vim.schedule(function()
+          vim.notify(
+            ("jdtls needs a JDK >= %d but no Temurin >= %d is installed. Add one to JAVA__VERSIONS in application.properties and run `pwsh java/install.ps1`."):format(
+              min_launcher_major,
+              min_launcher_major
+            ),
+            vim.log.levels.WARN
+          )
+        end)
+      end
       -- JVM flags are vscode-java's defaults (tuned for an interactive
       -- language server, not throughput), with -Xms lowered from the
       -- launcher's hardcoded 1G - later flags win, and --jvm-arg values are
@@ -86,11 +159,10 @@ return {
         "--jvm-arg=-XX:AdaptiveSizePolicyWeight=90",
         "--jvm-arg=-Dsun.zip.disableMemoryMapping=true",
       })
-      if homes[launcher_jdk] then
-        local exe = vim.fn.has("win32") == 1 and "java.exe" or "java"
-        table.insert(opts.cmd, "--java-executable=" .. vim.fs.joinpath(homes[launcher_jdk], "bin", exe))
+      if launcher then
+        local exe = is_win and "java.exe" or "java"
+        table.insert(opts.cmd, "--java-executable=" .. vim.fs.joinpath(launcher.path, "bin", exe))
       end
-
       -- Folder name + short hash of the full root path: two projects both
       -- rooted at a folder named "api" would otherwise share (and corrupt)
       -- one jdtls workspace.

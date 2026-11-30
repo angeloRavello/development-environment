@@ -55,14 +55,14 @@ log "Dotfiles repo: $REPO_ROOT"
 # grep/cut since pwsh7 doesn't exist yet to use the PowerShell-side parser.
 #
 # Keys use a "<SECTION>__<KEY>" form; this script reads/asks only the LINUX__
-# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL.
-# ALL FIVE are required (non-empty) - main.ps1 refuses to run otherwise.
+# section (DOWNLOADS_DIR, INSTALL_DIR, BACKUP_DIR) plus GIT__NAME/GIT__EMAIL and JAVA__VERSIONS/JAVA__DEFAULT.
+# ALL SEVEN are required (non-empty) - main.ps1 refuses to run otherwise.
 # Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
 # relative fragment joined with $HOME - see application.properties.sample.
 #
 # Interactive session (stdin is a terminal):
-#   - file missing: ask for the five values (Enter = the [default] shown),
-#     then GENERATE the file: header + only the LINUX__ block + GIT__ block;
+#   - file missing: ask for the seven values (Enter = the [default] shown),
+#     then GENERATE the file: header + only the LINUX__ block + GIT__ block + JAVA__ block;
 #   - file present: any missing/empty/invalid required key is asked first;
 #     then the resolved settings are shown with "Use these settings?
 #     [Y/n/e]" (e = edit: same questions, current values as defaults). The
@@ -77,9 +77,43 @@ log "Dotfiles repo: $REPO_ROOT"
 CONFIG_FILE="$REPO_ROOT/application.properties"
 SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
 PATH_KEYS="LINUX__DOWNLOADS_DIR LINUX__INSTALL_DIR LINUX__BACKUP_DIR"
-REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL"
+REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL JAVA__VERSIONS JAVA__DEFAULT"
 
 is_interactive() { [ "${DEVENV_FORCE_INTERACTIVE:-}" = "1" ] || [ -t 0 ]; }
+
+java_versions_norm() {
+  # $1 = a JAVA__VERSIONS value ("8, 11,17"). Prints it normalized (sorted
+  # ascending, de-duplicated, comma-separated, no spaces); prints nothing when
+  # empty or when any entry is not a positive integer.
+  local rest part out=""
+  case "$1" in *[![:space:]]*) ;; *) return 0 ;; esac
+  rest="$1,"
+  while [ -n "$rest" ]; do
+    part="${rest%%,*}"; rest="${rest#*,}"
+    part="${part#"${part%%[![:space:]]*}"}"; part="${part%"${part##*[![:space:]]}"}"
+    case "$part" in ''|0*|*[!0-9]*) return 0 ;; esac
+    [ "${#part}" -le 4 ] || return 0
+    out="$out$part"$'\n'
+  done
+  printf '%s' "$out" | sort -nu | paste -sd, -
+}
+
+java_default_in_list() {
+  # $1 = default value, $2 = normalized list. Succeeds when $1 is a positive
+  # integer present in the list.
+  case "$1" in ''|0*|*[!0-9]*) return 1 ;; esac
+  case ",$2," in *",$1,"*) return 0 ;; *) return 1 ;; esac
+}
+
+current_java_versions() {
+  # The list JAVA__DEFAULT must belong to: a fresh answer if there is one,
+  # else the file's value when valid, else the sample's. Normalized.
+  local v=""
+  if [ -n "${VAL_JAVA__VERSIONS:-}" ]; then v="$(java_versions_norm "$VAL_JAVA__VERSIONS")"; fi
+  if [ -z "$v" ] && [ -f "$CONFIG_FILE" ]; then v="$(java_versions_norm "$(get_config_value JAVA__VERSIONS)")"; fi
+  if [ -z "$v" ]; then v="$(java_versions_norm "$(get_config_value JAVA__VERSIONS "$SAMPLE_FILE")")"; fi
+  printf '%s' "$v"
+}
 
 get_config_value() {
   # $1 = full key, $2 = file (default: CONFIG_FILE). Prints the trimmed value
@@ -148,11 +182,23 @@ ask_setting() {
     case "$key" in
       GIT__NAME)  ask "GIT__NAME (your git user.name)" "$default" ;;
       GIT__EMAIL) ask "GIT__EMAIL (your git user.email)" "$default" ;;
+      JAVA__VERSIONS) ask "JAVA__VERSIONS (comma-separated Temurin majors)" "$default" ;;
+      JAVA__DEFAULT)  ask "JAVA__DEFAULT (system default, one of the versions)" "$default" ;;
       *)          ask "$key" "$default" ;;
     esac
     if [ -z "$ANSWER" ]; then log "WARN" "$key is required and cannot be empty."; continue; fi
     case "$key" in
       GIT__NAME) return 0 ;;
+      JAVA__VERSIONS)
+        msg="$(java_versions_norm "$ANSWER")"
+        if [ -z "$msg" ]; then log "WARN" "JAVA__VERSIONS '$ANSWER' must be a comma-separated list of positive integers (e.g. 8,11,17,21,25)."; continue; fi
+        ANSWER="$msg"
+        return 0 ;;
+      JAVA__DEFAULT)
+        msg="$(current_java_versions)"
+        case "$ANSWER" in ''|0*|*[!0-9]*) log "WARN" "JAVA__DEFAULT '$ANSWER' must be a positive integer."; continue ;; esac
+        if ! java_default_in_list "$ANSWER" "$msg"; then log "WARN" "JAVA__DEFAULT $ANSWER is not in JAVA__VERSIONS ($msg)."; continue; fi
+        return 0 ;;
       GIT__EMAIL)
         case "$ANSWER" in
           *@*) return 0 ;;
@@ -204,7 +250,12 @@ write_config() {
       "" \
       "# Git identity, written to ~/.gitconfig.local by git/install.ps1." \
       "GIT__NAME=$CUR_GIT__NAME" \
-      "GIT__EMAIL=$CUR_GIT__EMAIL"
+      "GIT__EMAIL=$CUR_GIT__EMAIL" \
+      "" \
+      "# JDKs java/install.ps1 installs (Temurin majors, comma-separated) and the" \
+      "# one that is the system default (must be in the list). Same on every OS." \
+      "JAVA__VERSIONS=$CUR_JAVA__VERSIONS" \
+      "JAVA__DEFAULT=$CUR_JAVA__DEFAULT"
   } > "$tmp"
   cat "$tmp" > "$CONFIG_FILE"
   rm -f "$tmp"
@@ -229,6 +280,14 @@ default_for() {
   case "$key" in
     GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
     GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
+    JAVA__VERSIONS) value="$(current_java_versions)" ;;
+    JAVA__DEFAULT)
+      local list sample_default
+      list="$(current_java_versions)"
+      if ! java_default_in_list "$value" "$list"; then
+        sample_default="$(get_config_value JAVA__DEFAULT "$SAMPLE_FILE")"
+        if java_default_in_list "$sample_default" "$list"; then value="$sample_default"; else value="${list##*,}"; fi
+      fi ;;
     *)
       if [ -n "$value" ] && [ -n "$(path_shape_error "$value")" ]; then value=""; fi
       [ -z "$value" ] && value="$(get_config_value "$key" "$SAMPLE_FILE")" ;;
@@ -245,6 +304,8 @@ invalid_keys() {
     case "$key" in
       GIT__NAME) ;;
       GIT__EMAIL) case "$value" in *@*) ;; *) out="$out $key" ;; esac ;;
+      JAVA__VERSIONS) [ -n "$(java_versions_norm "$value")" ] || out="$out $key" ;;
+      JAVA__DEFAULT) java_default_in_list "$value" "$(java_versions_norm "$(get_config_value JAVA__VERSIONS)")" || out="$out $key" ;;
       *) [ -n "$(path_shape_error "$value")" ] && out="$out $key" ;;
     esac
   done
@@ -266,7 +327,7 @@ is_interactive && INTERACTIVE=1
 
 if [ ! -f "$CONFIG_FILE" ]; then
   # application.properties is per machine and gitignored; it is generated
-  # here (only this OS's block + GIT__*), never copied from the sample.
+  # here (only this OS's block + GIT__* + JAVA__*), never copied from the sample.
   if [ ! -f "$SAMPLE_FILE" ]; then
     log "ERROR" "Missing config file $CONFIG_FILE and its template $SAMPLE_FILE"
     exit 1
@@ -275,12 +336,12 @@ if [ ! -f "$CONFIG_FILE" ]; then
     log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     # shellcheck disable=SC2086
     ask_and_store $REQUIRED_KEYS
-    log "Created $CONFIG_FILE (only the LINUX__ block and GIT__ block) with your answers."
+    log "Created $CONFIG_FILE (only the LINUX__, GIT__ and JAVA__ blocks) with your answers."
   else
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     write_config
-    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__ block and GIT__ block)."
+    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__ and JAVA__ blocks)."
   fi
 fi
 
@@ -290,7 +351,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     MISSING="$(invalid_keys)"
     EXTRA="$(extra_keys "$CONFIG_FILE")"
     if [ -n "$EXTRA" ] && [ "$EXTRA_WARNED" = 0 ]; then
-      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__ block and GIT__ block (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
+      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__ and JAVA__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
       EXTRA_WARNED=1
     fi
     if [ -n "$MISSING" ]; then
@@ -306,6 +367,8 @@ if [ "$INTERACTIVE" = 1 ]; then
     done
     printf '  %-24s %s\n' GIT__NAME "$(get_config_value GIT__NAME)" >&2
     printf '  %-24s %s\n' GIT__EMAIL "$(get_config_value GIT__EMAIL)" >&2
+    printf '  %-24s %s\n' JAVA__VERSIONS "$(get_config_value JAVA__VERSIONS)" >&2
+    printf '  %-24s %s\n' JAVA__DEFAULT "$(get_config_value JAVA__DEFAULT)" >&2
     CHOICE=""
     while [ -z "$CHOICE" ]; do
       ask "Use these settings? [Y/n/e]" "y"
@@ -335,7 +398,7 @@ if [ "$INTERACTIVE" = 1 ]; then
 else
   EXTRA="$(extra_keys "$CONFIG_FILE")"
   if [ -n "$EXTRA" ]; then
-    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__ block and GIT__ block (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
+    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__ and JAVA__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
   fi
   MISSING="$(invalid_keys)"
   if [ -n "$MISSING" ]; then
