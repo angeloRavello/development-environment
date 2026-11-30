@@ -58,7 +58,7 @@ bootstrap/
   install.ps1    - installs the tool + deploys its own config via Sync-DotLink
   README.md      - optional: per-tool usage cheat sheet (see below)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
-windows/         - not a bootstrap stage: README.md tuning guide + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
+windows/         - not a bootstrap stage: no-admin README.md tuning guide + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
 intellij-idea/   - not a bootstrap stage: README.md tuning guide + disable-plugins.ps1 (edits disabled_plugins.txt, -WhatIf/-Restore)
 ```
 

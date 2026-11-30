@@ -2,8 +2,7 @@
 # Applies the per-user (HKCU, no admin) tweaks from windows/README.md.
 # Standalone: not a bootstrap stage. Every value it changes is backed up
 # first to <BackupDir>/<timestamp>/windows-optimize.json, and -Restore puts
-# those exact values back. Admin-only steps (Dev Drive, long paths,
-# hibernation, Defender) stay manual - see the README.
+# those exact values back. Nothing here needs admin: only HKCU is touched.
 #
 #   pwsh windows/optimize.ps1 -WhatIf                     # preview only
 #   pwsh windows/optimize.ps1                             # apply
@@ -26,8 +25,11 @@ $cv = "HKCU:\Software\Microsoft\Windows\CurrentVersion"
 $startupApprovedKey = Join-Path $cv "Explorer" "StartupApproved" "Run"
 $runKey = Join-Path $cv "Run"
 
-# Each tweak is the registry form of a Settings toggle (checked present on
-# Windows 11 build 26300). Value = the "optimized" state.
+# Each tweak is the registry form of a Settings toggle (checked present and
+# writable without elevation on Windows 11 build 26300). Value = the
+# "optimized" state. Widgets (TaskbarDa) is deliberately absent: Windows
+# blocks non-elevated writes to it ("unauthorized operation"), so it is
+# left to the Settings toggle.
 $tweaks = @(
   @{ Path = (Join-Path $cv "AdvertisingInfo"); Name = "Enabled"; Value = 0; Why = "Advertising ID off" }
   @{ Path = (Join-Path $cv "Privacy"); Name = "TailoredExperiencesWithDiagnosticDataEnabled"; Value = 0; Why = "Tailored experiences off" }
@@ -35,7 +37,6 @@ $tweaks = @(
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_TrackDocs"; Value = 0; Why = "No recent files in Start/Explorer" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_IrisRecommendations"; Value = 0; Why = "No tips/recommendations in Start" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_AccountNotifications"; Value = 0; Why = "No account notifications in Start" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "TaskbarDa"; Value = 0; Why = "Widgets off (may be write-protected; then use Settings)" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "HideFileExt"; Value = 0; Why = "Show file extensions" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Hidden"; Value = 1; Why = "Show hidden files" }
   @{ Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SubscribedContent-338389Enabled"; Value = 0; Why = "Tips and suggestions notifications off" }
