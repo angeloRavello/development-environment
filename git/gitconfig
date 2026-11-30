@@ -5,6 +5,8 @@
 [core]
 	autocrlf = input
 	editor = nvim
+	# Maven/node_modules trees exceed Windows' 260-char MAX_PATH; no-op on Linux
+	longpaths = true
 [credential]
 	helper = cache --timeout=86400
 [user]
