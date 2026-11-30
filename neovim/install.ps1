@@ -3,7 +3,7 @@
 # ~/.config/nvim, then deploys this repo's own overrides on top. Runs
 # under pwsh7 on both Windows and Linux.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "neovim") -Label "mise use --global neovim"
 

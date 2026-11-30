@@ -2,12 +2,12 @@
 # Installs mise (https://mise.jdx.dev) - no admin/sudo. Runs under pwsh7 on
 # both Windows and Linux.
 #   Windows: portable zip extracted into <InstallDir>/mise (see
-#            bootstrap/paths.env), same pattern as git/wezterm.
+#            paths.env), same pattern as git/wezterm.
 #   Linux:   mise's own official installer script, which decides its own
 #            install location (~/.local/bin/mise) - see the comment below
 #            for why that's the one exception to the InstallDir convention.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $homeDir = Get-HomeDir
 

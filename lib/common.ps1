@@ -1,13 +1,13 @@
-# Shared helpers for bootstrap.ps1 and every tool's install.ps1 in this
+# Shared helpers for main.ps1 and every tool's install.ps1 in this
 # repo. This file targets pwsh7 (PowerShell Core) and runs unmodified on
 # both Windows and Linux - it uses the $IsWindows/$IsLinux automatic
 # variables, which only exist under pwsh7 (NOT Windows PowerShell 5.1).
-# That's why bootstrap/prereq.ps1 and bootstrap/prereq.sh, which install
+# That's why prereq.ps1 and prereq.sh, which install
 # pwsh7 itself, deliberately do NOT dot-source this file.
 #
 # Everything here installs into the current user's profile only - no
 # admin/sudo required. There is no external orchestration tool (rotz or
-# otherwise) anywhere in this repo - bootstrap.ps1 calls every tool's
+# otherwise) anywhere in this repo - main.ps1 calls every tool's
 # install.ps1 directly, in an explicit, hardcoded order.
 
 # Standard log line format used by every script in this repo:
@@ -46,7 +46,7 @@ function Get-HomeDir {
 
 # Runs $Action as a named, timed stage: logs when it starts, how long it
 # took, and whether it succeeded or failed - the single mechanism behind
-# every "step" bootstrap.ps1 runs, so every stage is logged exactly the
+# every "step" main.ps1 runs, so every stage is logged exactly the
 # same way with no copy-pasted try/catch boilerplate per call site.
 #
 # -ContinueOnError: log the failure (as ERROR) and return $false instead
@@ -99,13 +99,13 @@ function Resolve-ConfiguredPath {
   if ($IsWindows) {
     if ($looksWindowsAbsolute) { return $Value }
     if ($looksLinuxAbsolute) {
-      throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in bootstrap/paths.env to a Windows path (e.g. D:\tools\...) instead."
+      throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in paths.env to a Windows path (e.g. D:\tools\...) instead."
     }
   }
   if ($IsLinux) {
     if ($looksLinuxAbsolute) { return $Value }
     if ($looksWindowsAbsolute) {
-      throw "$KeyName is set to '$Value', which looks like a Windows absolute path, but this is Linux. Set ${KeyName}_LINUX in bootstrap/paths.env to a Linux path (e.g. /opt/tools/...) instead."
+      throw "$KeyName is set to '$Value', which looks like a Windows absolute path, but this is Linux. Set ${KeyName}_LINUX in paths.env to a Linux path (e.g. /opt/tools/...) instead."
     }
   }
 
@@ -117,7 +117,8 @@ function Resolve-ConfiguredPath {
   return Join-Path $HomeDir $normalized
 }
 
-# Reads bootstrap/paths.env - the single source of truth for where
+# Reads <repo root>/paths.env (per machine, gitignored; created from
+# paths.env.sample when missing) - the single source of truth for where
 # downloaded archives and extracted tools live - and resolves all three
 # values to absolute paths, creating them if they don't exist yet. Every
 # script that downloads/extracts a portable tool calls this instead of
@@ -132,10 +133,21 @@ function Resolve-ConfiguredPath {
 # home - see Resolve-ConfiguredPath above).
 function Get-BootstrapPaths {
   $homeDir = Get-HomeDir
-  $configPath = Join-Path $PSScriptRoot "paths.env"
+  # $PSScriptRoot is lib/ here (this file is dot-sourced from there), so the
+  # repo root is one level up.
+  $repoRoot = Split-Path -Parent $PSScriptRoot
+  $configPath = Join-Path $repoRoot "paths.env"
+  $samplePath = Join-Path $repoRoot "paths.env.sample"
 
-  if (-not (Test-Path $configPath)) {
-    throw "Missing config file: $configPath"
+  # paths.env is per machine and gitignored; the tracked sample holds safe
+  # defaults relative to home. First run on a machine: create it from the
+  # sample (prereq.ps1/prereq.sh do the same, in their own runtimes).
+  if (-not (Test-Path -LiteralPath $configPath)) {
+    if (-not (Test-Path -LiteralPath $samplePath)) {
+      throw "Missing config file $configPath and its template $samplePath"
+    }
+    Copy-Item -LiteralPath $samplePath -Destination $configPath
+    Write-Log -Message "Created $configPath from paths.env.sample - edit it to change install locations."
   }
 
   $raw = @{}

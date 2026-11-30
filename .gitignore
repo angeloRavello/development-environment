@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# per-machine install locations (created from paths.env.sample)
+paths.env

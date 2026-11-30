@@ -8,6 +8,6 @@
 # installed and already pinned in mise's global config. A rerun only
 # downloads something when a newer release exists.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "fzf") -Label "mise use --global fzf"

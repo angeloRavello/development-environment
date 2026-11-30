@@ -19,7 +19,7 @@
 # Install-PortableZip's filename cache would pin the first download
 # anyway - to update, delete the installed .ttf files and re-run.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $paths = Get-BootstrapPaths
 $fileGlob = "JetBrainsMonoNerdFont-*.ttf"   # the plain variant - not *Mono* / *Propo* (narrower icons)

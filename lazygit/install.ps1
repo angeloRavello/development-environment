@@ -3,7 +3,7 @@
 # Windows and Linux. LazyVim's <leader>gg opens it, so it must be on PATH
 # before Neovim is used.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "lazygit") -Label "mise use --global lazygit"
 

@@ -8,7 +8,7 @@
 # tmux`), so a plain `mise use --global tmux` is all the install needs,
 # same as python/yazi.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 if (-not $IsLinux) {
   Write-Log -Tag "tmux" -Message "tmux is Linux-only in this repo - nothing to do on Windows"
@@ -39,7 +39,7 @@ Sync-DotLink -Source (Join-Path $PSScriptRoot "tmux.conf") -Target "~/.config/tm
 
 # Command palette (Alt+Shift+P in tmux.conf) = sainnhe/tmux-fzf, loaded by
 # TPM, which needs fzf on PATH (mise shims). fzf is installed by its own
-# stage (fzf/install.ps1), which bootstrap.ps1 runs before this one.
+# stage (fzf/install.ps1), which main.ps1 runs before this one.
 # tmux.conf falls back to tmux's plain command-prompt if either piece is
 # missing, so a missing fzf degrades the palette instead of breaking tmux.
 

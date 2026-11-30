@@ -20,7 +20,7 @@ param(
   [string]$Restore
 )
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $tag = "intellij"
 

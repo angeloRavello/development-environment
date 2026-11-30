@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A dotfiles + machine-bootstrap repo. One command sets up a brand new Windows 11 or Ubuntu/Linux machine with a fixed set of dev tools, without ever requiring an administrator/root account.
+A dotfiles + machine-bootstrap repo. Two steps (prereq, then `main.ps1`) set up a brand new Windows 11 or Ubuntu/Linux machine with a fixed set of dev tools (all of them or a chosen subset), without ever requiring an administrator/root account.
 
 There is no build, lint, or test suite — this is configuration, not application code. "Testing" a change means running the relevant bootstrap script (or a single tool's `install.ps1`) on a real or scratch machine/VM and confirming the tool installs and configs get deployed. When you can't run a real bootstrap, at minimum parse-check every touched `.ps1` (`[System.Management.Automation.Language.Parser]::ParseFile`) and, where feasible, exercise the changed function against an isolated fixture (temp dir standing in for `$HOME`/the repo) rather than the real environment — this repo's history includes several bugs (a bash `case` backslash-escaping bug, a broken `--force` re-download flag) that were only caught by actually running the code, not by reading it.
 
 ## Commands
 
-- **Full bootstrap, fresh machine (Windows, non-admin PowerShell):** `powershell -ExecutionPolicy Bypass -File .\bootstrap\prereq.ps1`
-- **Full bootstrap, fresh machine (Linux):** `bash bootstrap/prereq.sh`
-- **Re-run the orchestrator directly** (pwsh7 already on PATH, skips the prereq step): `pwsh bootstrap/bootstrap.ps1`
+- **Step 1, fresh machine (Windows, non-admin PowerShell):** `powershell -ExecutionPolicy Bypass -File .\prereq.ps1` — only installs pwsh7 (and creates `paths.env`); it does not install tools and does not hand off.
+- **Step 1, fresh machine (Linux):** `bash prereq.sh`
+- **Step 2, in a NEW terminal (both OSes):** `pwsh ./main.ps1` (interactive menu), `pwsh ./main.ps1 -All` (everything, non-interactive), `pwsh ./main.ps1 -Tool lazysql` / `-Tool neovim,fonts` (a selection; `pwsh -File` passes `a,b` as one string, `main.ps1` splits it), `pwsh ./main.ps1 -List` (tools + descriptions, then exit).
 - **Test one tool in isolation** (fastest inner loop when editing a single `install.ps1`): `pwsh <tool>/install.ps1`, e.g. `pwsh wezterm/install.ps1`
 - **Parse-check a script without running it:** `pwsh -Command "[System.Management.Automation.Language.Parser]::ParseFile('<path>', [ref]$null, [ref]$null)"` — any parse errors land in the second `[ref]` output
 - Always open a **new terminal** after a bootstrap run before verifying PATH/env var changes — they're written to `HKCU\Environment` / shell profiles, not the current process.
@@ -37,23 +37,24 @@ There is no build, lint, or test suite — this is configuration, not applicatio
 
 ## No external orchestration tool — this repo used to use rotz, and no longer does
 
-Every script here is PowerShell 7 (`pwsh`), including the orchestration itself: `bootstrap/bootstrap.ps1` calls each tool's `install.ps1` directly, in a fixed, explicit, hardcoded order — there is no dependency-manifest file (no `dot.yaml`, no `config.yaml`) and no generic dependency resolver.
+Every script here is PowerShell 7 (`pwsh`), including the orchestration itself: `main.ps1` calls each tool's `install.ps1` directly, in a fixed, explicit, hardcoded order (its tool table) — there is no dependency-manifest file (no `dot.yaml`, no `config.yaml`) and no generic dependency resolver.
 
 This repo previously used [rotz](https://volllly.github.io/rotz) (a Rust dotfile manager) for both installing tools and linking their config files, with a `dot.yaml` per tool. It was removed for two reasons, in this order:
 1. **`rotz link` couldn't reliably deploy config files on this repo's actual target machines.** Confirmed by reading rotz's own source (`src/config.rs`, `src/commands/link.rs`): only two `LinkType` variants exist, `Symbolic` and `Hard` — no copy mode. `Symbolic` needs Windows Developer Mode, which needs admin to enable (reproduced: `rotz link` failed with "A required privilege is not held by the client (os error 1314)"). `Hard` fails outright for **file** links the moment the dotfiles repo and `$HOME` are on different drives (confirmed: `New-Item -ItemType HardLink` across `D:\...` → `C:\Users\...` fails with "The system cannot move the file to a different disk drive") — an ordinary setup, not an edge case, since nothing in this repo can assume the dotfiles clone lives on the same drive as the user profile. This is why config deployment is copy-based now — see "Deploying dotfiles" below.
-2. Once `link` needed replacing with custom code anyway, `install` was the only thing rotz still did, and that reduces to "run one command per tool, in dependency order" — which this repo now just does directly and explicitly in `bootstrap.ps1`, instead of paying for a generic `depends:`-driven resolver (plus its own bootstrap cost — installing rotz itself was a whole stage) to get the same fixed order every run anyway.
+2. Once `link` needed replacing with custom code anyway, `install` was the only thing rotz still did, and that reduces to "run one command per tool, in dependency order" — which this repo now just does directly and explicitly in `main.ps1`, instead of paying for a generic `depends:`-driven resolver (plus its own bootstrap cost — installing rotz itself was a whole stage) to get the same fixed order every run anyway.
 
 **If you're tempted to reintroduce rotz, `dot.yaml`, or `rotz link`/`link_type: Hard`: don't, without first re-solving the admin/cross-drive problem above.** That problem is the entire reason this architecture exists.
 
 ## Repo layout
 
 ```
-bootstrap/
-  prereq.ps1     - Windows entry point (stock PowerShell 5.1): installs pwsh7, hands off
-  prereq.sh      - Linux entry point (bash): installs pwsh7, hands off
-  bootstrap.ps1  - pwsh7 orchestrator: fixed stage order (see below), logging, summary
+prereq.ps1       - Windows step 1 (stock PowerShell 5.1): installs pwsh7, no hand-off
+prereq.sh        - Linux step 1 (bash): installs pwsh7, no hand-off
+main.ps1         - pwsh7 orchestrator: tool catalog, menu/-All/-Tool/-List, stage order (see below), logging, summary
+paths.env.sample - tracked template: DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR defaults (see below)
+paths.env        - per-machine copy of the sample (GITIGNORED, created automatically if missing)
+lib/
   common.ps1     - shared functions, see next section
-  paths.env      - DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR config (see below)
 <tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim
   install.ps1    - installs the tool + deploys its own config via Sync-DotLink
   README.md      - optional: per-tool usage cheat sheet (see below)
@@ -62,7 +63,7 @@ windows/         - not a bootstrap stage: no-admin README.md tuning guide + opti
 intellij-idea/   - not a bootstrap stage: README.md tuning guide + disable-plugins.ps1 (edits disabled_plugins.txt, -WhatIf/-Restore)
 ```
 
-The two standalone folders above are guides plus opt-in scripts the user runs by hand. They are never called by `bootstrap.ps1`, they only touch per-user settings, and they back up every value they change to `BACKUP_DIR` so `-Restore` can undo it. Admin-only steps stay documented, not scripted.
+The two standalone folders above are guides plus opt-in scripts the user runs by hand. They are never called by `main.ps1`, they only touch per-user settings, and they back up every value they change to `BACKUP_DIR` so `-Restore` can undo it. Admin-only steps stay documented, not scripted.
 
 ### Per-tool usage docs: `<tool>/README.md`
 
@@ -76,7 +77,7 @@ When the user asks for documentation of another tool, add a `<tool>/README.md` f
 - When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` in the same commit.
 - It is documentation only: never deployed by `Sync-DotLink`.
 
-`bootstrap/common.ps1` functions, all used by `bootstrap.ps1` and/or per-tool `install.ps1`:
+`lib/common.ps1` functions, all used by `main.ps1` and/or per-tool `install.ps1`:
 - `Write-Log` — the standard log line (see below).
 - `Invoke-Stage` — runs a named scriptblock, logs start/finish/elapsed via `Write-Log`, `-ContinueOnError` swallows a throw into a logged `ERROR` + `$false` return instead of propagating.
 - `Get-BootstrapPaths` / `Resolve-ConfiguredPath` — resolve `paths.env` (see below).
@@ -85,38 +86,38 @@ When the user asks for documentation of another tool, add a `<tool>/README.md` f
 - `Test-DotLinkUpToDate`, `Sync-DotLink` — config deployment (see "Deploying dotfiles" below).
 - `Invoke-ExternalCommand` — runs a real external program (mise, git, apt-get, ...) with `STARTING`/`FINISHED` log boundaries around its untouched output.
 
-## Bootstrap flow — fixed order, defined in `bootstrap.ps1`
+## Bootstrap flow — one ordered tool table in `main.ps1`
 
-1. `prereq.ps1`/`prereq.sh` install pwsh7, then hand off to `bootstrap.ps1`.
-2. `bootstrap.ps1` (pwsh7, both OSes), via `Invoke-Stage` for every step:
-   1. Environment variables (`$env:DOTFILES`; Windows-only `XDG_*`).
-   2. **mise** — hard dependency (no `-ContinueOnError`): atac/gh/python/rust/zig/java/fzf/zoxide/yazi/tmux/lazygit/lazysql/neovim all need it, so a failure here throws and aborts the whole script instead of cascading into confusing downstream failures.
-   3. **git** — also hard: neovim's stage needs `git` on PATH.
-   4. `$softStages` (ordered hashtable, `-ContinueOnError`): `fonts`, `wezterm`, `windows-terminal`, `atac`, `gh`, `python`, `rust`, `zig`, `java`, `fzf`, `zoxide`, `yazi`, `tmux`, `lazygit`, `lazysql`, `neovim` — in that literal order. `windows-terminal` no-ops on Linux (nothing to configure there); `tmux` no-ops on Windows (no native build — WezTerm's own multiplexer covers Windows). `neovim` is last because it's the one stage needing both hard dependencies above. Add new tools to this hashtable, in dependency order relative to whatever they need.
-   5. Summary: per-stage `OK`/`FAILED` plus total elapsed, from the `$results` collected by each `Invoke-Stage` call.
+1. `prereq.ps1`/`prereq.sh` install pwsh7 and create `paths.env` if missing. They do **not** hand off: they log "open a NEW terminal and run `pwsh ./main.ps1`" (PATH changes only reach new terminals anyway).
+2. `main.ps1` (pwsh7, both OSes). Entry modes: `-All` (everything, non-interactive), `-Tool <names>` (comma/space separated, case-insensitive, unknown name throws listing valid ones; mutually exclusive with `-All`), `-List` (print and exit), no params → numbered menu (`A` all, numbers like `3,5 7`, `Q` quit; invalid input re-prompts; refuses with a message pointing at `-All`/`-Tool` when `[Environment]::UserInteractive` is false or stdin is redirected).
+3. **`$Catalog` is the single source of truth**: ordered `New-CatalogEntry` rows (name, folder, description, `-Needs` hard deps, `-Platform`, `-Hard`). Canonical order: `mise`, `git`, `fonts`, `wezterm`, `windows-terminal`, `atac`, `gh`, `python`, `rust`, `zig`, `java`, `fzf`, `zoxide`, `yazi`, `tmux`, `lazygit`, `lazysql`, `neovim`. `Needs` was verified per `install.ps1`: every mise-installed tool needs `mise` (atac, gh, python, rust, zig, java, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim); `neovim` and `tmux` (clones TPM/plugins) also need `git`; `fonts`, `wezterm`, `windows-terminal`, `git`, `mise` need neither.
+4. `Get-InstallPlan` turns the selection into the run list, in canonical order: selected tools plus every dependency not selected **and not already resolvable via `Get-Command`** (so `-Tool lazysql` on a machine with mise runs only lazysql). `-All`/`A` is just "select everything".
+5. Execution via `Invoke-Stage` for every step: first always **environment variables** (`$env:DOTFILES`, `DO_NOT_TRACK`; Windows-only `XDG_*`), then each planned tool. Tools marked `-Hard` (`mise`, `git`) run without `-ContinueOnError`, so a failure throws and aborts the run, and the command must resolve on PATH afterwards (else it throws); everything else runs with `-ContinueOnError`. `windows-terminal` no-ops on Linux; `tmux` no-ops on Windows (no native build — WezTerm's own multiplexer covers Windows).
+6. Summary: per-stage `OK`/`FAILED` plus total elapsed, from the `$results` collected by each stage.
 
-If you add a tool whose failure would make everything after it pointless (like mise/git), give it its own `Invoke-Stage` call with no `-ContinueOnError`, placed before `$softStages`, not inside the hashtable.
-
+Adding a tool: add a `New-CatalogEntry` row in install order (after whatever it needs, `-Needs` listing hard deps). Give it `-Hard` only if its failure would make everything after it pointless (like mise/git) — hard tools abort the run.
 ## Standard log format — every script, no exceptions
 
 ```
 [yyyy-MM-dd HH:mm:ss.fff] [LEVEL] [tag] message
 ```
-`Write-Log -Tag "<tag>" -Level "INFO|WARN|ERROR" -Message "..."` in every pwsh7 script (default `-Level INFO`, default `-Tag "common"` — always pass an explicit `-Tag` matching the tool/script, e.g. `"git"`, `"neovim"`, `"bootstrap"`). Millisecond timestamps are load-bearing: they're what let you compute the gap between two log lines after a hang to see exactly where the time went, which is the whole point of this format (there's no other progress/timing UI in this repo). `prereq.ps1` and `prereq.sh` each carry their own tiny duplicate `Write-Log`/`log()` (can't dot-source `common.ps1` — see "pwsh7 boundary" below) using the identical format string. **Any new script or `Write-Host` call added to this repo must go through `Write-Log`, not bare `Write-Host`** — the one exception is `Invoke-ExternalCommand`'s pass-through of a real external program's own stdout/stderr, which must stay completely untouched (no prefix, no timestamp) so its own progress bars/spinners still render.
+`Write-Log -Tag "<tag>" -Level "INFO|WARN|ERROR" -Message "..."` in every pwsh7 script (default `-Level INFO`, default `-Tag "common"` — always pass an explicit `-Tag` matching the tool/script, e.g. `"git"`, `"neovim"`, `"bootstrap"`). Millisecond timestamps are load-bearing: they're what let you compute the gap between two log lines after a hang to see exactly where the time went, which is the whole point of this format (there's no other progress/timing UI in this repo). `prereq.ps1` and `prereq.sh` each carry their own tiny duplicate `Write-Log`/`log()` (can't dot-source `lib/common.ps1` — see "pwsh7 boundary" below) using the identical format string. **Any new script or `Write-Host` call added to this repo must go through `Write-Log`, not bare `Write-Host`** — the one exception is `Invoke-ExternalCommand`'s pass-through of a real external program's own stdout/stderr, which must stay completely untouched (no prefix, no timestamp) so its own progress bars/spinners still render.
 
 ## pwsh7 boundary: `prereq.ps1`/`prereq.sh` vs. everything else
 
-`bootstrap/prereq.ps1` (Windows, stock PowerShell 5.1) and `bootstrap/prereq.sh` (Linux, bash) are the only scripts not written against pwsh7 — their entire job is installing pwsh7 itself, which can't be done by a pwsh7 script. They deliberately do **not** dot-source `common.ps1` (it uses `$IsWindows`/`$IsLinux`, which don't exist under Windows PowerShell 5.1) and carry their own small, intentionally duplicated copies of: the standard log function, `paths.env` parsing/resolution (`Resolve-ConfiguredPathWindows` in `prereq.ps1`, `resolve_configured_path` in `prereq.sh`), and portable-zip/tarball download+extract logic. This is the one deliberate piece of duplication in the repo — everything past the pwsh7 handoff lives in exactly one place. `bootstrap.ps1` itself starts with `#Requires -Version 7.0` plus an explicit version check that throws a clear error if invoked under 5.1 directly, so skipping `prereq.ps1`/`prereq.sh` fails fast instead of confusingly.
+`prereq.ps1` (Windows, stock PowerShell 5.1) and `prereq.sh` (Linux, bash), both at the repo root, are the only scripts not written against pwsh7 — their entire job is installing pwsh7 itself, which can't be done by a pwsh7 script. They deliberately do **not** dot-source `lib/common.ps1` (it uses `$IsWindows`/`$IsLinux`, which don't exist under Windows PowerShell 5.1) and carry their own small, intentionally duplicated copies of: the standard log function, `paths.env` parsing/resolution including the create-from-sample step (`Resolve-ConfiguredPathWindows` in `prereq.ps1`, `resolve_configured_path` in `prereq.sh`), and portable-zip/tarball download+extract logic. This is the one deliberate piece of duplication in the repo — everything past pwsh7 installation lives in exactly one place. `main.ps1` itself starts with `#Requires -Version 7.0` plus an explicit version check that throws a clear error if invoked under 5.1 directly, so skipping `prereq.ps1`/`prereq.sh` (or running it with `powershell` instead of `pwsh`) fails fast instead of confusingly.
 
-## `bootstrap/paths.env`: DOWNLOADS_DIR / INSTALL_DIR / BACKUP_DIR
+## `paths.env` / `paths.env.sample`: DOWNLOADS_DIR / INSTALL_DIR / BACKUP_DIR
 
-Plain `KEY=value` text (not YAML/PSD1) — read by three different runtimes: `Get-BootstrapPaths` (`common.ps1`, pwsh7) and the two prereq scripts' own hand-rolled parsers (PowerShell 5.1 and bash, respectively, since they run before pwsh7/`common.ps1` exist). If you add a new key, update all three parsers.
+`paths.env` lives at the repo root, is **per machine and gitignored**; the tracked `paths.env.sample` is the template, with safe defaults relative to home (`.local/downloads`, `.local/opt`, `.local/backup`) and the absolute `_WINDOWS`/`_LINUX` examples commented out. All three parsers create `paths.env` by copying the sample (and log the new file's path plus "edit it to change install locations") when it doesn't exist, then continue: `Get-BootstrapPaths` (`lib/common.ps1`, pwsh7, repo root = parent of `$PSScriptRoot`) and the two prereq scripts' own hand-rolled copies (PowerShell 5.1 and bash). Never put machine-specific values in the sample, and never track `paths.env`.
 
-Each key is either relative to `$HOME`/`%USERPROFILE%` (joined at runtime) or an **absolute path** (e.g. `DOWNLOADS_DIR=D:\tools\download`), resolved by `Resolve-ConfiguredPath` (`common.ps1`) / the prereq scripts' equivalents. Absolute paths are OS-specific — a bare key can be overridden per OS with a `_WINDOWS`/`_LINUX` suffixed key (checked first, falls back to the bare key). A value that's absolute but shaped for the *other* OS (Windows drive letter on Linux, or vice versa) throws a clear error naming the suffixed key to add, rather than silently mangling the path. **Bash gotcha found and fixed while building this**: an unquoted `\\` in a `case` glob pattern matches two literal backslashes, not one — matching a single-backslash Windows path requires a quoted `'\'` in the pattern (`[A-Za-z]:'\'*`), not `\\`.
+Plain `KEY=value` text (not YAML/PSD1) — read by those three different runtimes. If you add a new key, update the sample and all three parsers.
+
+Each key is either relative to `$HOME`/`%USERPROFILE%` (joined at runtime) or an **absolute path** (e.g. `DOWNLOADS_DIR=D:\tools\download`), resolved by `Resolve-ConfiguredPath` (`lib/common.ps1`) / the prereq scripts' equivalents. Absolute paths are OS-specific — a bare key can be overridden per OS with a `_WINDOWS`/`_LINUX` suffixed key (checked first, falls back to the bare key). A value that's absolute but shaped for the *other* OS (Windows drive letter on Linux, or vice versa) throws a clear error naming the suffixed key to add, rather than silently mangling the path. **Bash gotcha found and fixed while building this**: an unquoted `\\` in a `case` glob pattern matches two literal backslashes, not one — matching a single-backslash Windows path requires a quoted `'\'` in the pattern (`[A-Za-z]:'\'*`), not `\\`.
 
 `Install-PortableZip`/`Install-PortableTarGz` take `-DownloadsDir`/`-DestDir` derived from this — no script hardcodes `.local/opt/<tool>` or a temp path. Every install script resolves its executable dynamically from inside its own `INSTALL_DIR` subfolder (`Get-ChildItem -Recurse` for the binary name) rather than assuming an exact archive layout.
 
-Two exceptions to `INSTALL_DIR`: mise on Linux is installed by mise's own official installer (`curl https://mise.run | sh`), which picks `~/.local/bin/mise` on its own; and mise's *internal* data (installed toolchains, shims) lives under `~/.local/share/mise/...`, mise's own convention. Because mise's own binary doesn't live at a fixed path (Windows: wherever it lands under `<INSTALL_DIR>/mise`), `bootstrap.ps1` resolves `$miseExe` via `Get-Command mise` after `mise/install.ps1` runs, instead of hardcoding a second guess that could drift out of sync.
+Two exceptions to `INSTALL_DIR`: mise on Linux is installed by mise's own official installer (`curl https://mise.run | sh`), which picks `~/.local/bin/mise` on its own; and mise's *internal* data (installed toolchains, shims) lives under `~/.local/share/mise/...`, mise's own convention. Because mise's own binary doesn't live at a fixed path (Windows: wherever it lands under `<INSTALL_DIR>/mise`), `main.ps1` verifies `mise` via `Get-Command mise` after `mise/install.ps1` runs, instead of hardcoding a second guess that could drift out of sync.
 
 ## Deploying dotfiles: `Sync-DotLink`, copy-based, called per-tool
 
@@ -145,16 +146,16 @@ Same letters everywhere, different modifier per layer: the terminal layer (`wind
 
 Every other portable tool in this repo installs the latest stable release. `wezterm/install.ps1` deliberately always installs the **nightly** build instead, on both OSes — scoped to wezterm only.
 
-Two `common.ps1` helpers have optional params for exactly this, unused by every other call site (`git`, `mise`):
+Two `lib/common.ps1` helpers have optional params for exactly this, unused by every other call site (`git`, `mise`):
 - `Get-LatestGithubAsset -Tag "nightly"` fetches `/releases/tags/nightly` instead of `/releases/latest` — required because WezTerm's nightly is marked `"prerelease": true`, which `/releases/latest` always excludes.
 - `Install-PortableZip -Force` always re-downloads even if a same-named file is cached — required because WezTerm's nightly assets keep the same filename forever while the contents change on every build.
 
-`wezterm/install.ps1` also never short-circuits on "already installed" — it always re-checks/re-downloads/re-extracts. It ends with `Assert-WeztermNightly`, which **fails the stage** unless (1) the extracted binary reports the nightly version embedded in the zip's inner folder name (Linux: whatever the downloaded AppImage reports) and (2) a **new** shell resolves `wezterm` to that binary — `Resolve-CommandOnNewShell` (`common.ps1`) walks machine PATH then user PATH from the registry, not this process's `$env:Path`. This exists because a 2024 stable in the old `~/.local/opt/wezterm` sat earlier on PATH and silently won while every run "succeeded"; the script now also deletes that legacy folder and its PATH entries when `INSTALL_DIR` points elsewhere. A machine-PATH copy can't be fixed without admin — the error names it. On Linux there's no apt-repo branch at all (even with sudo) — WezTerm's apt repo only ships stable builds — so it's always the nightly AppImage (pinned to `Ubuntu20.04` for broad forward-compatibility).
+`wezterm/install.ps1` also never short-circuits on "already installed" — it always re-checks/re-downloads/re-extracts. It ends with `Assert-WeztermNightly`, which **fails the stage** unless (1) the extracted binary reports the nightly version embedded in the zip's inner folder name (Linux: whatever the downloaded AppImage reports) and (2) a **new** shell resolves `wezterm` to that binary — `Resolve-CommandOnNewShell` (`lib/common.ps1`) walks machine PATH then user PATH from the registry, not this process's `$env:Path`. This exists because a 2024 stable in the old `~/.local/opt/wezterm` sat earlier on PATH and silently won while every run "succeeded"; the script now also deletes that legacy folder and its PATH entries when `INSTALL_DIR` points elsewhere. A machine-PATH copy can't be fixed without admin — the error names it. On Linux there's no apt-repo branch at all (even with sudo) — WezTerm's apt repo only ships stable builds — so it's always the nightly AppImage (pinned to `Ubuntu20.04` for broad forward-compatibility).
 
 ## Core invariant: no hardcoded paths, no admin/sudo
 
 Every install path in this repo is derived from `$env:USERPROFILE`/`$HOME`, never a hardcoded drive letter or absolute path, so it behaves the same whether Windows puts user profiles on `C:` or `D:`:
-- Portable tool downloads/installs: `DOWNLOADS_DIR`/`INSTALL_DIR` from `bootstrap/paths.env` — defaults to `~/.local/downloads` and `~/.local/opt/<tool>`
+- Portable tool downloads/installs: `DOWNLOADS_DIR`/`INSTALL_DIR` from `paths.env` — defaults to `~/.local/downloads` and `~/.local/opt/<tool>`
 - mise's own data: `~/.local/share/mise`, `~/.local/bin` (Linux mise binary only) — mise's own convention, not ours
 - Config files: `~/.config/<tool>/...` on both OSes
 
@@ -184,7 +185,7 @@ Every `Invoke-WebRequest`/`Invoke-RestMethod` call passes an explicit `-TimeoutS
 
 1. Create `<tool>/install.ps1`: install the binary via a mise one-liner (`mise use --global <tool>` if it has a registry short name; `mise use --global github:<owner>/<repo>` also works for a tool that isn't registry-listed but ships prebuilt GitHub release binaries mise's generic `github:` backend can auto-detect — see `atac/install.ps1`; prefer `aqua:<owner>/<repo>` over `github:` when `mise latest aqua:<owner>/<repo>` resolves, because the aqua package maps the exact asset per OS and verifies its checksum — see `lazysql/install.ps1`), otherwise a portable download with `$IsWindows`/`$IsLinux` branches only where the OSes genuinely differ (see `git`/`wezterm`, needed because neither ships assets mise's backend can pick automatically). Then `Sync-DotLink` any config files it owns.
 2. Turn off its telemetry and built-in update checks (this repo owns every tool's version), verified against the tool's source/docs **at the installed version** — `main` can document a setting the installed release doesn't have yet (happened with mise's `disable_update_warning`). Prefer an env var set in its own `install.ps1` via `Set-UserEnvVar`; otherwise a deployed config file. Add a row to README.md's "Telemetry and update checks are off" table.
-3. Add it to `$softStages` in `bootstrap.ps1` (or as its own hard-dependency `Invoke-Stage` call, before `$softStages`, if something later genuinely can't work without it — like `mise`/`git`).
+3. Add it to the `$Catalog` table in `main.ps1`, in install order, with `-Needs` for its hard dependencies (see "Bootstrap flow"); `-Hard` only if something later genuinely can't work without it — like `mise`/`git`.
 4. If cloning a config repo (LazyVim pattern): clone/update first, `Sync-DotLink` your own overrides after, same order every time.
 
 ## Gotchas
@@ -194,5 +195,5 @@ Every `Invoke-WebRequest`/`Invoke-RestMethod` call passes an explicit `-TimeoutS
 - `gh/install.ps1` only installs the binary — `gh auth login` (interactive browser/device-code flow) and, if needed, `gh auth setup-git` (wires `gh` in as git's credential helper so HTTPS `push`/`pull` authenticate through it) are manual per-machine steps, same spirit as `user.name`/`user.email` above — see README.md's "Configuring GitHub CLI" section.
 - **yazi on Windows reads `%APPDATA%\yazi\config`, not `~/.config/yazi`**, unless `YAZI_CONFIG_HOME` is set (confirmed with `yazi --debug`, "Config" section). `yazi/install.ps1` sets `YAZI_CONFIG_HOME=~/.config/yazi` (Windows only — Linux already defaults there) and moves any leftover `%APPDATA%\yazi\config` into `BackupDir`. Before this, every file it deployed was silently ignored on Windows. `yazi/init.lua` enables the built-in zoxide plugin's `update_db`, and `zoxide`/`fzf` have their own stages (`zoxide/`, `fzf/`) that run before `yazi`, so `g z`/`Z` jumps work on both OSes. Install them only through mise: a second copy (e.g. winget) just shadows or duplicates the mise shim on PATH.
 - `mise/install.ps1` shells out to `bash -c "curl ... | sh"` on Linux for mise's own official installer — this is the one intentional exception to "everything is pwsh", since it's the vendor-documented install method, not custom logic worth reimplementing.
-- There is no `dot.yaml`, no `config.yaml`, no `depends:` resolution — if you find yourself wanting to declare a dependency between tools, express it as ordering in `bootstrap.ps1`'s stage list instead (see "Bootstrap flow" above).
+- There is no `dot.yaml`, no `config.yaml`, no `depends:` resolution — if you find yourself wanting to declare a dependency between tools, express it as `-Needs` plus ordering in `main.ps1`'s `$Catalog` instead (see "Bootstrap flow" above).
 - **Never build a filesystem path with string interpolation and a literal `/` or `\`.** Always use `Join-Path` (it takes more than two segments via `-AdditionalChildPath`, e.g. `Join-Path $paths.InstallDir "git" "cmd" "git.exe"`). Every path-bearing variable in this repo (`$PSScriptRoot`, `$HomeDir`, anything from `Get-BootstrapPaths`) already carries the current OS's separator, so splicing in `"$dir/child"` produces a mixed `D:\tools\apps/wezterm`-style path on Windows — this exact bug shipped in `common.ps1`/every `install.ps1`'s dot-source line and was only caught by reading raw log output. The one place a literal `"~/relative/path"` string with forward slashes is still correct as a *call-site* convention is `Sync-DotLink -Target` — `Sync-DotLink` itself normalizes it via `Join-Path` before touching disk, so don't "fix" call sites that pass `"~/..."` into it.

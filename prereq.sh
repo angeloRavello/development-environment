@@ -2,23 +2,28 @@
 # PREREQUISITE step for Linux. Runs under plain bash - nothing else is
 # guaranteed to exist yet on a brand new machine.
 #
-# Its ONLY job is to get PowerShell 7 (pwsh) installed (no sudo/root), then
-# hand off to bootstrap.ps1, which from that point on assumes pwsh7 and is
-# the single script (shared with Windows) that installs every tool, in a
-# fixed order, with no external orchestration tool involved.
+# Its ONLY job is to get PowerShell 7 (pwsh) installed (no sudo/root). It
+# does NOT run the tool installs: when it finishes, open a NEW terminal (so
+# the updated PATH is picked up) and run main.ps1 - `pwsh ./main.ps1` for
+# the interactive menu, or `pwsh ./main.ps1 -All` for everything. main.ps1
+# assumes pwsh7 and is the single script (shared with Windows) that
+# installs the tools, with no external orchestration tool involved.
+#
+# Lives at the repo root, so the repo root is simply this script's own
+# directory.
 #
 # This script is intentionally self-contained (no shared common.sh) for the
 # same reason prereq.ps1 doesn't dot-source common.ps1: it has to run before
 # pwsh7 exists, so it can't reuse the pwsh7-only helpers. Duplicating this
 # one small "download+extract pwsh7" block (and a matching small log
 # function) is the one deliberate piece of duplication in this repo;
-# everything past this point lives in exactly one place (bootstrap.ps1 +
+# everything past this point lives in exactly one place (main.ps1 +
 # every tool's install.ps1, all pwsh7).
 set -euo pipefail
 
 # Same "[yyyy-MM-dd HH:mm:ss.fff] [LEVEL] [tag] message" format (and same
 # WARN=yellow/ERROR=red coloring) every other script in this repo uses
-# (bootstrap/common.ps1's Write-Log) - duplicated here in its own tiny form
+# (lib/common.ps1's Write-Log) - duplicated here in its own tiny form
 # since this script can't dot-source common.ps1 (see the header comment
 # above for why). Requires GNU date (%3N for milliseconds), which ships by
 # default on Ubuntu.
@@ -42,23 +47,30 @@ log() {
 log "Running under bash $BASH_VERSION (pwsh7 is not installed yet)"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$SCRIPT_DIR"
 log "Dotfiles repo: $REPO_ROOT"
 
-# --- Step 0: read bootstrap/paths.env (same file bootstrap.ps1 reads later
+# --- Step 0: read <repo root>/paths.env (same file main.ps1 reads later
 # via Get-BootstrapPaths - parsed here with grep/cut since pwsh7 doesn't
 # exist yet to use the PowerShell-side parser) -----------------------------
 #
 # Each key can be an absolute Linux path (e.g. "/opt/tools/download"), a
 # "_LINUX"-suffixed override (e.g. DOWNLOADS_DIR_LINUX=...), or a relative
-# fragment joined with $HOME - see bootstrap/paths.env for the full
+# fragment joined with $HOME - see paths.env.sample for the full
 # explanation. A value shaped like a Windows absolute path (a drive letter)
 # is a configuration mistake on Linux, so this fails fast with a clear
 # message instead of silently mangling it.
-CONFIG_FILE="$SCRIPT_DIR/paths.env"
+CONFIG_FILE="$REPO_ROOT/paths.env"
+SAMPLE_FILE="$REPO_ROOT/paths.env.sample"
+# paths.env is per machine and gitignored; create it from the tracked sample
+# when missing (main.ps1's Get-BootstrapPaths does the same).
 if [ ! -f "$CONFIG_FILE" ]; then
-  log "ERROR" "Missing config file: $CONFIG_FILE"
-  exit 1
+  if [ ! -f "$SAMPLE_FILE" ]; then
+    log "ERROR" "Missing config file $CONFIG_FILE and its template $SAMPLE_FILE"
+    exit 1
+  fi
+  cp "$SAMPLE_FILE" "$CONFIG_FILE"
+  log "Created $CONFIG_FILE from paths.env.sample - edit it to change install locations."
 fi
 
 get_config_value() {
@@ -81,7 +93,7 @@ resolve_configured_path() {
       # The '\' above is quoted deliberately - an unquoted \\ in a case
       # pattern matches two literal backslashes, not one, and would fail
       # to match a real single-backslash Windows path like "D:\tools\...".
-      log "ERROR" "$key is set to '$value', which looks like a Windows absolute path, but this is Linux. Set ${key}_LINUX in bootstrap/paths.env to a Linux path instead."
+      log "ERROR" "$key is set to '$value', which looks like a Windows absolute path, but this is Linux. Set ${key}_LINUX in paths.env to a Linux path instead."
       exit 1
       ;;
     *) printf '%s/%s' "$HOME" "$value" ;;
@@ -177,7 +189,8 @@ EOF
 fi
 log "pwsh7 version: $PWSH_VERSION"
 
-# --- Step 6: hand off to the unified bootstrap script, running under pwsh7 -
-MAIN_SCRIPT="$REPO_ROOT/bootstrap/bootstrap.ps1"
-log "Handing off to $MAIN_SCRIPT (now running under pwsh7)"
-exec "$PWSH_BIN" -NoProfile -File "$MAIN_SCRIPT"
+# --- Step 6: next step (no hand-off: PATH changes only reach NEW terminals) -
+log "Done. Open a NEW terminal, cd to $REPO_ROOT and run:"
+log "  pwsh ./main.ps1         (interactive menu: pick the tools to install)"
+log "  pwsh ./main.ps1 -All    (install everything, non-interactive)"
+log "  pwsh ./main.ps1 -List   (list the available tools)"

@@ -4,10 +4,15 @@
   that ships with every Windows 11 install - nothing else is guaranteed to
   exist yet on a brand new machine.
 
-  Its ONLY job is to get PowerShell 7 (pwsh) installed, then hand off to
-  bootstrap.ps1, which from that point on assumes pwsh7 and is the single
-  script (shared with Linux) that installs every tool, in a fixed order,
+  Its ONLY job is to get PowerShell 7 (pwsh) installed. It does NOT run the
+  tool installs: when it finishes, open a NEW terminal (so the updated PATH
+  is picked up) and run main.ps1 - `pwsh ./main.ps1` for the interactive
+  menu, or `pwsh ./main.ps1 -All` for everything. main.ps1 assumes pwsh7
+  and is the single script (shared with Linux) that installs the tools,
   with no external orchestration tool involved.
+
+  Lives at the repo root, so the repo root is simply this script's own
+  directory.
 
   This script is intentionally self-contained (it does NOT dot-source
   common.ps1) because common.ps1 is written for pwsh7 - it uses the
@@ -23,7 +28,7 @@ $ErrorActionPreference = "Stop"
 
 # Same "[yyyy-MM-dd HH:mm:ss.fff] [LEVEL] [tag] message" format (and same
 # WARN=yellow/ERROR=red coloring) every other script in this repo uses
-# (bootstrap/common.ps1's Write-Log) - duplicated here in its own tiny form
+# (lib/common.ps1's Write-Log) - duplicated here in its own tiny form
 # since this script can't dot-source common.ps1 (see the header comment
 # above for why). Ternary/?? aren't available here (Windows PowerShell 5.1,
 # not pwsh7), which is why this stays if/else instead of matching
@@ -46,16 +51,16 @@ function Write-Log {
 
 Write-Log "Running under Windows PowerShell $($PSVersionTable.PSVersion) (this is expected - pwsh7 is not installed yet)"
 
-$RepoRoot = (Resolve-Path "$PSScriptRoot\..").Path
+$RepoRoot = $PSScriptRoot
 Write-Log "Dotfiles repo: $RepoRoot"
 
-# --- Step 0: read bootstrap/paths.env (same file bootstrap.ps1 reads later
+# --- Step 0: read <repo root>/paths.env (same file main.ps1 reads later
 # via Get-BootstrapPaths - parsed by hand here since common.ps1's helper is
 # pwsh7-only and pwsh7 doesn't exist yet at this point) --------------------
 #
 # Each key can be an absolute Windows path (e.g. "D:\tools\download"), a
 # "_WINDOWS"-suffixed override (e.g. DOWNLOADS_DIR_WINDOWS=...), or a
-# relative fragment joined with %USERPROFILE% - see bootstrap/paths.env
+# relative fragment joined with %USERPROFILE% - see paths.env.sample
 # for the full explanation. A value that looks like a Linux absolute path
 # (starts with "/") is a configuration mistake on Windows, so this fails
 # fast with a clear message instead of silently mangling it.
@@ -63,13 +68,20 @@ function Resolve-ConfiguredPathWindows {
   param([string]$Value, [string]$HomeDir, [string]$KeyName)
   if (($Value -match '^[A-Za-z]:[\\/]') -or ($Value -match '^\\\\')) { return $Value }
   if ($Value -match '^/') {
-    throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in bootstrap/paths.env to a Windows path instead."
+    throw "$KeyName is set to '$Value', which looks like a Linux absolute path, but this is Windows. Set ${KeyName}_WINDOWS in paths.env to a Windows path instead."
   }
   return Join-Path $HomeDir $Value
 }
 
-$configPath = Join-Path $RepoRoot "bootstrap\paths.env"
-if (-not (Test-Path $configPath)) { throw "Missing config file: $configPath" }
+$configPath = Join-Path $RepoRoot "paths.env"
+$samplePath = Join-Path $RepoRoot "paths.env.sample"
+# paths.env is per machine and gitignored; create it from the tracked sample
+# when missing (main.ps1's Get-BootstrapPaths does the same).
+if (-not (Test-Path $configPath)) {
+  if (-not (Test-Path $samplePath)) { throw "Missing config file $configPath and its template $samplePath" }
+  Copy-Item -LiteralPath $samplePath -Destination $configPath
+  Write-Log "Created $configPath from paths.env.sample - edit it to change install locations."
+}
 $rawConfig = @{}
 Get-Content $configPath | ForEach-Object {
   if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
@@ -171,8 +183,8 @@ Write-Log "pwsh7 executable: $pwshExe"
 $pwshVersion = & $pwshExe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
 Write-Log "pwsh7 version: $pwshVersion"
 
-# --- Step 7: hand off to the unified bootstrap script, running under pwsh7 -
-$mainScript = Join-Path $RepoRoot "bootstrap\bootstrap.ps1"
-Write-Log "Handing off to $mainScript (now running under pwsh7)"
-& $pwshExe -NoProfile -File $mainScript
-exit $LASTEXITCODE
+# --- Step 7: next step (no hand-off: PATH changes only reach NEW terminals) -
+Write-Log "Done. Open a NEW terminal, cd to $RepoRoot and run:"
+Write-Log "  pwsh ./main.ps1         (interactive menu: pick the tools to install)"
+Write-Log "  pwsh ./main.ps1 -All    (install everything, non-interactive)"
+Write-Log "  pwsh ./main.ps1 -List   (list the available tools)"

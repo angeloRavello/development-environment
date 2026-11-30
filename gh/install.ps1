@@ -9,7 +9,7 @@
 # gh_<ver>_linux_amd64.tar.gz, ...), so mise's generic "github:" backend
 # installs it directly - same approach as atac/install.ps1.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "github:cli/cli") -Label "mise use --global github:cli/cli"
 

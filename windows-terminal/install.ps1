@@ -34,12 +34,12 @@
 # here. The previous file is still backed up first, into the same
 # BackupDir every other tool's config backups land in.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 if ($IsWindows) {
   $pwshCmd = Get-Command pwsh -ErrorAction SilentlyContinue
   if (-not $pwshCmd) {
-    Write-Log -Tag "windows-terminal" -Level "WARN" -Message "pwsh not found on PATH - run bootstrap/prereq.ps1 first. Skipping Windows Terminal configuration."
+    Write-Log -Tag "windows-terminal" -Level "WARN" -Message "pwsh not found on PATH - run prereq.ps1 first. Skipping Windows Terminal configuration."
   } else {
     # Get-Command resolves past the App Execution Alias reparse point to the
     # real target - fine for a portable pwsh7 (this repo's own install under

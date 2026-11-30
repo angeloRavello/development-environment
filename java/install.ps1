@@ -24,7 +24,7 @@
 #   3. Certificates. Import every certificate in ~/.config/java/certs into
 #      the cacerts truststore of every installed JDK (see Sync-JdkCerts).
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $versions = @("temurin-8", "temurin-11", "temurin-17", "temurin-21", "temurin-25")
 $default = "temurin-25"

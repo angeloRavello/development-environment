@@ -14,7 +14,7 @@
 # installed and pinned. A rerun only downloads something when a newer
 # release exists.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "aqua:jorgerojas26/lazysql") -Label "mise use --global aqua:jorgerojas26/lazysql"
 

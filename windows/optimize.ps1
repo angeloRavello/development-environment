@@ -16,7 +16,7 @@ param(
   [string]$Restore
 )
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 if (-not $IsWindows) { throw "windows/optimize.ps1 only runs on Windows" }
 

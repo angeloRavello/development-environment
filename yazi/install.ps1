@@ -8,13 +8,13 @@
 # process - quitting always drops you back exactly where you started, no
 # matter how far you browsed. Runs under pwsh7 on both Windows and Linux.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "yazi") -Label "mise use --global yazi"
 
 # yazi's built-in zoxide plugin ("Z" / "g z": jump to a recently visited
 # directory) needs zoxide and fzf on PATH. Both are installed by their own
-# stages (zoxide/install.ps1, fzf/install.ps1), which bootstrap.ps1 runs
+# stages (zoxide/install.ps1, fzf/install.ps1), which main.ps1 runs
 # before this one.
 
 $paths = Get-BootstrapPaths
@@ -118,7 +118,7 @@ $endMarker   = "# <<< yazi shell wrapper (managed by development-environment/yaz
 if ($IsWindows) {
   # $PROFILE resolves to pwsh7's own CurrentUserCurrentHost profile - not
   # Windows PowerShell 5.1's (different, separate file). That's
-  # deliberate: everything past bootstrap/prereq.ps1 in this repo assumes
+  # deliberate: everything past prereq.ps1 in this repo assumes
   # pwsh7 is the shell you actually use day to day.
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into pwsh profile: $PROFILE"
   $pwshWrapper = @(

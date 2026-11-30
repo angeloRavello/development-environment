@@ -10,6 +10,6 @@
 # download/extract needed here, unlike git/wezterm (which aren't on GitHub
 # Releases in a shape mise's backend can auto-detect).
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "github:Julien-cpsn/ATAC") -Label "mise use --global github:Julien-cpsn/ATAC"

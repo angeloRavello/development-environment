@@ -1,12 +1,13 @@
 # development-environment
 
-Dotfiles + bootstrap repo. One command sets up a brand new Windows 11 or
-Ubuntu/Linux machine with the tools below - no administrator/root account
+Dotfiles + bootstrap repo. Two steps set up a brand new Windows 11 or
+Ubuntu/Linux machine with the tools below (all of them, or just the ones
+you pick) - no administrator/root account
 required anywhere it's technically possible to avoid one.
 
 **Pure PowerShell, no external orchestration tool.** Every script in this
 repo (past the very first prerequisite step) is PowerShell 7 (`pwsh`), and
-runs unmodified on both Windows and Linux. `bootstrap/bootstrap.ps1` *is*
+runs unmodified on both Windows and Linux. `main.ps1` *is*
 the orchestrator - it calls each tool's own `install.ps1` directly, in a
 fixed, explicit order, with no external dependency-resolution tool
 involved. (This repo used to use [rotz](https://volllly.github.io/rotz)
@@ -42,69 +43,106 @@ anything else in this table.
 
 ## Bootstrapping a new machine
 
+Two steps: **(1) prereq** installs PowerShell 7, **(2) `main.ps1`** installs
+the tools you choose.
+
 ```powershell
 # Windows 11, from a normal (non-admin) PowerShell prompt
 git clone <this-repo-url> $env:USERPROFILE\development-environment  # or copy the folder over
 cd $env:USERPROFILE\development-environment
-powershell -ExecutionPolicy Bypass -File .\bootstrap\prereq.ps1
+powershell -ExecutionPolicy Bypass -File .\prereq.ps1
 ```
 
 ```bash
 # Ubuntu/Linux
 git clone <this-repo-url> ~/development-environment  # or copy the folder over
 cd ~/development-environment
-bash bootstrap/prereq.sh
+bash prereq.sh
 ```
+
+Then open a **new terminal** (so the updated PATH is picked up) and, from
+the repo root:
+
+```
+pwsh ./main.ps1                  # interactive menu: pick tools by number
+pwsh ./main.ps1 -All             # everything, non-interactive
+pwsh ./main.ps1 -Tool lazysql    # one tool (dependencies are added if missing)
+pwsh ./main.ps1 -Tool neovim,fonts   # several tools (comma-separated)
+pwsh ./main.ps1 -List            # print the tools and exit
+```
+
+The menu lists every tool with a number; type `A` for all, numbers
+separated by commas/spaces (e.g. `3,5 7`) for specific tools, or `Q` to
+quit. Invalid input just asks again. With no terminal attached (CI, piped
+input) the menu refuses to run and tells you to use `-All` or `-Tool`.
 
 Since git itself might not exist yet on a fresh machine, you can also just
 copy this folder onto the new machine (USB drive, `scp`, cloud sync, etc.)
-and run the prerequisite script from there - it installs git for you as
-one of the very first stages (see "What actually runs" below).
+and run the prerequisite script from there - `main.ps1` installs git for
+you (see "What actually runs" below).
+
+### `paths.env`: per-machine install locations
+
+Where downloads/installs/backups land is configured in `paths.env` at the
+repo root. It is **per machine and gitignored**; the tracked
+`paths.env.sample` holds safe defaults relative to your home folder. If
+`paths.env` doesn't exist, `prereq.ps1`, `prereq.sh` and `main.ps1` each
+copy the sample to `paths.env` and say so in the log - edit it afterwards
+(or before the first run) to move things elsewhere. See "Where downloads
+and installs land" below.
 
 Every line printed follows the same format:
 ```
 [yyyy-MM-dd HH:mm:ss.fff] [LEVEL] [tag] message
 ```
-The millisecond timestamp is the point: if the bootstrap ever hangs or
-fails, look at the last line printed and the gap since the one before it -
-that tells you exactly which stage was running and how long it had
-already been running for. See "Standard log format" below for the full
-story, including `Invoke-Stage`, which is what actually produces the
-per-stage start/finish/elapsed lines.
+The millisecond timestamp is the point: if a run ever hangs or fails, look
+at the last line printed and the gap since the one before it - that tells
+you exactly which stage was running and how long it had already been
+running for. See "Standard log format" below for the full story, including
+`Invoke-Stage`, which is what actually produces the per-stage
+start/finish/elapsed lines.
 
 ### What actually runs, in order
 
-1. **`bootstrap/prereq.ps1`** (Windows, under the stock PowerShell 5.1 that
-   ships with Windows - nothing else is guaranteed to exist yet) or
-   **`bootstrap/prereq.sh`** (Linux, under plain bash). Its only job:
-   install PowerShell 7 (`pwsh`) portably, no admin/sudo, if it isn't
-   already on PATH. This is the *one* deliberately duplicated piece of
-   logic in the repo - see "Why PowerShell 7 for everything" below for why.
-2. Once `pwsh` exists, the prereq script hands off to
-   **`bootstrap/bootstrap.ps1`**, which from this point on is the *only*
-   script that runs, on both OSes, in this fixed order:
-   1. Environment variables: `$env:DOTFILES` (persisted) and, on Windows
-      only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME`/`XDG_STATE_HOME`
-      so tools resolve config from `~/.config/<tool>` the same way they do
-      by default on Linux.
-   2. **mise** - a *hard* dependency: python/rust/zig/java/fzf/zoxide/yazi/neovim all
-      need it. If this stage fails, the whole bootstrap aborts immediately
-      instead of limping through six more stages that can't possibly work
-      without it.
-   3. **git** - also hard: neovim's stage needs `git` on PATH to
-      clone/update LazyVim.
-   4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, fzf,
-      zoxide, yazi, tmux, lazygit, lazysql, neovim**, in that order - *soft* stages: a failure here is logged and the
-      bootstrap keeps going (same spirit as rotz's old `--continue-on-error`),
+1. **`prereq.ps1`** (Windows, under the stock PowerShell 5.1 that ships
+   with Windows - nothing else is guaranteed to exist yet) or
+   **`prereq.sh`** (Linux, under plain bash). Its only job: install
+   PowerShell 7 (`pwsh`) portably, no admin/sudo, if it isn't already on
+   PATH, and create `paths.env` from the sample if missing. It does not
+   install any tool and does not hand off - you open a new terminal and run
+   `main.ps1`. This is the *one* deliberately duplicated piece of logic in
+   the repo - see "Why PowerShell 7 for everything" below for why.
+2. **`main.ps1`**, the *only* script from this point on, on both OSes. The
+   tools live in one ordered table at its top; whatever you select runs in
+   this canonical order:
+   1. Environment variables (always first): `$env:DOTFILES` (persisted)
+      and, on Windows only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/
+      `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
+      `~/.config/<tool>` the same way they do by default on Linux.
+   2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/fzf/
+      zoxide/yazi/tmux/lazygit/lazysql/neovim all need it. If this stage
+      fails, the whole run aborts immediately instead of limping through
+      stages that can't possibly work without it.
+   3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
+      to clone/update.
+   4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
+      fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim**, in that order -
+      *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
-      multiplexer covers it there). `neovim` is last because it's the one
-      stage that depends on both of the hard ones above.
+      multiplexer covers it there). `neovim` is last because it needs both
+      hard tools above.
    5. A final summary: every stage name with `OK`/`FAILED`, and the total
       elapsed time.
 
-Open a **new terminal** afterwards so PATH/env var changes take effect.
+   With `-All` (or `A` in the menu) every tool runs. With a selection, only
+   the selected tools run - plus **mise and/or git first, as hard stages,
+   when the selection needs them and they aren't already on PATH**
+   (`-Tool lazysql` on a machine that already has mise installs only
+   lazysql; on a bare machine it installs mise, then lazysql). Selecting
+   `mise` or `git` yourself always runs them.
 
+Open a **new terminal** afterwards so PATH/env var changes take effect.
 ## Why no external orchestration tool
 
 This repo used to run every tool's install command through
@@ -124,7 +162,7 @@ It was removed:
   deployed by **copying** instead - see "Deploying dotfiles" below.
 - Once `link` needed replacing, `install` was the only thing left rotz was
   doing, and that's just "run a command per tool, in dependency order" -
-  easy enough to do directly in `bootstrap.ps1` with an explicit, hardcoded
+  easy enough to do directly in `main.ps1` with an explicit, hardcoded
   order (see "What actually runs" above) instead of a generic
   `depends:`-driven resolver. One less moving part, one less thing to
   install before the actual tools can start installing.
@@ -147,7 +185,7 @@ a portable zip for a given tool, etc.) - one file, one place to fix
 things, instead of two.
 
 The only place this doesn't fully apply is the prerequisite step
-(`bootstrap/prereq.ps1` / `prereq.sh`): pwsh7 itself has to be installed by
+(`prereq.ps1` / `prereq.sh`): pwsh7 itself has to be installed by
 *something*, and that something can't be a pwsh7 script, so it's a small,
 intentionally duplicated, self-contained "download and extract pwsh7"
 block (with its own tiny copy of the standard log function) in native
@@ -168,8 +206,8 @@ Every script in this repo logs the same way:
 - **tag** - which script/stage produced the line (`bootstrap`, `mise`,
   `git`, `external`, ...).
 
-`Write-Log` (`bootstrap/common.ps1`) is the function behind this for every
-pwsh7 script. `bootstrap.ps1` additionally wraps every stage in
+`Write-Log` (`lib/common.ps1`) is the function behind this for every
+pwsh7 script. `main.ps1` additionally wraps every stage in
 `Invoke-Stage`, which logs a start line, an end line with elapsed time,
 and - on failure - an `ERROR` line with elapsed time too, so you always
 know both which stage was running and how long it had been running for.
@@ -183,14 +221,16 @@ log function (see "Why PowerShell 7 for everything" above for why they
 can't share `common.ps1`), so the format is consistent from the very first
 line the bootstrap ever prints.
 
-## Where downloads and installs land (`bootstrap/paths.env`)
+## Where downloads and installs land (`paths.env`)
 
-Two locations, both configured in one place - `bootstrap/paths.env` -
-instead of hardcoded per tool:
+Locations, configured in one place - `paths.env` at the repo root (per
+machine, gitignored, created from the tracked `paths.env.sample` when
+missing) - instead of hardcoded per tool:
 
 ```
 DOWNLOADS_DIR=.local/downloads   # where downloaded archives are saved
 INSTALL_DIR=.local/opt           # where they get extracted to, one folder per tool
+BACKUP_DIR=.local/backup         # where replaced config files are moved to
 ```
 
 Each value can be **relative** (joined with `$HOME`/`%USERPROFILE%`, as
@@ -213,7 +253,7 @@ DOWNLOADS_DIR_LINUX=/opt/tools/download
 If the bare key is absolute and shaped for the *other* OS (a Windows drive
 letter while running on Linux, or the reverse) and no suffixed override
 exists for the OS actually running, every script that resolves these
-(`Get-BootstrapPaths` in `common.ps1`, and `prereq.ps1`/`prereq.sh` by
+(`Get-BootstrapPaths` in `lib/common.ps1`, and `prereq.ps1`/`prereq.sh` by
 hand) fails immediately with a clear message telling you which suffixed
 key to add, instead of silently mangling the path.
 
@@ -355,7 +395,7 @@ before it exists.
 ## Deploying dotfiles: copied, not symlinked
 
 There's no central "link" pass anymore - each tool's `install.ps1` calls
-`Sync-DotLink` (`bootstrap/common.ps1`) directly for whatever config it
+`Sync-DotLink` (`lib/common.ps1`) directly for whatever config it
 owns (e.g. `git/install.ps1` deploys `git/gitconfig` -> `~/.gitconfig`).
 It **copies** the source onto the target - see "Why no external
 orchestration tool" above for why not a symlink.
@@ -377,7 +417,7 @@ deploying over it:
   everything every single time.
 - **Target exists and differs** - move it to
   `BACKUP_DIR/<timestamp>/<same relative path under home>` (`BACKUP_DIR`
-  is configured in `bootstrap/paths.env`, default `~/.local/backup`) first,
+  is configured in `paths.env`, default `~/.local/backup`) first,
   *then* copy the current source over it. This also means: if you edit a
   tracked file in this repo and re-run the bootstrap, the previously
   deployed version gets backed up before being replaced by the new one -
@@ -429,19 +469,22 @@ repo used to do before these guards were added.
 Each top-level folder is one tool: an `install.ps1` that installs the tool
 (via mise, or a portable download) and, if it has any, deploys its own
 config files via `Sync-DotLink`. There is no manifest file describing
-tools or dependencies - `bootstrap/bootstrap.ps1` is the single place that
-lists every tool and the order they install in.
+tools or dependencies - the tool table at the top of `main.ps1` is the
+single place that lists every tool, its description and its hard
+dependencies, in install order.
 
 ```
-bootstrap/
-  prereq.ps1     - Windows: installs pwsh7 (stock PS 5.1), then hands off
-  prereq.sh      - Linux: installs pwsh7 (bash), then hands off
-  bootstrap.ps1  - the orchestrator: fixed stage order, logging, summary
-  common.ps1     - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,
-                   Get-BootstrapPaths, Get-LatestGithubAsset,
-                   Install-PortableZip/TarGz, Add-UserPath, Set-UserEnvVar,
-                   Invoke-ExternalCommand)
-  paths.env      - DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR config
+prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
+prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
+main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
+                    stage order, logging, summary
+paths.env.sample  - tracked template for DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR
+paths.env         - per-machine copy of the sample (gitignored)
+lib/
+  common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,
+                    Get-BootstrapPaths, Get-LatestGithubAsset,
+                    Install-PortableZip/TarGz, Add-UserPath, Set-UserEnvVar,
+                    Invoke-ExternalCommand)
 <tool>/
   install.ps1    - installs the tool, deploys its config via Sync-DotLink
   <config files> - whatever that tool's install.ps1 deploys
@@ -454,9 +497,10 @@ bootstrap/
    - otherwise a portable download like `git`/`wezterm`, with
    `$IsWindows`/`$IsLinux` branches only where the two OSes genuinely
    differ). Deploy any config files with `Sync-DotLink -Source ... -Target ... -BackupDir $paths.BackupDir`.
-2. Add it to `$softStages` in `bootstrap.ps1` (or, if something later
-   genuinely can't work without it, add it as its own hard-dependency
-   stage like `mise`/`git`, before whatever needs it).
+2. Add it to the tool table (`$Catalog`) in `main.ps1`, in install order:
+   name, description, its hard dependencies (`-Needs @("mise")` if it
+   calls mise) and `-Hard` only if something later genuinely can't work
+   without it, like `mise`/`git`.
 3. If you want to layer your *own* overrides on top of a cloned repo (like
    this repo does for neovim/LazyVim), clone/update it first, then call
    `Sync-DotLink` for just the subfolders/files you're overriding -
@@ -478,7 +522,7 @@ bootstrap/
   per machine (`git config --global user.name "..."`) or edit the tracked
   file directly (then re-run the bootstrap, or `Sync-DotLink` by hand, to
   redeploy it).
-- If `bootstrap.ps1` is run directly under Windows PowerShell 5.1 instead
-  of through `prereq.ps1`, it fails immediately with a clear error (it
+- If `main.ps1` is run directly under Windows PowerShell 5.1 instead
+  of `pwsh`, it fails immediately with a clear error (it
   requires pwsh7 - see `#Requires -Version 7.0` at the top of the file)
   rather than failing confusingly partway through.

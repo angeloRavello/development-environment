@@ -72,7 +72,7 @@ that directory.
 Run these from a **new terminal** after the install, because
 `YAZI_CONFIG_HOME` and PATH changes only reach new processes.
 
-1. Install (dependencies first, same order as `bootstrap.ps1`):
+1. Install (dependencies first, same order as `main.ps1`):
    ```
    pwsh fzf/install.ps1
    pwsh zoxide/install.ps1

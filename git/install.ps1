@@ -2,11 +2,11 @@
 # Installs git and deploys gitconfig -> ~/.gitconfig. Runs under pwsh7 on
 # both Windows and Linux.
 #   Windows: portable Git for Windows under <InstallDir>/git (see
-#            bootstrap/paths.env) - no admin, no installer.
+#            paths.env) - no admin, no installer.
 #   Linux:   apt (sudo) if available; otherwise prints manual instructions -
 #            most Ubuntu images already ship git, so this is usually a no-op.
 $ErrorActionPreference = "Stop"
-. (Join-Path $PSScriptRoot ".." "bootstrap" "common.ps1")
+. (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
 $paths = Get-BootstrapPaths
 
