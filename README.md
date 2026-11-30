@@ -401,39 +401,19 @@ verify the setup: [`yazi/README.md`](yazi/README.md).
 
 ## Configuring GitHub CLI (`gh`): login and git integration
 
-`gh/install.ps1` only installs the binary - logging in is a one-time,
-per-machine manual step, same spirit as setting `git config --global
-user.name`/`user.email` (see "Gotchas" below): `gh auth login` is an
-interactive browser/device-code flow, which can't be safely baked into an
-unattended install script.
+Git always authenticates to GitHub through `gh`: the tracked
+`git/gitconfig` sets `!gh auth git-credential` as the credential helper for
+`github.com` and `gist.github.com`. These are the entries `gh auth setup-git`
+would write, kept in the tracked file because `Sync-DotLink` redeploys
+`~/.gitconfig` and would drop anything `setup-git` added there. The only
+manual step, once per machine (interactive browser/device-code flow):
 
 ```powershell
-gh auth login
+gh auth login -h github.com -p https -w
 ```
 
-Pick `github.com`, then `HTTPS` or `SSH` as the git protocol, then `Login
-with a web browser` (opens github.com and asks you to enter a one-time
-code). Run `gh auth status` afterwards to confirm.
-
-**Making `git push`/`git pull` authenticate through `gh`:** the login flow
-above already offers to do this for you ("Authenticate Git with your
-GitHub credentials?" -> yes). If you said no, or need to (re)apply it
-later - e.g. after `git/gitconfig` gets redeployed by `Sync-DotLink` on a
-future bootstrap run - configure it explicitly:
-
-```powershell
-gh auth setup-git
-```
-
-This registers `gh` as git's credential helper for every host you're
-logged into (`github.com`, and `gist.github.com` if you use it), by
-writing `credential.https://github.com.helper` entries into your git
-config - so an HTTPS `git push`/`git pull` authenticates via whatever
-`gh auth login` already stored (browser token or PAT), with no separate
-PAT/SSH key management needed. This is additive to `git/gitconfig` (this
-repo's tracked file, deployed via `Sync-DotLink`) - it doesn't touch
-`user.name`/`user.email`, only the credential helper for GitHub hosts, so
-re-running the bootstrap (which redeploys `git/gitconfig`) never undoes it.
+Commands, checks and troubleshooting (including the Windows Schannel
+`CRYPT_E_NO_REVOCATION_CHECK` error): [`gh/README.md`](gh/README.md).
 
 ## LazyVim: cloned once, updated on every re-run
 

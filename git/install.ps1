@@ -26,17 +26,27 @@ function Set-GitIdentity {
     return
   }
 
+  Set-GitLocalValue -GitCommand $GitCommand -Key "user.name" -Value $name
+  Set-GitLocalValue -GitCommand $GitCommand -Key "user.email" -Value $email
+}
+
+# Writes one key into the untracked ~/.gitconfig.local (included by the
+# deployed ~/.gitconfig), only when it differs. Other keys are untouched.
+function Set-GitLocalValue {
+  param(
+    [Parameter(Mandatory)][string]$GitCommand,
+    [Parameter(Mandatory)][string]$Key,
+    [Parameter(Mandatory)][string]$Value
+  )
   $localConfig = Join-Path (Get-HomeDir) ".gitconfig.local"
-  foreach ($entry in @(@{ Key = "user.name"; Value = $name }, @{ Key = "user.email"; Value = $email })) {
-    $current = & $GitCommand config --file $localConfig --get $entry.Key 2>$null
-    if ($LASTEXITCODE -eq 0 -and $current -ceq $entry.Value) {
-      Write-Log -Tag "git" -Message "OK: $($entry.Key) already set to '$($entry.Value)' in $localConfig"
-      continue
-    }
-    & $GitCommand config --file $localConfig $entry.Key $entry.Value
-    if ($LASTEXITCODE -ne 0) { throw "git config --file $localConfig $($entry.Key) failed (exit $LASTEXITCODE)" }
-    Write-Log -Tag "git" -Message "SET: $($entry.Key) = '$($entry.Value)' in $localConfig"
+  $current = & $GitCommand config --file $localConfig --get $Key 2>$null
+  if ($LASTEXITCODE -eq 0 -and $current -ceq $Value) {
+    Write-Log -Tag "git" -Message "OK: $Key already set to '$Value' in $localConfig"
+    return
   }
+  & $GitCommand config --file $localConfig $Key $Value
+  if ($LASTEXITCODE -ne 0) { throw "git config --file $localConfig $Key failed (exit $LASTEXITCODE)" }
+  Write-Log -Tag "git" -Message "SET: $Key = '$Value' in $localConfig"
 }
 
 if (Get-Command git -ErrorAction SilentlyContinue) {
@@ -124,3 +134,14 @@ $gitCmd = (Get-Command git -ErrorAction SilentlyContinue)?.Source
 if (-not $gitCmd -and $gitExe) { $gitCmd = $gitExe }   # portable git on Windows isn't on this process's PATH yet
 if (-not $gitCmd) { throw "git is not resolvable - cannot write the git identity" }
 Set-GitIdentity -GitCommand $gitCmd
+
+# Windows: Git uses Schannel, which by default fails the TLS handshake
+# when it can't reach the certificate's revocation servers (CRL/OCSP) -
+# "CRYPT_E_NO_REVOCATION_CHECK" behind corporate proxies/firewalls or
+# offline. best-effort (Git for Windows only; upstream git on Linux would
+# reject it as a bad boolean, hence .gitconfig.local) still checks
+# revocation when the servers answer and only skips it when they can't
+# be reached - safer than turning the check off.
+if ($IsWindows) {
+  Set-GitLocalValue -GitCommand $gitCmd -Key "http.schannelCheckRevoke" -Value "best-effort"
+}
