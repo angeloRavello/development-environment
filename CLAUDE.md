@@ -74,6 +74,7 @@ Each tool folder may carry a `README.md` with basic usage notes for that tool â€
 
 When the user asks for documentation of another tool, add a `<tool>/README.md` following the same rules. Rules:
 - Short cheat-sheet format: one section per area, a `| Key | Action |` (or `| Command | Action |`) table each. Not a tutorial.
+- Never put a bare `|` inside a table cell, **not even inside backticks**: GFM splits the cell there, the row gets extra columns, and the table renders broken (render-markdown, GitHub). Write menu paths as `Settings > Editor`, and escape a real pipe as `\|` (e.g. `` `mise ls-remote java \| rg 21` ``). Check with markdownlint's MD056 (`table-column-count`).
 - Document what is actually configured, verified against the installed plugin source or this repo's config â€” never from memory.
 - When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` in the same commit.
 - It is documentation only: never deployed by `Sync-DotLink`.
