@@ -31,6 +31,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
 | `lazygit` | `mise use --global lazygit` (used by LazyVim's `<leader>gg`) | via mise | via mise |
 | `lazysql` | `mise use --global aqua:jorgerojas26/lazysql` (terminal SQL client) - [`lazysql/README.md`](lazysql/README.md) | via mise | via mise |
+| `inlyne` | `mise use --global github:Inlyne-Project/inlyne` (GPU markdown viewer; no registry/aqua entry) + config deployed to `%APPDATA%\inlyne\inlyne.toml` - [`inlyne/README.md`](inlyne/README.md) | via mise | via mise (needs fontconfig/xkbcommon/wayland or X11 libs) |
 | `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
 | `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
 
@@ -163,13 +164,13 @@ start/finish/elapsed lines.
       `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
       `~/.config/<tool>` the same way they do by default on Linux.
    2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/neovim all need it. If this stage
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
       stages that can't possibly work without it.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -528,7 +529,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
+tmux, atac, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 

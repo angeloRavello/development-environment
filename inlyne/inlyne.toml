@@ -1,0 +1,8 @@
+# Inlyne config (https://github.com/Inlyne-Project/inlyne). Only the keys this
+# repo changes; everything else keeps Inlyne's defaults (see inlyne.default.toml).
+
+# Follow the OS light/dark setting.
+theme = "Auto"
+
+# Cap the text column (pixels) so long lines stay readable on wide windows.
+page-width = 900
