@@ -120,3 +120,24 @@ Images (`snacks.image`, enabled): WezTerm cannot draw images inline, so the imag
 | Key | Action |
 | --- | --- |
 | `gd` / `gf` | Jump to the `<module>`, `<parent>` or dependency/plugin pom under the cursor |
+
+## Treesitter parsers
+
+LazyVim uses nvim-treesitter's `main` branch: it downloads each grammar and
+compiles it locally. Requirements (checked by `:checkhealth nvim-treesitter`):
+`tar`, `curl`, `tree-sitter-cli` >= 0.26.1 (installed by this repo's
+`tree-sitter` stage, not npm) and a C compiler.
+
+| Command | Action |
+| --- | --- |
+| `:checkhealth nvim-treesitter` | Verify the requirements above |
+| `:TSInstall <lang>` | Compile and install a parser |
+| `:TSUpdate` | Update installed parsers |
+| `:TSUninstall <lang>` | Remove a parser (fails on Windows if it is loaded; restart first) |
+
+How the C compiler is chosen (`lua/config/options.lua`): if `CC` is set, it
+wins. Otherwise, if `cl`, `gcc`, `cc` or `clang` is on PATH, nothing is
+done. Otherwise, if `zig` is on PATH, `CC` is set to `~/.config/nvim/bin/zig-cc.cmd`
+(Windows) or `zig-cc` (Linux), a wrapper that drops the
+`--target=x86_64-pc-windows-msvc` the tree-sitter CLI passes (zig cannot
+parse it). This is set inside Neovim only, never as a global variable.

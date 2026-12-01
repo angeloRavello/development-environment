@@ -33,6 +33,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `lazysql` | `mise use --global aqua:jorgerojas26/lazysql` (terminal SQL client) - [`lazysql/README.md`](lazysql/README.md) | via mise | via mise |
 | `inlyne` | `mise use --global github:Inlyne-Project/inlyne` (GPU markdown viewer; no registry/aqua entry) + config deployed to `%APPDATA%\inlyne\inlyne.toml` - [`inlyne/README.md`](inlyne/README.md) | via mise | via mise (needs fontconfig/xkbcommon/wayland or X11 libs) |
 | `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
+| `tree-sitter` | `mise use --global tree-sitter` (registry: `aqua:tree-sitter/tree-sitter`); nvim-treesitter builds parsers with it - [`tree-sitter/README.md`](tree-sitter/README.md) | via mise | via mise |
 | `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
 
 `git` and `wezterm` are **not** in mise's tool registry (verified against
@@ -164,13 +165,13 @@ start/finish/elapsed lines.
       `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
       `~/.config/<tool>` the same way they do by default on Linux.
    2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/neovim all need it. If this stage
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
       stages that can't possibly work without it.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -523,6 +524,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | all | - | `DO_NOT_TRACK=1` (bootstrap, environment variables stage) |
 | gh | Telemetry on every command; release check every 24h; extension update check | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
 | lazysql | Usage counts (start, connection, heartbeat); release check | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1` |
+| tree-sitter | Nothing (no telemetry, no update check; only an HTTP server for the playground, no outbound client, at v0.27.2) | - |
 | mise | Release check on `mise --version` / `mise doctor` only | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it) |
 | lazygit | Release check every 14 days | `update.method: never` in `lazygit/config.yml` |
 | WezTerm | Release check every 24h (against stable, wrong for nightly) | `config.check_for_updates = false` |

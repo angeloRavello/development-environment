@@ -28,11 +28,11 @@
     3. git        - also hard: neovim's install step needs `git` on PATH to
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, neovim - "soft" stages: a
+       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
        and tmux no-ops on Windows (no native build); neovim is last
-       because it depends on both mise and git.
+       because it depends on mise, git and tree-sitter.
 
   Selections (-Tool / menu) run the selected tools in canonical order. For
   every hard dependency (mise, git) the selection needs that is NOT already
@@ -94,7 +94,8 @@ $Catalog = @(
   New-CatalogEntry -Name "lazygit"          -Needs @("mise") -Description "Git TUI (used by LazyVim)"
   New-CatalogEntry -Name "lazysql"          -Needs @("mise") -Description "Terminal SQL client"
   New-CatalogEntry -Name "inlyne"           -Needs @("mise") -Description "Inlyne markdown viewer (GPU) + config"
-  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git") -Description "Neovim + LazyVim + config"
+  New-CatalogEntry -Name "tree-sitter"      -Needs @("mise") -Description "tree-sitter CLI (nvim-treesitter builds parsers with it)"
+  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter") -Description "Neovim + LazyVim + config"
 )
 
 function Get-PlatformLabel {

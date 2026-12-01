@@ -4,3 +4,26 @@
 
 vim.opt.relativenumber = true
 vim.opt.wrap = false
+
+-- nvim-treesitter (main branch) compiles parsers locally and needs a C
+-- compiler on PATH. On a machine with none (fresh Windows has no cl/gcc),
+-- fall back to a zig wrapper from this repo (mise installs zig). The wrapper
+-- strips the --target=x86_64-pc-windows-msvc that the tree-sitter CLI's
+-- cc-rs passes, which zig cc cannot parse. CC is set here, inside Neovim's
+-- own process, and never globally: a global CC would also hijack Rust/cargo
+-- cc-rs builds that target MSVC.
+if (vim.env.CC or "") == "" and vim.fn.executable("zig") == 1 then
+  local has_compiler = false
+  for _, exe in ipairs({ "cl", "gcc", "cc", "clang" }) do
+    if vim.fn.executable(exe) == 1 then
+      has_compiler = true
+      break
+    end
+  end
+  if not has_compiler then
+    local wrapper = vim.fn.stdpath("config") .. "/bin/" .. (vim.fn.has("win32") == 1 and "zig-cc.cmd" or "zig-cc")
+    if vim.fn.executable(wrapper) == 1 then
+      vim.env.CC = wrapper
+    end
+  end
+end

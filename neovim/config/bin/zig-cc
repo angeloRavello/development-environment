@@ -1,0 +1,13 @@
+#!/bin/sh
+# C compiler fallback for nvim-treesitter's parser builds when the machine
+# has no cc/gcc/clang. Used only by Neovim (config/lua/config/options.lua
+# sets CC to this file), never globally. Drops cc-rs style --target=* args
+# (zig cc cannot parse a Rust/MSVC triple) and lets zig pick the host target.
+for a in "$@"; do
+  shift
+  case "$a" in
+    --target=*) ;;
+    *) set -- "$@" "$a" ;;
+  esac
+done
+exec zig cc "$@"
