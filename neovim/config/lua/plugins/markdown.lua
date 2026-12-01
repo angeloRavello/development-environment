@@ -68,4 +68,23 @@ return {
       },
     },
   },
+  -- Tables always rendered aligned (render-markdown.nvim, from the markdown
+  -- extra). Its default pipe_table.cell = "padded" already pads every cell
+  -- to its column width; these options remove the cases where a table still
+  -- showed raw:
+  --   render_modes = true  -> also rendered in insert/visual mode (default:
+  --                           normal, command and terminal only)
+  --   anti_conceal off     -> the cursor line stays rendered too (default:
+  --                           shown raw so it can be edited in place)
+  --   preset = "round"     -> rounded borders, easier to read
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    opts = {
+      render_modes = true,
+      anti_conceal = { enabled = false },
+      pipe_table = { preset = "round" },
+    },
+  },
+  -- Markdown buffers start with wrap off (a wrapped row breaks a table):
+  -- see config/autocmds.lua.
 }

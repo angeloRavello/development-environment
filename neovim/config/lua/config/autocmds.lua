@@ -122,3 +122,15 @@ vim.api.nvim_create_autocmd("DirChanged", {
 
 -- gd/gf inside pom.xml: jump to module, parent and dependency poms.
 require("config.maven").setup()
+
+-- Markdown: wrap off, so a wide table row isn't broken across screen lines
+-- (LazyVim's own "wrap_spell" autocmd turns wrap ON for markdown; this file
+-- loads after it, so this one wins). Scroll with zl / zh, or toggle wrap
+-- back on for prose with <leader>uw.
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("devenv_markdown_nowrap", { clear = true }),
+  pattern = { "markdown" },
+  callback = function()
+    vim.opt_local.wrap = false
+  end,
+})

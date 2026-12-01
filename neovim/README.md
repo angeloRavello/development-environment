@@ -104,6 +104,11 @@ Defaults live in `config/lua/plugins/snacks.lua`.
 | Key | Action |
 | --- | --- |
 | `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs) |
+| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text) |
+| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break) |
+| `zl` / `zh` | Scroll right / left through a wide table |
+
+Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
 
 ## Maven (`pom.xml`)
 
