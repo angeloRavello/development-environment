@@ -5,9 +5,10 @@
 # sample is a REFERENCE that documents both OS blocks; prereq.ps1 / prereq.sh
 # ask you for the values and write application.properties with ONLY your OS
 # block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__*, JAVA__* and
-# MAVEN__* blocks - prereq keeps only your OS block. Every value is required
-# (main.ps1 refuses to run with an empty one) EXCEPT the two optional keys
-# JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, which may be absent or empty.
+# MAVEN__* and YAZI__* blocks - prereq keeps only your OS block. Every value is
+# required (main.ps1 refuses to run with an empty one) EXCEPT the three optional
+# keys JAVA__LOCAL_PATHS, MAVEN__LOCAL_PATH and YAZI__SHORTCUTS, which may be
+# absent or empty.
 # Edit application.properties afterwards (or
 # re-run prereq to be asked again); never edit this sample for one machine.
 #
@@ -18,6 +19,7 @@
 #   GIT__*      git identity + TLS verification switch, used on both OSes
 #   JAVA__*     JDK versions to install + default (+ optional local JDKs), both OSes
 #   MAVEN__*    optional local Maven, used on both OSes
+#   YAZI__*     optional yazi folder shortcuts (g 1 .. g 9), both OSes
 # Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
 # runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
 # (everything else, via lib/common.ps1) - and the first two run before pwsh7
@@ -76,7 +78,17 @@
 # MAVEN__LOCAL_PATH (OPTIONAL, may be empty): an existing Maven home (the
 # folder with bin/mvn, bin/mvn.cmd on Windows). Empty: maven/install.ps1
 # installs the latest Maven with mise and keeps only the newest.
-# These two are the ONLY keys allowed to be empty.
+#
+# YAZI__SHORTCUTS (OPTIONAL, may be empty): up to 9 folders that yazi/install.ps1
+# turns into "g 1" .. "g 9" jumps (`cd <folder>`, shown as "Go to <folder name>").
+# ";"-separated on both OSes (spaces around items are trimmed, empty items
+# ignored); each item is an absolute path for the current OS (X:\... or
+# \\server\share on Windows, /... on Linux) or starts with ~ (your home folder,
+# e.g. ~/projects). Spaces in a path are fine, no quoting needed. A folder that
+# does not exist is skipped with a WARN and the following ones move up (the
+# numbers stay contiguous); entries past the ninth usable one are ignored with
+# a WARN. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`.
+# These three are the ONLY keys allowed to be empty.
 #
 # Absolute-path examples (uncomment and adapt in application.properties,
 # not here):
@@ -108,3 +120,7 @@ JAVA__LOCAL_PATHS=
 # Optional, may be empty (Maven is then downloaded). Example:
 #MAVEN__LOCAL_PATH=C:\developmentApps\apache-maven-3.9.9
 MAVEN__LOCAL_PATH=
+
+# Optional, may be empty (no shortcuts). Example:
+#YAZI__SHORTCUTS=~/projects;D:\work\my notes
+YAZI__SHORTCUTS=

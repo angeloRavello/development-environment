@@ -84,6 +84,8 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 # keys, JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, are OPTIONAL (may be empty or absent).
 # When non-empty each path must exist and hold bin/java(.exe) / bin/mvn(.cmd); no
 # versions are detected here (java/install.ps1 and maven/install.ps1 do that).
+# A third optional key, YAZI__SHORTCUTS, only has its path SHAPES validated here
+# (absolute Windows path or "~"); yazi/install.ps1 skips folders that don't exist.
 # Each path is an absolute Windows path (e.g. "D:\tools\download") or a
 # relative fragment joined with %USERPROFILE% - see
 # application.properties.sample for the full explanation.
@@ -105,9 +107,10 @@ Write-Log "Unblocked $blockedCount of $($ps1Files.Count) .ps1 file(s) that carri
 $PathKeys = @("WINDOWS__DOWNLOADS_DIR", "WINDOWS__INSTALL_DIR", "WINDOWS__BACKUP_DIR")
 $JavaKeys = @("JAVA__VERSIONS", "JAVA__DEFAULT")
 $RequiredKeys = $PathKeys + @("GIT__NAME", "GIT__EMAIL", "GIT__SSL_VERIFY") + $JavaKeys
-# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated) and
-# a local Maven home. Empty = download them with mise instead.
-$OptionalKeys = @("JAVA__LOCAL_PATHS", "MAVEN__LOCAL_PATH")
+# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated), a
+# local Maven home (empty = download them with mise instead) and YAZI__SHORTCUTS
+# (";"-separated folders for yazi's "g 1".."g 9"; empty = no shortcuts).
+$OptionalKeys = @("JAVA__LOCAL_PATHS", "MAVEN__LOCAL_PATH", "YAZI__SHORTCUTS")
 $KnownKeys = $RequiredKeys + $OptionalKeys
 
 # Parses a JAVA__VERSIONS value ("8, 11,17") into a sorted, de-duplicated
@@ -136,6 +139,22 @@ function Get-LocalPathListError {
     if (-not (($p -match '^[A-Za-z]:[\\/]') -or ($p -match '^\\\\'))) { return "'$p' must be an absolute Windows path (X:\... or \\server\share)." }
     if (-not (Test-Path -LiteralPath $p -PathType Container)) { return "'$p' does not exist or is not a folder." }
     if (-not (Test-Path -LiteralPath (Join-Path $p (Join-Path "bin" $Exe)) -PathType Leaf)) { return "'$p' has no bin\$Exe - it is not a valid home." }
+  }
+  return $null
+}
+
+# Error message for an OPTIONAL YAZI__SHORTCUTS value, or $null when it is empty
+# or every ";"-separated entry is "~", "~/..." or an absolute Windows path
+# (X:\... or \\server\share). Existence is NOT checked.
+function Get-ShortcutListError {
+  param([string]$Value)
+  foreach ($part in ($Value -split ';')) {
+    $p = $part.Trim().Trim('"').Trim()
+    if (-not $p) { continue }
+    if ($p -match '^~([\\/]|$)') { continue }
+    if (($p -match '^[A-Za-z]:[\\/]') -or ($p -match '^\\\\')) { continue }
+    if ($p -match '^/') { return "'$p' looks like a Linux absolute path. Use a Windows path (e.g. D:\projects) or start with ~." }
+    return "'$p' must be an absolute Windows path (X:\... or \\server\share) or start with ~ (your home folder)."
   }
   return $null
 }
@@ -210,7 +229,17 @@ function Read-ConfigSettings {
   param([string[]]$Keys, [hashtable]$Defaults)
   $result = [ordered]@{}
   foreach ($key in $Keys) {
-    if ($OptionalKeys -contains $key) {
+    if ($key -eq "YAZI__SHORTCUTS") {
+      # Optional: Enter = the shown default (empty when there is none), "-" clears it.
+      while ($true) {
+        $v = Read-Answer -Prompt "YAZI__SHORTCUTS (optional: up to 9 folders for yazi's g 1..g 9, separated by semicolons; absolute or ~; Enter = none/keep, - clears)" -Default $Defaults[$key]
+        if ($v -eq "-") { $v = "" }
+        $err = Get-ShortcutListError -Value $v
+        if ($err) { Write-Log -Level WARN "${key}: $err"; continue }
+        $result[$key] = $v
+        break
+      }
+    } elseif ($OptionalKeys -contains $key) {
       # Optional: Enter = the shown default (empty when there is none), "-" clears it.
       $isJava = $key -eq "JAVA__LOCAL_PATHS"
       $exe = if ($isJava) { "java.exe" } else { "mvn.cmd" }
@@ -316,6 +345,10 @@ function New-ConfigText {
     "",
     "# OPTIONAL (may be empty = download): an existing Maven home.",
     "MAVEN__LOCAL_PATH=$($Values['MAVEN__LOCAL_PATH'])",
+    "",
+    "# OPTIONAL (may be empty = none): up to 9 folders for yazi's g 1 .. g 9, separated",
+    "# by ; - each absolute or starting with ~ (home). Example: ~/projects;D:\work",
+    "YAZI__SHORTCUTS=$($Values['YAZI__SHORTCUTS'])",
     ""
   )
   return ($lines -join "`n")
@@ -362,6 +395,7 @@ function Get-InvalidConfigKeys {
   # -AskAbsentOptional (interactive) a key missing from the file is asked once.
   foreach ($key in $OptionalKeys) {
     if (-not $Config.ContainsKey($key)) { if ($AskAbsentOptional) { $bad += $key }; continue }
+    if ($key -eq "YAZI__SHORTCUTS") { if (Get-ShortcutListError -Value $Config[$key]) { $bad += $key }; continue }
     $exe = if ($key -eq "JAVA__LOCAL_PATHS") { "java.exe" } else { "mvn.cmd" }
     if (Get-LocalPathListError -Value $Config[$key] -Exe $exe) { $bad += $key }
   }
@@ -429,12 +463,12 @@ if (-not (Test-Path -LiteralPath $configPath)) {
     Write-Log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     $answers = Read-ConfigSettings -Keys $KnownKeys -Defaults (Get-PromptDefaults -Config @{})
     Save-ConfigValues -Path $configPath -Config @{} -Answers $answers
-    Write-Log "Created $configPath (only the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks) with your answers."
+    Write-Log "Created $configPath (only the WINDOWS__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks) with your answers."
   } else {
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     Save-ConfigValues -Path $configPath -Config (Get-PromptDefaultsFromSample) -Answers $null
-    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks)."
+    Write-Log "Non-interactive session: created $configPath with the sample's default values (only the WINDOWS__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks)."
   }
 }
 
@@ -444,7 +478,7 @@ if ($interactive) {
     $missing = @(Get-InvalidConfigKeys -Config $cfg -AskAbsentOptional)
     $extra = @(Get-ExtraConfigKeys -Config $cfg)
     if ($extra.Count -gt 0 -and -not $extraWarned) {
-      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
+      Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): $($extra -join ', '). They will be REMOVED when the file is saved below."
       $extraWarned = $true
     }
     if ($missing.Count -gt 0) {
@@ -465,6 +499,7 @@ if ($interactive) {
     Write-Host "  JAVA__DEFAULT            $($cfg['JAVA__DEFAULT'])"
     Write-Host "  JAVA__LOCAL_PATHS        $($cfg['JAVA__LOCAL_PATHS'])"
     Write-Host "  MAVEN__LOCAL_PATH        $($cfg['MAVEN__LOCAL_PATH'])"
+    Write-Host "  YAZI__SHORTCUTS          $($cfg['YAZI__SHORTCUTS'])"
     $choice = $null
     while (-not $choice) {
       $a = (Read-Answer -Prompt "Use these settings? [Y/n/e]" -Default "y").ToLowerInvariant()
@@ -491,7 +526,7 @@ if ($interactive) {
   $cfgNow = Read-ConfigFile -Path $configPath
   $extra = @(Get-ExtraConfigKeys -Config $cfgNow)
   if ($extra.Count -gt 0) {
-    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
+    Write-Log -Level WARN "$configPath has key(s) outside the WINDOWS__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): $($extra -join ', '). Left untouched (non-interactive); an interactive prereq run removes them."
   }
   $missing = @(Get-InvalidConfigKeys -Config $cfgNow)
   if ($missing.Count -gt 0) {

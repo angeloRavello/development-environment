@@ -7,6 +7,8 @@
 # "g C" -> cd C:\) before deploying this file - not written here directly,
 # since the drives on THIS machine aren't necessarily the drives on any
 # other machine this repo gets cloned onto.
+# On both OSes it also appends "g 1" .. "g 9" for the folders listed in
+# YAZI__SHORTCUTS (application.properties).
 
 # Recent directories via zoxide (same as yazi's default "Z"), placed under
 # the "g" goto menu next to the other jumps.

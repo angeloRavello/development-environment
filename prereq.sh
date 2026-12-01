@@ -60,6 +60,8 @@ log "Dotfiles repo: $REPO_ROOT"
 # keys, JAVA__LOCAL_PATHS and MAVEN__LOCAL_PATH, are OPTIONAL (may be empty or absent).
 # When non-empty each path must exist and hold bin/java(.exe) / bin/mvn(.cmd); no
 # versions are detected here (java/install.ps1 and maven/install.ps1 do that).
+# A third optional key, YAZI__SHORTCUTS, only has its path SHAPES validated here
+# (absolute Linux path or "~"); yazi/install.ps1 skips folders that don't exist.
 # Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
 # relative fragment joined with $HOME - see application.properties.sample.
 #
@@ -81,9 +83,10 @@ CONFIG_FILE="$REPO_ROOT/application.properties"
 SAMPLE_FILE="$REPO_ROOT/application.properties.sample"
 PATH_KEYS="LINUX__DOWNLOADS_DIR LINUX__INSTALL_DIR LINUX__BACKUP_DIR"
 REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL GIT__SSL_VERIFY JAVA__VERSIONS JAVA__DEFAULT"
-# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated) and
-# a local Maven home. Empty = download them with mise instead.
-OPTIONAL_KEYS="JAVA__LOCAL_PATHS MAVEN__LOCAL_PATH"
+# The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated), a
+# local Maven home (empty = download them with mise instead) and YAZI__SHORTCUTS
+# (";"-separated folders for yazi's "g 1".."g 9"; empty = no shortcuts).
+OPTIONAL_KEYS="JAVA__LOCAL_PATHS MAVEN__LOCAL_PATH YAZI__SHORTCUTS"
 ALL_KEYS="$REQUIRED_KEYS $OPTIONAL_KEYS"
 
 local_paths_error() {
@@ -105,6 +108,24 @@ local_paths_error() {
     esac
     if [ ! -d "$p" ]; then printf "'%s' does not exist or is not a folder." "$p"; return 0; fi
     if [ ! -f "$p/bin/$exe" ]; then printf "'%s' has no bin/%s - it is not a valid home." "$p" "$exe"; return 0; fi
+  done
+}
+
+shortcuts_error() {
+  # $1 = a YAZI__SHORTCUTS value. Prints an error message when it is non-empty
+  # and any ";"-separated entry is not "~", "~/..." or an absolute Linux path.
+  # Prints nothing when fine. Existence is NOT checked.
+  local part p
+  local IFS=';'
+  for part in $1; do
+    p="${part#"${part%%[![:space:]]*}"}"; p="${p%"${p##*[![:space:]]}"}"
+    p="${p#\"}"; p="${p%\"}"
+    [ -n "$p" ] || continue
+    case "$p" in
+      '~'|'~/'*|/*) ;;
+      [A-Za-z]:*|'\'*) printf "'%s' looks like a Windows path. Use an absolute Linux path (e.g. /opt/projects) or start with ~." "$p"; return 0 ;;
+      *) printf "'%s' must be an absolute path (starting with /) or start with ~ (your home folder)." "$p"; return 0 ;;
+    esac
   done
 }
 
@@ -216,6 +237,13 @@ ask_setting() {
         msg="$(local_paths_error "$key" "$ANSWER")"
         if [ -n "$msg" ]; then log "WARN" "$key: $msg"; continue; fi
         return 0 ;;
+      YAZI__SHORTCUTS)
+        # Optional: Enter = the shown default (empty when none), "-" clears it.
+        ask "YAZI__SHORTCUTS (optional: up to 9 folders for yazi's g 1..g 9, separated by semicolons; absolute or ~; Enter = none/keep, - clears)" "$default"
+        [ "$ANSWER" = "-" ] && ANSWER=""
+        msg="$(shortcuts_error "$ANSWER")"
+        if [ -n "$msg" ]; then log "WARN" "$key: $msg"; continue; fi
+        return 0 ;;
       GIT__NAME)  ask "GIT__NAME (your git user.name)" "$default" ;;
       GIT__EMAIL) ask "GIT__EMAIL (your git user.email)" "$default" ;;
       GIT__SSL_VERIFY) ask "GIT__SSL_VERIFY (verify git HTTPS certificates: true or false)" "$default" ;;
@@ -310,7 +338,11 @@ write_config() {
       "JAVA__LOCAL_PATHS=$CUR_JAVA__LOCAL_PATHS" \
       "" \
       "# OPTIONAL (may be empty = download): an existing Maven home." \
-      "MAVEN__LOCAL_PATH=$CUR_MAVEN__LOCAL_PATH"
+      "MAVEN__LOCAL_PATH=$CUR_MAVEN__LOCAL_PATH" \
+      "" \
+      "# OPTIONAL (may be empty = none): up to 9 folders for yazi's g 1 .. g 9, separated" \
+      "# by ; - each absolute or starting with ~ (home). Example: ~/projects;/opt/work" \
+      "YAZI__SHORTCUTS=$CUR_YAZI__SHORTCUTS"
   } > "$tmp"
   cat "$tmp" > "$CONFIG_FILE"
   rm -f "$tmp"
@@ -333,7 +365,7 @@ default_for() {
   local key="$1" value=""
   [ -f "$CONFIG_FILE" ] && value="$(get_config_value "$key")"
   case "$key" in
-    JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH) ;;   # optional: the file's value, else empty
+    JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH|YAZI__SHORTCUTS) ;;   # optional: the file's value, else empty
     GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
     GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
     GIT__SSL_VERIFY)
@@ -365,6 +397,10 @@ invalid_keys() {
     present=0
     grep -qE "^[[:space:]]*${key}[[:space:]]*=" "$CONFIG_FILE" && present=1
     if [ "$present" = 0 ]; then [ "${1:-}" = "ask-absent" ] && out="$out $key"; continue; fi
+    if [ "$key" = "YAZI__SHORTCUTS" ]; then
+      [ -n "$(shortcuts_error "$value")" ] && out="$out $key"
+      continue
+    fi
     [ -n "$(local_paths_error "$key" "$value")" ] && out="$out $key"
   done
   for key in $REQUIRED_KEYS; do
@@ -406,12 +442,12 @@ if [ ! -f "$CONFIG_FILE" ]; then
     log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     # shellcheck disable=SC2086
     ask_and_store $ALL_KEYS
-    log "Created $CONFIG_FILE (only the LINUX__, GIT__, JAVA__ and MAVEN__ blocks) with your answers."
+    log "Created $CONFIG_FILE (only the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks) with your answers."
   else
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     write_config
-    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__, JAVA__ and MAVEN__ blocks)."
+    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks)."
   fi
 fi
 
@@ -421,7 +457,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     MISSING="$(invalid_keys ask-absent)"
     EXTRA="$(extra_keys "$CONFIG_FILE")"
     if [ -n "$EXTRA" ] && [ "$EXTRA_WARNED" = 0 ]; then
-      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
+      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
       EXTRA_WARNED=1
     fi
     if [ -n "$MISSING" ]; then
@@ -442,6 +478,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     printf '  %-24s %s\n' JAVA__DEFAULT "$(get_config_value JAVA__DEFAULT)" >&2
     printf '  %-24s %s\n' JAVA__LOCAL_PATHS "$(get_config_value JAVA__LOCAL_PATHS)" >&2
     printf '  %-24s %s\n' MAVEN__LOCAL_PATH "$(get_config_value MAVEN__LOCAL_PATH)" >&2
+    printf '  %-24s %s\n' YAZI__SHORTCUTS "$(get_config_value YAZI__SHORTCUTS)" >&2
     CHOICE=""
     while [ -z "$CHOICE" ]; do
       ask "Use these settings? [Y/n/e]" "y"
@@ -471,7 +508,7 @@ if [ "$INTERACTIVE" = 1 ]; then
 else
   EXTRA="$(extra_keys "$CONFIG_FILE")"
   if [ -n "$EXTRA" ]; then
-    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__ and MAVEN__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
+    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
   fi
   MISSING="$(invalid_keys)"
   if [ -n "$MISSING" ]; then

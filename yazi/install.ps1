@@ -44,7 +44,10 @@ Sync-DotLink -Source (Join-Path $PSScriptRoot "yazi.toml") -Target "~/.config/ya
 Sync-DotLink -Source (Join-Path $PSScriptRoot "theme.toml") -Target "~/.config/yazi/theme.toml" -BackupDir $paths.BackupDir
 Sync-DotLink -Source (Join-Path $PSScriptRoot "init.lua") -Target "~/.config/yazi/init.lua" -BackupDir $paths.BackupDir
 
-# keymap.toml: on Windows, append a "g" + <DRIVE LETTER> jump for every
+# keymap.toml: generated from the tracked file plus two kinds of dynamic
+# "g" jumps, both appended as [[mgr.prepend_keymap]] blocks (the tracked file
+# is the starting point on EVERY run, so re-running never duplicates entries):
+#   - Windows: a "g" + <DRIVE LETTER> jump for every
 # FIXED drive actually present on THIS machine (e.g. "g C" -> cd C:\) -
 # generated here at install time, not hardcoded in the tracked file,
 # since a different machine running this same repo could have completely
@@ -58,9 +61,16 @@ Sync-DotLink -Source (Join-Path $PSScriptRoot "init.lua") -Target "~/.config/yaz
 # before picking this - lowercase "g c" is already bound to cd ~/.config
 # and "g d" to cd ~/Downloads, so lowercase drive letters would have
 # silently overridden those.
+#   - Both OSes: "g 1" .. "g 9" for the folders listed in YAZI__SHORTCUTS
+#     (application.properties; optional, ";"-separated, absolute or "~"
+#     paths). Digits don't collide with any default "g" binding (checked
+#     against keymap-default.toml of yazi 26.5.6: g g/h/c/d/<Space>/f only).
+#     Missing folders are skipped with a WARN and numbering stays contiguous
+#     among the usable ones; see Get-YaziShortcutBlocks in lib/common.ps1.
 $keymapSource = Join-Path $PSScriptRoot "keymap.toml"
+$extraBlocks = @()
 if ($IsWindows) {
-  $driveBlocks = [System.IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq "Fixed" -and $_.IsReady } | ForEach-Object {
+  $extraBlocks += @([System.IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq "Fixed" -and $_.IsReady } | ForEach-Object {
     $letter = $_.Name.Substring(0, 1).ToUpper()
     Write-Log -Tag "yazi" -Message "Drive shortcut: g $letter -> $($_.Name)"
     @"
@@ -69,9 +79,12 @@ on = [ "g", "$letter" ]
 run = "cd ${letter}:\\"
 desc = "Go to ${letter}:\\"
 "@
-  }
-  $generatedKeymap = Join-Path ([System.IO.Path]::GetTempPath()) "yazi-keymap-with-drives.toml"
-  $combined = (Get-Content -Path $keymapSource -Raw) + "`n`n" + ($driveBlocks -join "`n`n")
+  })
+}
+$extraBlocks += @(Get-YaziShortcutBlocks -Value ([string](Get-AppConfig)["YAZI__SHORTCUTS"]))
+if ($extraBlocks.Count -gt 0) {
+  $generatedKeymap = Join-Path ([System.IO.Path]::GetTempPath()) "yazi-keymap-generated.toml"
+  $combined = (Get-Content -Path $keymapSource -Raw).TrimEnd() + "`n`n" + ($extraBlocks -join "`n`n") + "`n"
   Set-Content -Path $generatedKeymap -Value $combined -Encoding utf8 -NoNewline
   $keymapSource = $generatedKeymap
 }

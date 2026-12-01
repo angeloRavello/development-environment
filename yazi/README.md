@@ -28,7 +28,32 @@ repo.
 | `g d` | `~/Downloads` (default) |
 | `g <Space>` | Type a path to `cd` into (default) |
 | `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time) |
+| `g 1` .. `g 9` | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
 | `H` / `L` | Back / forward in this session's directory history (default) |
+
+### Custom folder shortcuts: `YAZI__SHORTCUTS`
+
+Optional key in `application.properties`: up to 9 folders, `;`-separated,
+each an absolute path for the current OS or starting with `~` (your home
+folder). Spaces in a path are fine, no quoting needed.
+
+```
+YAZI__SHORTCUTS=~/projects;D:\work\my notes
+```
+
+`yazi/install.ps1` writes each one into the deployed `keymap.toml` as
+`g <n>` -> `cd "<path>"` (forward slashes, so Windows backslashes are not
+read as escapes). Rules:
+
+- A folder that does not exist is skipped with a WARN. Numbering stays
+  contiguous among the usable ones, so the second usable folder is always
+  `g 2`.
+- Only 9 are used; the rest are ignored with a WARN.
+- `g 1`..`g 9` do not clash with any yazi default (`g g`, `g h`, `g c`,
+  `g d`, `g <Space>`, `g f`, checked against yazi 26.5.6).
+- The keymap is rebuilt from the tracked file on every run, so re-running
+  never duplicates entries. To change the list, edit the key and run
+  `pwsh ./main.ps1 -Tool yazi`.
 
 ### How the recent-directories list is built
 
@@ -106,6 +131,8 @@ Run these from a **new terminal** after the install, because
    expected on a fresh machine until step 4 has been done.
 7. Windows only: press `g` and check that `g C` / `g D` (one per fixed
    drive), `g e` and `g w` appear in the menu.
+8. If `YAZI__SHORTCUTS` is set, press `g` and check that `g 1`.. appear, and
+   that each one jumps to its folder.
 
 To undo the Windows config-path change, delete the `YAZI_CONFIG_HOME` user
 variable and restore the backup folder to `%APPDATA%\yazi\config`.
