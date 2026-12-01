@@ -20,7 +20,7 @@ Applies the per-user registry tweaks below, idempotently. It is standalone, not 
 | `pwsh windows/optimize.ps1 -DisableStartup OneDrive,Steam` | Disable startup entries, same switch as Settings > Apps > Startup |
 | `pwsh windows/optimize.ps1 -Restore <file>.json` | Put back the exact previous values |
 
-It sets: Advertising ID off, Tailored experiences off, Transparency off, no recent files / recommendations / account notifications in Start, file extensions and hidden files shown, tips and suggestions off. Sign out and back in afterwards.
+It sets: Advertising ID off, Tailored experiences off, Transparency off, no recent files / recommendations / account notifications in Start, file extensions and hidden files shown, Alt+Tab without Edge tabs, tips and suggestions off. Sign out and back in afterwards.
 
 Widgets is not in the script: Windows blocks non-elevated writes to its registry value (`TaskbarDa`). Use the Settings toggle (section 5). `core.longpaths` for Git is in this repo's `git/gitconfig`.
 
@@ -101,6 +101,7 @@ On a machine with plenty of RAM the gain is small: do it for snappiness. Keep fo
 | Start recommendations | Settings > Personalization > Start: "Show recommended files...", "Show recently added apps", "Show account-related notifications" Off (also in `optimize.ps1`) | Less clutter and tracking in Start |
 | Widgets | Settings > Personalization > Taskbar > Widgets Off | The Widgets host (WebView2) runs in the background when on. Settings only: the registry value is write-protected |
 | Tips and suggestions | Settings > System > Notifications > Additional settings: untick the welcome experience, "Suggest ways to get the most out of Windows", "Get tips and suggestions" (also in `optimize.ps1`) | Cuts promos in notifications and Settings |
+| Edge tabs in Alt+Tab | Settings > System > Multitasking > "Show tabs from apps when snapping or pressing Alt+Tab": Don't show tabs (also in `optimize.ps1`) | Each Edge tab otherwise appears as its own window in Alt+Tab and Snap Assist |
 | Search highlights | Settings > Privacy & security > Search permissions > "Show search highlights" Off | Removes daily Bing content in the search box. (managed) |
 | Search indexing mode | Settings > Privacy & security > Searching Windows > Find My Files: Classic | Enhanced indexes the whole PC, including dev trees |
 | Exclude dev folders | same page > Excluded folders > Add an excluded folder | Keep `node_modules`, `target`, `.git`, `.m2`, `.gradle` and build output out of the index. If this ever shows a UAC prompt on your build, skip it: Classic mode already leaves `D:\` dev trees out of the index |

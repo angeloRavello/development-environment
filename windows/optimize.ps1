@@ -39,6 +39,10 @@ $tweaks = @(
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_AccountNotifications"; Value = 0; Why = "No account notifications in Start" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "HideFileExt"; Value = 0; Why = "Show file extensions" }
   @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Hidden"; Value = 1; Why = "Show hidden files" }
+  # Settings > System > Multitasking > "Show tabs from apps when snapping or
+  # pressing Alt+Tab": 0 = 20 recent tabs, 1 = 5, 2 = 3, 3 = open windows
+  # only. Stops Edge tabs showing up as separate windows in Alt+Tab/Snap.
+  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "MultiTaskingAltTabFilter"; Value = 3; Why = "Alt+Tab shows windows only, no Edge tabs" }
   @{ Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SubscribedContent-338389Enabled"; Value = 0; Why = "Tips and suggestions notifications off" }
   @{ Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SystemPaneSuggestionsEnabled"; Value = 0; Why = "Suggestions in Start off" }
 )
