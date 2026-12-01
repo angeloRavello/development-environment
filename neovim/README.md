@@ -107,8 +107,13 @@ Defaults live in `config/lua/plugins/snacks.lua`.
 | `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text) |
 | `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break) |
 | `zl` / `zh` | Scroll right / left through a wide table |
+| `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only |
 
 Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
+
+Also set there: headings get an icon and a full-width background; code blocks get a thin border plus the language icon and name; checkboxes are rendered as icons (LazyVim's markdown extra turns this off, so it is re-enabled); callouts use the defaults.
+
+Images (`snacks.image`, enabled): WezTerm cannot draw images inline, so the image under the cursor opens in a floating preview (`doc.inline = false`, `doc.float = true`). Non-PNG formats need `magick` (ImageMagick) on PATH; this repo does not install it (`mise registry imagemagick` only lists `aqua:ImageMagick/ImageMagick` and a conda package). `:checkhealth snacks` shows image support and whether `magick` is found.
 
 ## Maven (`pom.xml`)
 

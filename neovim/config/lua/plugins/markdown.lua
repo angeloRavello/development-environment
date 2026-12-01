@@ -83,6 +83,58 @@ return {
       render_modes = true,
       anti_conceal = { enabled = false },
       pipe_table = { preset = "round" },
+      -- Headings: icon replacing the "#" markers + a background that spans
+      -- the whole window width (the plugin's defaults, pinned here so a
+      -- plugin update can't change how headings look).
+      heading = {
+        icons = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
+        width = "full",
+      },
+      -- Code blocks: thin top/bottom border (instead of hiding the fence
+      -- lines) and the language icon + name above the block.
+      code = {
+        border = "thin",
+        language_icon = true,
+        language_name = true,
+      },
+      -- Checkboxes ("- [ ]" / "- [x]") rendered as icons. LazyVim's markdown
+      -- extra turns this off (checkbox.enabled = false) and also empties the
+      -- heading icons, so both are set back explicitly here. Callouts
+      -- ("> [!NOTE]") stay at the plugin defaults (enabled).
+      checkbox = { enabled = true },
+    },
+    init = function()
+      -- Open the current markdown file in Inlyne (GPU viewer, see
+      -- inlyne/README.md). Inlyne live-reloads on write, so no save needed.
+      -- <leader>cv is only taken by the python extra's VenvSelect, which is
+      -- python-buffer-local, so there is no clash in markdown buffers.
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "markdown" },
+        callback = function(ev)
+          vim.keymap.set("n", "<leader>cv", function()
+            if vim.fn.executable("inlyne") ~= 1 then
+              vim.notify("inlyne is not on PATH (run main.ps1 -Tool inlyne)", vim.log.levels.WARN)
+              return
+            end
+            vim.fn.jobstart({ "inlyne", "view", vim.api.nvim_buf_get_name(0) }, { detach = true })
+          end, { buffer = ev.buf, desc = "View in inlyne" })
+        end,
+      })
+    end,
+  },
+  -- Markdown images (snacks.image). WezTerm supports the kitty graphics
+  -- protocol only partially: no unicode placeholders, so images can't be
+  -- drawn inline. doc.inline = false makes snacks use a floating preview of
+  -- the image under the cursor instead. Non-PNG formats need `magick`
+  -- (ImageMagick) on PATH - not installed by this repo; check with
+  -- `:checkhealth snacks`.
+  {
+    "folke/snacks.nvim",
+    opts = {
+      image = {
+        enabled = true,
+        doc = { inline = false, float = true },
+      },
     },
   },
   -- Markdown buffers start with wrap off (a wrapped row breaks a table):
