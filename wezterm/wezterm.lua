@@ -19,6 +19,13 @@ config.color_scheme = "Tokyo Night"
 config.font = wezterm.font_with_fallback({ "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", "monospace" })
 config.font_size = 11.0
 
+-- Remote Desktop / Cloud PC session (Windows sets SESSIONNAME=RDP-Tcp#<n>):
+-- cursor and other eased animations run at 10 fps by default, and each frame
+-- is sent over the connection. 1 fps keeps them, without the extra traffic.
+if (os.getenv("SESSIONNAME") or ""):match("^RDP") then
+  config.animation_fps = 1
+end
+
 config.window_decorations = "RESIZE"
 config.window_close_confirmation = "NeverPrompt"
 config.scrollback_lines = 10000

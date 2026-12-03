@@ -35,6 +35,10 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 | `Ctrl+Shift+X` | Copy mode (WezTerm default) |
 | `Ctrl+Shift+R` | Reload config (WezTerm default) |
 
+Remote Desktop / Cloud PC: when `SESSIONNAME` starts with `RDP`, `wezterm.lua`
+sets `animation_fps = 1` (default 10), so eased animations do not stream
+extra frames over the connection.
+
 `wezterm show-keys` prints every active binding. Overridden defaults:
 `Ctrl+Shift+N` (new window), `Ctrl+Shift+K` (clear scrollback),
 `Ctrl+Shift+L` (debug overlay), `Ctrl+Shift+W` (close tab),
