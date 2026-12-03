@@ -43,6 +43,8 @@ All values live under `HKCU\Software\Microsoft\Windows\CurrentVersion` (abbrevia
 | `FileExtensions` | `CV\Explorer\Advanced` `HideFileExt` (0) | Explorer shows file extensions (`.ps1`, `.exe`, `.json`) | You always see the real file type: safer, and essential for development |
 | `HiddenFiles` | `CV\Explorer\Advanced` `Hidden` (1) | Explorer shows hidden files and folders (`.git`, `.config`, `AppData`) | Dotfiles and config folders are visible without changing views |
 | `EdgeTabsAltTab` | `CV\Explorer\Advanced` `MultiTaskingAltTabFilter` (3) | Alt+Tab and Snap Assist list only open windows, not every Edge tab (Settings > System > Multitasking: "Don't show tabs") | Alt+Tab stays short and switches apps, not browser tabs |
+| `MinimizeAnimation` | `HKCU\Control Panel\Desktop\WindowMetrics` `MinAnimate` ("0", text value) | No animation when a window is minimized or maximized; applies after signing out and back in | Instant window state changes. Over Remote Desktop every animated frame is encoded and sent, so this also cuts traffic and visible lag |
+| `TaskbarAnimations` | `CV\Explorer\Advanced` `TaskbarAnimations` (0) | No taskbar animations (button slide-ins, thumbnail fades) | Snappier taskbar; fewer frames to send in a remote session |
 | `TipsNotifications` | `CV\ContentDeliveryManager` `SubscribedContent-338389Enabled` (0) | No "tips and suggestions" notifications | Fewer interruptions and promotional pop-ups |
 | `StartSuggestions` | `CV\ContentDeliveryManager` `SystemPaneSuggestionsEnabled` (0) | No app suggestions (promoted apps) in Start | Cleaner Start menu, no ads |
 
@@ -195,6 +197,36 @@ Get-Process | Sort-Object WS -Descending | Select-Object -First 15 Name, Id, @{n
 # Grouped by name (many browser/IDE child processes)
 Get-Process | Group-Object Name | ForEach-Object { [pscustomobject]@{Name=$_.Name; Count=$_.Count; WS_MB=[int](($_.Group | Measure-Object WS -Sum).Sum/1MB)} } | Sort-Object WS_MB -Descending | Select-Object -First 15
 ```
+
+## 10. Cloud PC / Remote Desktop: reduce the delay
+
+Over Remote Desktop (Windows 365 Cloud PC, Azure Virtual Desktop) the screen is encoded on the remote machine and streamed to yours. Lag has two sources: the **network** (round-trip time, TCP instead of UDP), which no setting on the Cloud PC fixes, and **how much of the screen changes** (animations, smooth scrolling), which you can reduce.
+
+**1. Measure first** (during a session, on the machine you connect FROM):
+
+| What | Where | Good / bad |
+| --- | --- | --- |
+| Transport | Windows App: connection bar at the top of the session > Connection information | UDP is good. TCP adds latency, especially with packet loss. UDP (RDP Shortpath) depends on the network and on IT, not on you |
+| Round-trip time | Same panel | Under about 100 ms feels fine. Much higher means distance or network: ask IT whether the Cloud PC region is close to you |
+| VPN | Your own machine | A full-tunnel corporate VPN sends the Remote Desktop traffic through it and adds latency. Microsoft recommends excluding Windows 365 / Azure Virtual Desktop traffic from the VPN (split tunnel): ask IT |
+
+**2. On the machine you connect from:**
+
+| Setting | Why |
+| --- | --- |
+| Use the Windows App (desktop), not the browser client | The browser client cannot use UDP |
+| Wired network, or 5 GHz Wi-Fi close to the access point | Packet loss hurts more than raw bandwidth |
+| One monitor, normal resolution | Every extra pixel is encoded and streamed: two 4K monitors cost far more than one 1080p screen |
+
+**3. Inside the Cloud PC** (per user, no admin):
+
+| Setting | How |
+| --- | --- |
+| Animations off | `pwsh ./main.ps1 -Tool windows-optimize` inside the Cloud PC: `Transparency`, `MinimizeAnimation`, `TaskbarAnimations` (see the tweak table). Also Settings > Accessibility > Visual effects > Animation effects Off |
+| Window contents while dragging | Deliberately left ON: with it off you only see an outline and cannot tell the window is moving |
+| Solid-colour background | Settings > Personalization > Background > Solid color: a photo has to be streamed again whenever it is uncovered |
+| Neovim | Turns its animations (smooth scrolling) off by itself in an RDP or SSH session: see `neovim/README.md` |
+| WezTerm | Runs its animations at 1 fps in an RDP session: see `wezterm/README.md` |
 
 ## Do not do
 

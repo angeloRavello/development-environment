@@ -52,6 +52,11 @@ $tweaks = @(
   # pressing Alt+Tab": 0 = 20 recent tabs, 1 = 5, 2 = 3, 3 = open windows
   # only. Stops Edge tabs showing up as separate windows in Alt+Tab/Snap.
   @{ Key = "EdgeTabsAltTab"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "MultiTaskingAltTabFilter"; Value = 3; Why = "Alt+Tab shows windows only, no Edge tabs" }
+  # Remote Desktop / Cloud PC: every animated frame is sent over the
+  # connection. Window dragging (DragFullWindows) is deliberately left on:
+  # without it you cannot see the window move.
+  @{ Key = "MinimizeAnimation"; Path = "HKCU:\Control Panel\Desktop\WindowMetrics"; Name = "MinAnimate"; Value = "0"; Type = "String"; Why = "No minimize/maximize animation" }
+  @{ Key = "TaskbarAnimations"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "TaskbarAnimations"; Value = 0; Why = "No taskbar animations" }
   @{ Key = "TipsNotifications"; Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SubscribedContent-338389Enabled"; Value = 0; Why = "Tips and suggestions notifications off" }
   @{ Key = "StartSuggestions"; Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SystemPaneSuggestionsEnabled"; Value = 0; Why = "Suggestions in Start off" }
 )
@@ -63,10 +68,12 @@ function Get-RegValue {
   return $item.$Name
 }
 
-function Set-RegDword {
-  param([string]$Path, [string]$Name, [int]$Value)
+# Type: DWord (default) or String (REG_SZ, e.g. WindowMetrics\MinAnimate).
+function Set-RegValue {
+  param([string]$Path, [string]$Name, $Value, [string]$Type = "DWord")
   if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force | Out-Null }
-  Set-ItemProperty -LiteralPath $Path -Name $Name -Type DWord -Value $Value
+  $typed = $Type -eq "String" ? [string]$Value : [int]$Value
+  Set-ItemProperty -LiteralPath $Path -Name $Name -Type $Type -Value $typed
 }
 
 # StartupApproved\Run is what Settings > Apps > Startup and Task Manager
@@ -105,7 +112,9 @@ if ($Restore) {
         Write-Log -Tag $tag -Message "Restored $label (removed)"
       }
     } elseif ($PSCmdlet.ShouldProcess($label, "Set $($entry.Value)")) {
-      Set-RegDword -Path $entry.Path -Name $entry.Name -Value ([int]$entry.Value)
+      # Backups from before the Type field only hold DWORDs.
+      $type = $entry.PSObject.Properties["Type"] ? $entry.Type : "DWord"
+      Set-RegValue -Path $entry.Path -Name $entry.Name -Value $entry.Value -Type $type
       Write-Log -Tag $tag -Message "Restored $label = $($entry.Value)"
     }
   }
@@ -139,14 +148,15 @@ $changed = 0
 foreach ($t in $tweaks) {
   $current = Get-RegValue -Path $t.Path -Name $t.Name
   $label = "$($t.Path)\$($t.Name)"
-  if ($null -ne $current -and [int]$current -eq $t.Value) {
+  $type = $t.Type ? $t.Type : "DWord"
+  if ($null -ne $current -and "$current" -eq "$($t.Value)") {
     Write-Log -Tag $tag -Message "OK   $($t.Why)"
     continue
   }
   if ($PSCmdlet.ShouldProcess($label, "Set $($t.Value) ($($t.Why))")) {
     try {
-      Set-RegDword -Path $t.Path -Name $t.Name -Value $t.Value
-      $backup.Registry += [ordered]@{ Path = $t.Path; Name = $t.Name; Value = $current }
+      Set-RegValue -Path $t.Path -Name $t.Name -Value $t.Value -Type $type
+      $backup.Registry += [ordered]@{ Path = $t.Path; Name = $t.Name; Value = $current; Type = $type }
       $changed++
       Write-Log -Tag $tag -Message "SET  $($t.Why) (${label}: $current -> $($t.Value))"
     } catch {
