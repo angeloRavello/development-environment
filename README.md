@@ -34,6 +34,9 @@ for that; it was removed - see "Why no external tool" below.)
 | `inlyne` | `mise use --global github:Inlyne-Project/inlyne` (GPU markdown viewer; no registry/aqua entry) + config deployed to `%APPDATA%\inlyne\inlyne.toml` - [`inlyne/README.md`](inlyne/README.md) | via mise | via mise (needs fontconfig/xkbcommon/wayland or X11 libs) |
 | `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
 | `tree-sitter` | `mise use --global tree-sitter` (registry: `aqua:tree-sitter/tree-sitter`); nvim-treesitter builds parsers with it - [`tree-sitter/README.md`](tree-sitter/README.md) | via mise | via mise |
+| `node` | `mise use --global node@lts` (Mason installs `markdownlint-cli2`, `pyright`, `markdown-toc` with npm) | via mise | via mise |
+| `ripgrep` | `mise use --global ripgrep` (`rg`, Neovim's grep pickers and grug-far) | via mise | via mise |
+| `fd` | `mise use --global fd` (Neovim's file pickers) | via mise | via mise |
 | `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
 | `azure-cli` (optional) | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md) | via mise | via mise |
 | `kubectl` (optional) | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md) | via mise | via mise |
@@ -178,7 +181,7 @@ start/finish/elapsed lines.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, node, ripgrep, fd, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -531,6 +534,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | all | - | `DO_NOT_TRACK=1` (bootstrap, environment variables stage) |
 | gh | Telemetry on every command; release check every 24h; extension update check | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
 | azure-cli | Usage telemetry (`core.collect_telemetry`); survey prompts. Auto-upgrade is opt-in, left off | `AZURE_CORE_COLLECT_TELEMETRY=false`, `AZURE_OUTPUT_SHOW_SURVEY_MESSAGE=false` |
+| npm (node) | Daily npm release check with an upgrade notice | `NPM_CONFIG_UPDATE_NOTIFIER=false` |
 | lazysql | Usage counts (start, connection, heartbeat); release check | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1` |
 | tree-sitter | Nothing (no telemetry, no update check; only an HTTP server for the playground, no outbound client, at v0.27.2) | - |
 | mise | Release check on `mise --version` / `mise doctor` only | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it) |
@@ -539,7 +543,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, kubectl, Azure kubelogin, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
+tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 

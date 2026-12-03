@@ -66,10 +66,10 @@ variables on Windows it is `~/.local/state/nvim-data`).
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Mason: `markdownlint-cli2`, `pyright` or `markdown-toc` fail; `npm` not found | These three are npm packages. This repo does **not** install Node.js | Install Node per user (e.g. `mise use --global node`), open a new terminal, then `:MasonInstall <package>` or reopen nvim |
+| Mason: `markdownlint-cli2`, `pyright` or `markdown-toc` fail; `npm` not found | These three are npm packages, and Mason uses the `npm` on PATH | `pwsh ./main.ps1 -Tool node` (also pulled in by `-Tool neovim` when no `node` is found), open a new terminal, reopen nvim: Mason retries missing packages at startup, or run `:MasonInstall <package>` |
 | `tree-sitter-cli not found` / `program not found` (cl.exe) | No tree-sitter CLI or C compiler | `pwsh ./main.ps1 -Tool tree-sitter,zig,neovim` (see "Treesitter parsers" in README.md) |
 | jdtls never starts in Java files | No JDK >= 21 installed through mise | `pwsh ./main.ps1 -Tool java`; check with `:checkhealth vim.lsp` |
-| Grep/find files pickers fail (`<leader>/`) | `rg` (ripgrep) or `fd` not on PATH | Install them per user (`mise use --global ripgrep fd`) |
+| Grep/find files pickers fail (`<leader>/`) | `rg` (ripgrep) or `fd` not on PATH | `pwsh ./main.ps1 -Tool ripgrep,fd` (also pulled in by `-Tool neovim`), then a new terminal |
 | Old behaviour or errors that were already fixed | Another `nvim` comes first on PATH (scoop, winget) | `Get-Command nvim -All` lists every copy; uninstall the ones not under mise |
 | Config changes in the repo do nothing | Configs are copied, not linked | Re-run `pwsh ./main.ps1 -Tool neovim` |
 | Plugins half-installed after a network drop | Interrupted git clone | Step 3 |

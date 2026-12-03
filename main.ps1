@@ -31,11 +31,12 @@
     3. git        - also hard: neovim's install step needs `git` on PATH to
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, neovim - "soft" stages: a
+       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
+       node, ripgrep, fd, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
        and tmux no-ops on Windows (no native build); neovim is last
-       because it depends on mise, git and tree-sitter.
+       because it depends on mise, git, tree-sitter, node, ripgrep and fd.
 
   Selections (-Tool / menu) run the selected tools in canonical order. For
   every hard dependency (mise, git) the selection needs that is NOT already
@@ -74,9 +75,11 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 # run (see header). Platform: all|windows|linux - informational only; the
 # install.ps1 of a platform-specific tool no-ops on the other OS.
 # Optional: left out of the menu and -All; installed only when named in -Tool.
+# Command: executable that proves the tool is already there when it is a
+# dependency (default: Name; ripgrep's is rg).
 function New-CatalogEntry {
-  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard, [switch]$Optional)
-  [pscustomobject]@{ Name = $Name; Folder = $Name; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard; Optional = [bool]$Optional }
+  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard, [switch]$Optional, [string]$Command)
+  [pscustomobject]@{ Name = $Name; Folder = $Name; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard; Optional = [bool]$Optional; Command = ($Command ? $Command : $Name) }
 }
 $Catalog = @(
   New-CatalogEntry -Name "mise"             -Hard -Description "Tool/version manager; installs most tools below"
@@ -99,7 +102,10 @@ $Catalog = @(
   New-CatalogEntry -Name "lazysql"          -Needs @("mise") -Description "Terminal SQL client"
   New-CatalogEntry -Name "inlyne"           -Needs @("mise") -Description "Inlyne markdown viewer (GPU) + config"
   New-CatalogEntry -Name "tree-sitter"      -Needs @("mise") -Description "tree-sitter CLI (nvim-treesitter builds parsers with it)"
-  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter") -Description "Neovim + LazyVim + config"
+  New-CatalogEntry -Name "node"             -Needs @("mise") -Description "Node.js LTS, global (Mason installs npm packages with it)"
+  New-CatalogEntry -Name "ripgrep"          -Needs @("mise") -Command "rg" -Description "ripgrep (rg): Neovim's grep pickers"
+  New-CatalogEntry -Name "fd"               -Needs @("mise") -Description "fd: Neovim's file pickers"
+  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd") -Description "Neovim + LazyVim + config"
   # Optional (-Tool only):
   New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"
   New-CatalogEntry -Name "kubectl"          -Needs @("mise") -Optional -Description "kubectl + Azure kubelogin (AKS)"
@@ -140,19 +146,22 @@ function Resolve-ToolNames {
 }
 
 # Computes what to run, in canonical order: the selected tools plus every
-# hard dependency they need that $TestResolvable says is not available yet.
+# dependency they need that $TestResolvable says is not available yet
+# ($TestResolvable gets the dependency's Command, e.g. rg for ripgrep).
 # Returns objects with Tool (catalog entry) and Reason (selected|dependency).
 function Get-InstallPlan {
   param(
     [Parameter(Mandatory)][string[]]$Selected,
     [Parameter(Mandatory)][object[]]$Catalog,
-    [Parameter(Mandatory)][scriptblock]$TestResolvable   # called with a tool name, returns $true if already on PATH
+    [Parameter(Mandatory)][scriptblock]$TestResolvable   # called with a command name, returns $true if already on PATH
   )
   $wanted = @{}
   foreach ($name in $Selected) { $wanted[$name] = "selected" }
   foreach ($entry in ($Catalog | Where-Object { $wanted.ContainsKey($_.Name) })) {
     foreach ($dep in $entry.Needs) {
-      if (-not $wanted.ContainsKey($dep) -and -not (& $TestResolvable $dep)) { $wanted[$dep] = "dependency" }
+      $depEntry = $Catalog | Where-Object { $_.Name -eq $dep } | Select-Object -First 1
+      $depCommand = $depEntry ? $depEntry.Command : $dep
+      if (-not $wanted.ContainsKey($dep) -and -not (& $TestResolvable $depCommand)) { $wanted[$dep] = "dependency" }
     }
   }
   return @($Catalog | Where-Object { $wanted.ContainsKey($_.Name) } |
