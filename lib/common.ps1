@@ -470,6 +470,75 @@ function Set-MiseLink {
   return $true
 }
 
+# --- TLS chains behind SSL inspection (azure-cli/kubectl trust-corporate-ca.ps1) ---
+
+function Import-PemCertificates {
+  param([Parameter(Mandatory)][string]$Path)
+  $collection = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
+  $collection.ImportFromPemFile($Path)
+  return @($collection)
+}
+
+# The chain a TLS endpoint presents, as .NET builds it (Windows store +
+# what the server sent), leaf first. Goes through the system proxy, like
+# az and kubectl. A C# helper because the validation callback runs on a
+# thread with no PowerShell runspace. Every certificate is accepted: this
+# only LOOKS at the chain, nothing is trusted because of it.
+
+# Target: a host name (https://<host>/) or a full https URL (an AKS API
+# server, with port).
+function Get-TlsChain {
+  param([Parameter(Mandatory)][string]$Target, [int]$TimeoutSec = 20)
+  # Compiled on first use only: every install script dot-sources this file.
+  # (The here-string terminator must stay at column 0.)
+  if (-not ("DevEnv.TlsChainProbe" -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography.X509Certificates;
+namespace DevEnv {
+  public static class TlsChainProbe {
+    public static X509Certificate2[] Get(string url, int timeoutSec) {
+      X509Certificate2[] result = null;
+      var handler = new HttpClientHandler();
+      handler.ServerCertificateCustomValidationCallback = (req, cert, chain, errors) => {
+        if (chain != null && chain.ChainElements.Count > 0) {
+          result = chain.ChainElements.Cast<X509ChainElement>().Select(e => new X509Certificate2(e.Certificate)).ToArray();
+        } else if (cert != null) {
+          result = new[] { new X509Certificate2(cert) };
+        }
+        return true;
+      };
+      using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSec) }) {
+        try { client.GetAsync(url).GetAwaiter().GetResult().Dispose(); }
+        catch (Exception) { if (result == null) throw; }
+      }
+      return result;
+    }
+  }
+}
+"@
+  }
+  $url = $Target -match '^https://' ? $Target : "https://$Target/"
+  return @([DevEnv.TlsChainProbe]::Get($url, $TimeoutSec))
+}
+
+# Pure decision, tested with fixtures: from one chain (leaf first, root
+# last) and the thumbprints already trusted (az's certifi bundle), the
+# certificates to add. Empty when the root is already trusted (no SSL
+# inspection on that host).
+function Get-MissingChainCertificates {
+  param(
+    [Parameter(Mandatory)][object[]]$Chain,
+    [Parameter(Mandatory)][AllowEmptyCollection()][System.Collections.Generic.HashSet[string]]$TrustedThumbprints
+  )
+  if ($Chain.Count -lt 2) { return @($Chain | Where-Object { -not $TrustedThumbprints.Contains($_.Thumbprint) }) }
+  $rootCert = $Chain[-1]
+  if ($TrustedThumbprints.Contains($rootCert.Thumbprint)) { return @() }
+  return @($Chain[1..($Chain.Count - 1)] | Where-Object { -not $TrustedThumbprints.Contains($_.Thumbprint) })
+}
+
 # Throws unless every required application.properties value is filled in: the
 # current OS section's DOWNLOADS_DIR/INSTALL_DIR/BACKUP_DIR plus GIT__NAME and
 # GIT__EMAIL (the email must contain "@"), GIT__SSL_VERIFY (true|false) and JAVA__VERSIONS/JAVA__DEFAULT
