@@ -13,8 +13,9 @@
     pwsh ./main.ps1 -Tool lazysql       one or more tools ("a,b" or -Tool a,b)
     pwsh ./main.ps1 -List               print the tools and exit
 
-  Optional tools (azure-cli, kubectl) are NOT in the menu nor in -All:
-  only an explicit -Tool installs them.
+  Optional tools (azure-cli, kubectl) are NOT part of -All nor of the
+  menu's "A": the menu lists them in a separate "Other installs" section
+  (pick them by number), and -Tool installs them when named.
 
   There is no external orchestration tool involved (no rotz, no dot.yaml
   manifests) - this script IS the orchestrator. It calls each tool's own
@@ -74,7 +75,8 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 # dependencies (names of other catalog entries). Hard: a failure aborts the
 # run (see header). Platform: all|windows|linux - informational only; the
 # install.ps1 of a platform-specific tool no-ops on the other OS.
-# Optional: left out of the menu and -All; installed only when named in -Tool.
+# Optional: left out of -All and the menu's "A"; shown in the menu's "Other
+# installs" section and installed only when picked there or named in -Tool.
 # Command: executable that proves the tool is already there when it is a
 # dependency (default: Name; ripgrep's is rg).
 function New-CatalogEntry {
@@ -106,11 +108,12 @@ $Catalog = @(
   New-CatalogEntry -Name "ripgrep"          -Needs @("mise") -Command "rg" -Description "ripgrep (rg): Neovim's grep pickers"
   New-CatalogEntry -Name "fd"               -Needs @("mise") -Description "fd: Neovim's file pickers"
   New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd") -Description "Neovim + LazyVim + config"
-  # Optional (-Tool only):
+  # Optional ("Other installs": menu number or -Tool only). Keep them LAST:
+  # the menu numbers the whole catalog in this order.
   New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"
   New-CatalogEntry -Name "kubectl"          -Needs @("mise") -Optional -Description "kubectl + Azure kubelogin (AKS)"
 )
-# What the menu and -All offer: everything except the optional tools.
+# What -All and the menu's "A" install: everything except the optional tools.
 $MenuCatalog = @($Catalog | Where-Object { -not $_.Optional })
 
 function Get-PlatformLabel {
@@ -190,8 +193,8 @@ function ConvertFrom-MenuInput {
 }
 
 function Write-ToolList {
-  param([Parameter(Mandatory)][object[]]$Catalog, [switch]$Numbered)
-  $i = 0
+  param([Parameter(Mandatory)][object[]]$Catalog, [switch]$Numbered, [int]$Start = 1)
+  $i = $Start - 1
   foreach ($entry in $Catalog) {
     $i++
     $prefix = $Numbered ? ("{0,2}. " -f $i) : "  "
@@ -199,19 +202,29 @@ function Write-ToolList {
   }
 }
 
-# Interactive menu. Returns the selected tool names, or $null when the user quits.
+# Interactive menu. Numbers run over the whole catalog: the main tools first,
+# then the optional ones under their own "Other installs" heading (they are
+# last in $Catalog). "A" selects only the main tools. Returns the selected
+# tool names, or $null when the user quits.
 function Read-ToolSelection {
   param([Parameter(Mandatory)][object[]]$Catalog)
-  Write-Log -Tag "bootstrap" -Message "Available tools:"
-  Write-ToolList -Catalog $Catalog -Numbered
-  Write-Log -Tag "bootstrap" -Message "Enter A = all, numbers separated by commas/spaces (e.g. 3,5 7), or Q = quit."
+  $main = @($Catalog | Where-Object { -not $_.Optional })
+  $other = @($Catalog | Where-Object { $_.Optional })
+  $ordered = @($main) + @($other)
+  Write-Log -Tag "bootstrap" -Message "Development tools:"
+  Write-ToolList -Catalog $main -Numbered
+  if ($other.Count -gt 0) {
+    Write-Log -Tag "bootstrap" -Message "Other installs (not included in A):"
+    Write-ToolList -Catalog $other -Numbered -Start ($main.Count + 1)
+  }
+  Write-Log -Tag "bootstrap" -Message "Enter A = all development tools, numbers separated by commas/spaces (e.g. 3,5 7), or Q = quit."
   while ($true) {
     $answer = Read-Host "Selection"
-    $parsed = ConvertFrom-MenuInput -Text $answer -Count $Catalog.Count
+    $parsed = ConvertFrom-MenuInput -Text $answer -Count $ordered.Count
     switch ($parsed.Action) {
       "quit"   { return $null }
-      "all"    { return @($Catalog.Name) }
-      "select" { return @($parsed.Indexes | ForEach-Object { $Catalog[$_ - 1].Name }) }
+      "all"    { return @($main.Name) }
+      "select" { return @($parsed.Indexes | ForEach-Object { $ordered[$_ - 1].Name }) }
       default  { Write-Log -Tag "bootstrap" -Level "WARN" -Message "Invalid selection: $($parsed.Error)" }
     }
   }
@@ -236,7 +249,7 @@ function Test-WindowsLongPaths {
 if ($List) {
   Write-Log -Tag "bootstrap" -Message "Tools (canonical install order):"
   Write-ToolList -Catalog $MenuCatalog
-  Write-Log -Tag "bootstrap" -Message "Optional tools (not in the menu or -All; install with -Tool <name>):"
+  Write-Log -Tag "bootstrap" -Message "Other installs (optional: not in -All; pick them in the menu or use -Tool <name>):"
   Write-ToolList -Catalog @($Catalog | Where-Object { $_.Optional })
   return
 }
@@ -257,7 +270,7 @@ if ($All) {
   if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
     throw "No interactive terminal available for the menu. Re-run with -All (everything) or -Tool <name[,name...]> (see -List)."
   }
-  $selected = Read-ToolSelection -Catalog $MenuCatalog
+  $selected = Read-ToolSelection -Catalog $Catalog
   if ($null -eq $selected) {
     Write-Log -Tag "bootstrap" -Message "Quit - nothing installed."
     return
