@@ -28,4 +28,11 @@ Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "azure-cli") 
 Set-UserEnvVar -Name "AZURE_CORE_COLLECT_TELEMETRY" -Value "false"
 Set-UserEnvVar -Name "AZURE_OUTPUT_SHOW_SURVEY_MESSAGE" -Value "false"
 
+# Corporate proxy with SSL inspection: trust-corporate-ca.ps1 saved the
+# company CA and built a bundle from az's own certifi bundle. An upgrade
+# ships a new certifi, so rebuild it (offline, from the saved certificates).
+if (Test-Path -LiteralPath (Join-Path (Get-HomeDir) ".config" "azure-cli" "corporate-ca.pem")) {
+  & (Join-Path $PSScriptRoot "trust-corporate-ca.ps1") -Refresh
+}
+
 Write-Log -Tag "azure-cli" -Message "Done. Open a NEW terminal, then log in: az login (see azure-cli/README.md)."

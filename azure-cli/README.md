@@ -55,27 +55,47 @@ special characters; the password is then stored in plain text).
 
 ## Corporate TLS certificate (SSL inspection)
 
-Errors like `CERTIFICATE_VERIFY_FAILED` or `self-signed certificate in
-certificate chain` mean the proxy re-signs HTTPS with a company root CA. The
-bundled Python does **not** use the Windows certificate store: it trusts only
-its own `certifi` bundle. Give it a bundle that also contains the company CA:
+Symptom: `az login` (or any `az` command) fails with `certificate verify
+failed`, `CERTIFICATE_VERIFY_FAILED` or `self-signed certificate in
+certificate chain`, while the Azure portal works in the browser.
 
-```powershell
-# 1. Find the bundle shipped with the installed az
-$bundle = Get-ChildItem -Recurse -Filter cacert.pem (mise where azure-cli) | Select-Object -First 1
-# 2. Copy it next to your config and append the company root CA (PEM, Base-64)
-$custom = Join-Path $HOME ".config" "azure-cli" "ca-bundle.pem"
-New-Item -ItemType Directory -Force (Split-Path $custom) | Out-Null
-Get-Content $bundle.FullName, "C:\path\to\company-root-ca.pem" | Set-Content $custom
-# 3. Point az (Python requests) at it
-[Environment]::SetEnvironmentVariable("REQUESTS_CA_BUNDLE", $custom, "User")
-```
+Cause: the company proxy inspects HTTPS. It re-signs every site with the
+company's own root certificate. The browser trusts that root because it uses
+the Windows certificate store, where IT installed it. `az` does not: its
+bundled Python only trusts its own list (`certifi/cacert.pem`). Check it in
+the browser: on the Azure portal, padlock > certificate > "Issued by" (or the
+top of the certification path) shows your company instead of DigiCert or
+Microsoft.
 
-Export the company root CA from the browser (padlock > certificate > the top
-of the chain > Export, "Base-64 encoded X.509") or ask IT for it. Redo step 1
-and 2 after an `az` upgrade only if Microsoft's own CAs change; the copy
-keeps working otherwise. Never "fix" this with `AZURE_CLI_DISABLE_CONNECTION_VERIFICATION`:
-it turns TLS verification off for every request.
+**Fix (no admin): one script.**
+
+| Command | Action |
+| --- | --- |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -DiagnoseOnly` | Shows the certificate chain of `login.microsoftonline.com`, `management.azure.com` and `graph.microsoft.com` (site first, root last) and says, per site, whether `az` trusts it. Changes nothing |
+| `pwsh azure-cli/trust-corporate-ca.ps1` | Same diagnosis, then the fix: saves the company certificates to `~/.config/azure-cli/corporate-ca.pem`, writes `~/.config/azure-cli/ca-bundle.pem` (az's list + those certificates) and sets the user variable `REQUESTS_CA_BUNDLE` to it. Open a NEW terminal, then `az login` |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -Refresh` | Rebuilds the bundle from the saved certificates, offline. `pwsh ./main.ps1 -Tool azure-cli` runs it after every upgrade |
+
+How to read the diagnosis:
+
+| Output | Meaning |
+| --- | --- |
+| `OK - the root is already trusted by az` on every site | No SSL inspection: the problem is something else. Run `az login --debug` and look for the URL that fails |
+| `root NOT trusted by az - SSL inspection by: CN=<company>` | The company proxy: the normal run fixes it |
+| `could not connect` | Network or proxy problem before TLS: see "Behind a corporate proxy" |
+
+The script only reads the Windows certificate store, through the same
+system proxy settings the browser uses. The bundle keeps every public root
+`az` already trusted, so other Python tools that read `REQUESTS_CA_BUNDLE`
+keep working. Undo: delete the two files and the `REQUESTS_CA_BUNDLE` user
+variable.
+
+Never "fix" this with `AZURE_CLI_DISABLE_CONNECTION_VERIFICATION`: it turns
+off TLS verification for every request.
+
+The same company certificate is needed by other tools behind that proxy:
+Java/Maven (copy `corporate-ca.pem` into `~/.config/java/certs`, then
+`pwsh ./main.ps1 -Tool java`), and npm (`NODE_EXTRA_CA_CERTS` pointing at
+`corporate-ca.pem`).
 
 ## Troubleshooting
 
