@@ -81,6 +81,13 @@ Errors at startup, or a broken install: see [TROUBLESHOOTING.md](TROUBLESHOOTING
 | `<leader>ud` | Diagnostics |
 | `<leader>uh` | Inlay hints |
 | `<leader>uz` | Zen mode |
+| `<leader>ua` | Animations (smooth scrolling and others) |
+
+Remote sessions: when Neovim starts inside Remote Desktop / a Cloud PC
+(`SESSIONNAME` starts with `RDP`) or over SSH (`SSH_CONNECTION` set),
+`lua/config/options.lua` sets `vim.g.snacks_animate = false`, so scrolling and
+other animations are instant instead of streaming every frame. `<leader>ua`
+turns them back on for that session.
 
 ## File explorer (`<leader>e`)
 

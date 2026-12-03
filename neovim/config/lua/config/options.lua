@@ -5,6 +5,17 @@
 vim.opt.relativenumber = true
 vim.opt.wrap = false
 
+-- Remote sessions (Remote Desktop / Cloud PC, SSH): no animations. LazyVim
+-- turns on snacks' smooth scrolling and other animations, and every frame of
+-- them is sent over the connection, so <C-d> or a jump feels laggy. Windows
+-- sets SESSIONNAME=RDP-Tcp#<n> inside an RDP session (Console locally).
+-- vim.g.snacks_animate = false disables every snacks animation, scroll
+-- included. <leader>ua turns them back on for the current session.
+local session = vim.env.SESSIONNAME or ""
+if session:match("^RDP") or (vim.env.SSH_CONNECTION or "") ~= "" then
+  vim.g.snacks_animate = false
+end
+
 -- nvim-treesitter (main branch) compiles parsers locally and needs a C
 -- compiler on PATH. On a machine with none (fresh Windows has no cl/gcc),
 -- fall back to a zig wrapper from this repo (mise installs zig). The wrapper
