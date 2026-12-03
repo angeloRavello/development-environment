@@ -1,6 +1,8 @@
 #Requires -Version 7.0
 # Applies the per-user (HKCU, no admin) tweaks from windows/README.md.
-# Standalone: not a bootstrap stage. Every value it changes is backed up
+# Optional bootstrap stages: main.ps1 "Other installs" runs it as
+# windows-optimize (every tweak) and edge-tabs (-Tweak EdgeTabsAltTab); it
+# also runs standalone. Every value it changes is backed up
 # first to <BackupDir>/<timestamp>/windows-optimize.json, and -Restore puts
 # those exact values back. Nothing here needs admin: only HKCU is touched.
 #
@@ -9,8 +11,10 @@
 #   pwsh windows/optimize.ps1 -DisableStartup OneDrive,Steam
 #   pwsh windows/optimize.ps1 -ListStartup                # show startup entries
 #   pwsh windows/optimize.ps1 -Restore <backup .json>
+#   pwsh windows/optimize.ps1 -Tweak EdgeTabsAltTab,FileExtensions  # only these (Key column)
 [CmdletBinding(SupportsShouldProcess)]
 param(
+  [string[]]$Tweak = @(),
   [string[]]$DisableStartup = @(),
   [switch]$ListStartup,
   [string]$Restore
@@ -18,7 +22,12 @@ param(
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
-if (-not $IsWindows) { throw "windows/optimize.ps1 only runs on Windows" }
+# No-op elsewhere, like the other Windows-only stages (main.ps1 may run it
+# on Linux through -All/-Tool).
+if (-not $IsWindows) {
+  Write-Log -Tag "windows" -Message "Not Windows - nothing to optimize"
+  return
+}
 
 $tag = "windows"
 $cv = "HKCU:\Software\Microsoft\Windows\CurrentVersion"
@@ -31,20 +40,20 @@ $runKey = Join-Path $cv "Run"
 # blocks non-elevated writes to it ("unauthorized operation"), so it is
 # left to the Settings toggle.
 $tweaks = @(
-  @{ Path = (Join-Path $cv "AdvertisingInfo"); Name = "Enabled"; Value = 0; Why = "Advertising ID off" }
-  @{ Path = (Join-Path $cv "Privacy"); Name = "TailoredExperiencesWithDiagnosticDataEnabled"; Value = 0; Why = "Tailored experiences off" }
-  @{ Path = (Join-Path $cv "Themes" "Personalize"); Name = "EnableTransparency"; Value = 0; Why = "Transparency effects off" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_TrackDocs"; Value = 0; Why = "No recent files in Start/Explorer" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_IrisRecommendations"; Value = 0; Why = "No tips/recommendations in Start" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_AccountNotifications"; Value = 0; Why = "No account notifications in Start" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "HideFileExt"; Value = 0; Why = "Show file extensions" }
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Hidden"; Value = 1; Why = "Show hidden files" }
+  @{ Key = "AdvertisingId"; Path = (Join-Path $cv "AdvertisingInfo"); Name = "Enabled"; Value = 0; Why = "Advertising ID off" }
+  @{ Key = "TailoredExperiences"; Path = (Join-Path $cv "Privacy"); Name = "TailoredExperiencesWithDiagnosticDataEnabled"; Value = 0; Why = "Tailored experiences off" }
+  @{ Key = "Transparency"; Path = (Join-Path $cv "Themes" "Personalize"); Name = "EnableTransparency"; Value = 0; Why = "Transparency effects off" }
+  @{ Key = "RecentFiles"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_TrackDocs"; Value = 0; Why = "No recent files in Start/Explorer" }
+  @{ Key = "StartRecommendations"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_IrisRecommendations"; Value = 0; Why = "No tips/recommendations in Start" }
+  @{ Key = "AccountNotifications"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Start_AccountNotifications"; Value = 0; Why = "No account notifications in Start" }
+  @{ Key = "FileExtensions"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "HideFileExt"; Value = 0; Why = "Show file extensions" }
+  @{ Key = "HiddenFiles"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "Hidden"; Value = 1; Why = "Show hidden files" }
   # Settings > System > Multitasking > "Show tabs from apps when snapping or
   # pressing Alt+Tab": 0 = 20 recent tabs, 1 = 5, 2 = 3, 3 = open windows
   # only. Stops Edge tabs showing up as separate windows in Alt+Tab/Snap.
-  @{ Path = (Join-Path $cv "Explorer" "Advanced"); Name = "MultiTaskingAltTabFilter"; Value = 3; Why = "Alt+Tab shows windows only, no Edge tabs" }
-  @{ Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SubscribedContent-338389Enabled"; Value = 0; Why = "Tips and suggestions notifications off" }
-  @{ Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SystemPaneSuggestionsEnabled"; Value = 0; Why = "Suggestions in Start off" }
+  @{ Key = "EdgeTabsAltTab"; Path = (Join-Path $cv "Explorer" "Advanced"); Name = "MultiTaskingAltTabFilter"; Value = 3; Why = "Alt+Tab shows windows only, no Edge tabs" }
+  @{ Key = "TipsNotifications"; Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SubscribedContent-338389Enabled"; Value = 0; Why = "Tips and suggestions notifications off" }
+  @{ Key = "StartSuggestions"; Path = (Join-Path $cv "ContentDeliveryManager"); Name = "SystemPaneSuggestionsEnabled"; Value = 0; Why = "Suggestions in Start off" }
 )
 
 function Get-RegValue {
@@ -112,6 +121,16 @@ if ($Restore) {
   }
   Write-Log -Tag $tag -Message "Restore done - sign out/in (or restart explorer) to see every change"
   return
+}
+
+# -Tweak: apply only the named tweaks (Key, case-insensitive). `pwsh -File`
+# passes "A,B" as one string, so split it. An unknown key fails before
+# anything is changed.
+$tweakNames = @($Tweak | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($tweakNames.Count -gt 0) {
+  $unknown = @($tweakNames | Where-Object { $_ -notin $tweaks.Key })
+  if ($unknown.Count -gt 0) { throw "Unknown tweak(s): $($unknown -join ', '). Valid: $($tweaks.Key -join ', ')" }
+  $tweaks = @($tweaks | Where-Object { $_.Key -in $tweakNames })
 }
 
 $backup = [ordered]@{ Registry = @(); Startup = @() }

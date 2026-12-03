@@ -13,7 +13,7 @@
     pwsh ./main.ps1 -Tool lazysql       one or more tools ("a,b" or -Tool a,b)
     pwsh ./main.ps1 -List               print the tools and exit
 
-  Optional tools (azure-cli, kubectl) are NOT part of -All nor of the
+  Optional tools (azure-cli, kubectl, windows-optimize, edge-tabs) are NOT part of -All nor of the
   menu's "A": the menu lists them in a separate "Other installs" section
   (pick them by number), and -Tool installs them when named.
 
@@ -78,10 +78,12 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 # Optional: left out of -All and the menu's "A"; shown in the menu's "Other
 # installs" section and installed only when picked there or named in -Tool.
 # Command: executable that proves the tool is already there when it is a
-# dependency (default: Name; ripgrep's is rg).
+# dependency (default: Name; ripgrep's is rg). Folder/Script/Arguments: the
+# script run for the stage (default <Name>/install.ps1, no arguments).
 function New-CatalogEntry {
-  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard, [switch]$Optional, [string]$Command)
-  [pscustomobject]@{ Name = $Name; Folder = $Name; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard; Optional = [bool]$Optional; Command = ($Command ? $Command : $Name) }
+  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard, [switch]$Optional, [string]$Command,
+    [string]$Folder, [string]$Script = "install.ps1", [hashtable]$Arguments = @{})
+  [pscustomobject]@{ Name = $Name; Folder = ($Folder ? $Folder : $Name); Script = $Script; Arguments = $Arguments; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard; Optional = [bool]$Optional; Command = ($Command ? $Command : $Name) }
 }
 $Catalog = @(
   New-CatalogEntry -Name "mise"             -Hard -Description "Tool/version manager; installs most tools below"
@@ -112,6 +114,8 @@ $Catalog = @(
   # the menu numbers the whole catalog in this order.
   New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"
   New-CatalogEntry -Name "kubectl"          -Needs @("mise") -Optional -Description "kubectl + Azure kubelogin (AKS)"
+  New-CatalogEntry -Name "windows-optimize" -Optional -Platform "windows" -Folder "windows" -Script "optimize.ps1" -Description "Per-user Windows tweaks (privacy, Start, Explorer, Alt+Tab); see windows/README.md"
+  New-CatalogEntry -Name "edge-tabs"        -Optional -Platform "windows" -Folder "windows" -Script "optimize.ps1" -Arguments @{ Tweak = @("EdgeTabsAltTab") } -Description "Only the Edge tweak: Alt+Tab shows windows, not every Edge tab"
 )
 # What -All and the menu's "A" install: everything except the optional tools.
 $MenuCatalog = @($Catalog | Where-Object { -not $_.Optional })
@@ -318,8 +322,9 @@ if ($IsWindows) {
 # is soft: failures are logged and the run keeps going. -------------------
 foreach ($step in $plan) {
   $entry = $step.Tool
-  $installScript = Join-Path $RepoRoot $entry.Folder "install.ps1"
-  $action = { & $installScript }.GetNewClosure()
+  $installScript = Join-Path $RepoRoot $entry.Folder $entry.Script
+  $scriptArgs = $entry.Arguments
+  $action = { & $installScript @scriptArgs }.GetNewClosure()
 
   if ($entry.Hard) {
     Invoke-Stage -Name $entry.Name -Action $action | Out-Null

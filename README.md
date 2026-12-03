@@ -41,7 +41,8 @@ for that; it was removed - see "Why no external tool" below.)
 | `azure-cli` (optional) | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md) | via mise | via mise |
 | `kubectl` (optional) | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md) | via mise | via mise |
 
-**Optional tools** (`azure-cli`, `kubectl`) are not part of `-All` nor of
+**Optional tools** (`azure-cli`, `kubectl`, and on Windows `windows-optimize` /
+`edge-tabs`, see [`windows/README.md`](windows/README.md)) are not part of `-All` nor of
 the menu's `A`. The menu lists them under a separate "Other installs"
 heading (pick them by number), and `-Tool azure-cli,kubectl` installs them
 directly. `-List` shows them separately too.

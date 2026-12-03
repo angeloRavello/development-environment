@@ -10,17 +10,43 @@ Conventions:
 
 ## Script: `optimize.ps1`
 
-Applies the per-user registry tweaks below, idempotently. It is standalone, not a bootstrap stage, and only writes under `HKCU` (each key verified writable without elevation). Every value it changes is saved first to `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (the backup dir from `application.properties`).
+Applies the per-user registry tweaks below, idempotently. It only writes under `HKCU` (each key verified writable without elevation). It runs standalone, or from `main.ps1` as two optional "Other installs" entries (never part of `-All` or the menu's `A`):
+
+| main.ps1 entry | Runs |
+| --- | --- |
+| `windows-optimize` (`pwsh ./main.ps1 -Tool windows-optimize`) | `optimize.ps1`: every tweak in the table below |
+| `edge-tabs` (`pwsh ./main.ps1 -Tool edge-tabs`) | `optimize.ps1 -Tweak EdgeTabsAltTab`: only the Edge tweak |
+
+ Every value it changes is saved first to `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (the backup dir from `application.properties`).
 
 | Command | Action |
 | --- | --- |
 | `pwsh windows/optimize.ps1 -WhatIf` | Preview, change nothing |
 | `pwsh windows/optimize.ps1` | Apply the tweaks |
+| `pwsh windows/optimize.ps1 -Tweak EdgeTabsAltTab,FileExtensions` | Apply only these tweaks (names from the Tweak column below) |
 | `pwsh windows/optimize.ps1 -ListStartup` | List sign-in startup entries and their state |
 | `pwsh windows/optimize.ps1 -DisableStartup OneDrive,Steam` | Disable startup entries, same switch as Settings > Apps > Startup |
 | `pwsh windows/optimize.ps1 -Restore <file>.json` | Put back the exact previous values |
 
-It sets: Advertising ID off, Tailored experiences off, Transparency off, no recent files / recommendations / account notifications in Start, file extensions and hidden files shown, Alt+Tab without Edge tabs, tips and suggestions off. Sign out and back in afterwards.
+### What each tweak does
+
+All values live under `HKCU\Software\Microsoft\Windows\CurrentVersion` (abbreviated `CV`). Each one is the registry form of a Settings toggle, so you can also check or undo it there. Sign out and back in afterwards (or restart Explorer) for the Start and Explorer changes to apply.
+
+| Tweak | Registry value (set to) | What it does | How it helps |
+| --- | --- | --- | --- |
+| `AdvertisingId` | `CV\AdvertisingInfo` `Enabled` (0) | Turns off the advertising ID (Settings > Privacy & security > General) | Apps can no longer build a cross-app ad profile of you |
+| `TailoredExperiences` | `CV\Privacy` `TailoredExperiencesWithDiagnosticDataEnabled` (0) | No tips, ads and offers personalised from your diagnostic data | Less promotional content and less use of your data |
+| `Transparency` | `CV\Themes\Personalize` `EnableTransparency` (0) | Turns off acrylic/blur transparency effects | Less GPU/CPU compositing work; the UI feels a bit snappier, mostly on laptops and integrated GPUs |
+| `RecentFiles` | `CV\Explorer\Advanced` `Start_TrackDocs` (0) | No recently opened files in Start, Explorer's Home and jump lists | Less tracking and clutter; old file paths are no longer shown |
+| `StartRecommendations` | `CV\Explorer\Advanced` `Start_IrisRecommendations` (0) | No tips, shortcuts and new apps in Start's "Recommended" area | Cleaner Start menu, fewer promotions |
+| `AccountNotifications` | `CV\Explorer\Advanced` `Start_AccountNotifications` (0) | No Microsoft account nags (backup, sign-in) on Start's profile menu | Fewer interruptions |
+| `FileExtensions` | `CV\Explorer\Advanced` `HideFileExt` (0) | Explorer shows file extensions (`.ps1`, `.exe`, `.json`) | You always see the real file type: safer, and essential for development |
+| `HiddenFiles` | `CV\Explorer\Advanced` `Hidden` (1) | Explorer shows hidden files and folders (`.git`, `.config`, `AppData`) | Dotfiles and config folders are visible without changing views |
+| `EdgeTabsAltTab` | `CV\Explorer\Advanced` `MultiTaskingAltTabFilter` (3) | Alt+Tab and Snap Assist list only open windows, not every Edge tab (Settings > System > Multitasking: "Don't show tabs") | Alt+Tab stays short and switches apps, not browser tabs |
+| `TipsNotifications` | `CV\ContentDeliveryManager` `SubscribedContent-338389Enabled` (0) | No "tips and suggestions" notifications | Fewer interruptions and promotional pop-ups |
+| `StartSuggestions` | `CV\ContentDeliveryManager` `SystemPaneSuggestionsEnabled` (0) | No app suggestions (promoted apps) in Start | Cleaner Start menu, no ads |
+
+`EdgeTabsAltTab`: the meaning of `3` comes from community documentation (Winaero, ElevenForum), not from Microsoft. After applying it, check that Settings > System > Multitasking shows "Don't show tabs".
 
 Widgets is not in the script: Windows blocks non-elevated writes to its registry value (`TaskbarDa`). Use the Settings toggle (section 5). `core.longpaths` for Git is in this repo's `git/gitconfig`.
 
