@@ -157,6 +157,12 @@ if ($IsWindows) {
         "ctrl+shift+tab"   = "Terminal.PrevTab"
         "ctrl+shift+p"     = "Terminal.ToggleCommandPalette"
         "ctrl+shift+o"     = "Terminal.OpenNewTabDropdown"
+        # Copy / paste / find on Ctrl+Shift+C/V/F, same as WezTerm. These are
+        # WT defaults too (defaults.json 1.25), pinned so both terminals stay
+        # identical even if WT's defaults change.
+        "ctrl+shift+c"     = "Terminal.CopyToClipboard"
+        "ctrl+shift+v"     = "Terminal.PasteFromClipboard"
+        "ctrl+shift+f"     = "Terminal.FindText"
       }
       # Alt-based WT defaults that would swallow tmux's Alt+Shift layer
       # (Alt+Shift+D split, Alt+Shift+arrows resize) or the shell's/nvim's
@@ -171,7 +177,13 @@ if ($IsWindows) {
         # WT defaults on Ctrl+Alt that collide with AltGr characters (see
         # above): switch to tab N, open defaults.json. Tabs: Ctrl+Shift+N/B.
         "ctrl+alt+1", "ctrl+alt+2", "ctrl+alt+3", "ctrl+alt+4", "ctrl+alt+5",
-        "ctrl+alt+6", "ctrl+alt+7", "ctrl+alt+8", "ctrl+alt+9", "ctrl+alt+,"
+        "ctrl+alt+6", "ctrl+alt+7", "ctrl+alt+8", "ctrl+alt+9", "ctrl+alt+,",
+        # Plain Ctrl+V: WT writes it into a new settings.json as paste, which
+        # stops it reaching the program - Neovim's visual-block mode never
+        # started. Unbound, it still pastes in PowerShell (PSReadLine binds
+        # Ctrl+V to Paste); Ctrl+Shift+V pastes everywhere. Ctrl+C is left
+        # alone: WT only copies with it when text is selected.
+        "ctrl+v"
       )
       # Keys this script owns: everything above, plus bindings earlier
       # versions of this script added and no longer do - Win+` (Quake mode)

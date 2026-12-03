@@ -76,6 +76,15 @@ config.keys = {
   { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
   { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
   { key = "P", mods = "CTRL|SHIFT", action = act.ActivateCommandPalette },
+  -- Copy / paste / find: Ctrl+Shift+C/V/F, same as Windows Terminal, on both
+  -- OSes. Plain Ctrl+V is NOT bound here (or in Windows Terminal): it reaches
+  -- the program, so Neovim gets its visual-block mode and PowerShell
+  -- (PSReadLine binds Ctrl+V to Paste) still pastes. Find is
+  -- case-insensitive like Windows Terminal's (Ctrl+R in the search bar
+  -- cycles case-sensitive / regex).
+  { key = "C", mods = "CTRL|SHIFT", action = act.CopyTo("Clipboard") },
+  { key = "V", mods = "CTRL|SHIFT", action = act.PasteFrom("Clipboard") },
+  { key = "F", mods = "CTRL|SHIFT", action = act.Search({ CaseInSensitiveString = "" }) },
   -- Launcher (launch_menu from windows.lua/linux.lua), same key as Windows
   -- Terminal's profile dropdown.
   { key = "O", mods = "CTRL|SHIFT", action = act.ShowLauncherArgs({ flags = "LAUNCH_MENU_ITEMS" }) },

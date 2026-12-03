@@ -35,7 +35,9 @@ different modifier.
 | Key | Action |
 | --- | --- |
 | `Ctrl+Shift+P` | Command palette |
-| `Ctrl+Shift+F` | Find (WT default) |
+| `Ctrl+Shift+F` | Find in the scrollback (case-insensitive by default) |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste (`Ctrl+C` also copies while text is selected) |
+| `Ctrl+V` | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode |
 | `Ctrl+Shift+PgUp` / `PgDn` | Scroll one page (WT default) |
 | `Ctrl+,` | Settings (WT default) |
 

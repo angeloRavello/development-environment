@@ -31,7 +31,9 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 | Key | Action |
 | --- | --- |
 | `Ctrl+Shift+P` | Command palette |
-| `Ctrl+Shift+F` | Search scrollback (WezTerm default) |
+| `Ctrl+Shift+F` | Find in the scrollback, case-insensitive like Windows Terminal (`Ctrl+R` in the bar cycles case-sensitive / regex) |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste |
+| `Ctrl+V` | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode |
 | `Ctrl+Shift+X` | Copy mode (WezTerm default) |
 | `Ctrl+Shift+R` | Reload config (WezTerm default) |
 
