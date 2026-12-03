@@ -68,6 +68,11 @@ which the cluster CA does not know.
 | `pwsh kubectl/trust-corporate-ca.ps1` | Same, then appends the company CA certificates (from the Windows store, the ones the browser trusts) to that cluster's `certificate-authority-data`. Backs up the kubeconfig to `<BACKUP_DIR>/<timestamp>/kubeconfig` first |
 | `pwsh kubectl/trust-corporate-ca.ps1 -Context <name>` | Another context instead of the current one |
 
+It connects the way kubectl does: directly, or through `HTTPS_PROXY` when
+that variable is set (kubectl ignores the Windows/browser proxy). If that
+route fails it tries the other one, and prints the error of each. When both
+fail, the API server is blocked before TLS: give IT those two messages.
+
 Re-run it after every `az aks get-credentials`, which rewrites the cluster
 entry. The cluster CA is kept, so the kubeconfig still works outside the
 company network. Admin credentials (`--admin`, a client certificate) cannot

@@ -487,21 +487,25 @@ function Import-PemCertificates {
 
 # Target: a host name (https://<host>/) or a full https URL (an AKS API
 # server, with port).
+# -NoProxy connects directly (TCP + TLS to the host), the way Go tools such as
+# kubectl do when HTTPS_PROXY is not set. Default: .NET's proxy resolution
+# (HTTPS_PROXY env var, else the Windows/system proxy, like the browser).
 function Get-TlsChain {
-  param([Parameter(Mandatory)][string]$Target, [int]$TimeoutSec = 20)
+  param([Parameter(Mandatory)][string]$Target, [int]$TimeoutSec = 20, [switch]$NoProxy)
   # Compiled on first use only: every install script dot-sources this file.
   # (The here-string terminator must stay at column 0.)
-  if (-not ("DevEnv.TlsChainProbe" -as [type])) {
+  if (-not ("DevEnv.TlsChainProbe2" -as [type])) {
     Add-Type -TypeDefinition @"
 using System;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography.X509Certificates;
 namespace DevEnv {
-  public static class TlsChainProbe {
-    public static X509Certificate2[] Get(string url, int timeoutSec) {
+  public static class TlsChainProbe2 {
+    public static X509Certificate2[] Get(string url, int timeoutSec, bool useProxy) {
       X509Certificate2[] result = null;
       var handler = new HttpClientHandler();
+      handler.UseProxy = useProxy;
       handler.ServerCertificateCustomValidationCallback = (req, cert, chain, errors) => {
         if (chain != null && chain.ChainElements.Count > 0) {
           result = chain.ChainElements.Cast<X509ChainElement>().Select(e => new X509Certificate2(e.Certificate)).ToArray();
@@ -521,7 +525,7 @@ namespace DevEnv {
 "@
   }
   $url = $Target -match '^https://' ? $Target : "https://$Target/"
-  return @([DevEnv.TlsChainProbe]::Get($url, $TimeoutSec))
+  return @([DevEnv.TlsChainProbe2]::Get($url, $TimeoutSec, -not $NoProxy))
 }
 
 # Pure decision, tested with fixtures: from one chain (leaf first, root

@@ -92,10 +92,26 @@ if (-not $caData) {
 $caPem = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($caData))
 $clusterCa = @(ConvertFrom-PemText -Pem $caPem)
 
-try {
-  $chain = @(Get-TlsChain -Target $server -TimeoutSec $TimeoutSec)
-} catch {
-  throw "Could not connect to $server ($($_.Exception.GetBaseException().Message)). A network/proxy problem before TLS, or a private cluster / authorized IP ranges."
+# Connect the way kubectl does: through a proxy only when HTTPS_PROXY is set
+# (Go ignores the Windows/browser proxy), else directly. The other route is
+# the fallback, since the corporate setup may differ.
+$envProxy = $env:HTTPS_PROXY ? $env:HTTPS_PROXY : $env:https_proxy
+$routes = $envProxy ? @("proxy", "direct") : @("direct", "proxy")
+$chain = $null
+$failures = @()
+foreach ($route in $routes) {
+  try {
+    $chain = @(Get-TlsChain -Target $server -TimeoutSec $TimeoutSec -NoProxy:($route -eq "direct"))
+    Write-Log -Tag $tag -Message "Connected to the API server ($route)"
+    break
+  } catch {
+    $msg = $_.Exception.GetBaseException().Message
+    $failures += "${route}: $msg"
+    Write-Log -Tag $tag -Level "WARN" -Message "Could not connect to $server ($route): $msg"
+  }
+}
+if (-not $chain) {
+  throw "Could not connect to $server by any route ($($failures -join ' / ')). kubectl itself reaches it (it fails later, on the certificate), so tell IT both messages: the API server ($(([uri]$server).Host)) is blocked or needs a proxy setting."
 }
 Write-Log -Tag $tag -Message "API server certificate chain (site first, root last):"
 for ($i = 0; $i -lt $chain.Count; $i++) {
