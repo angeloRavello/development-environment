@@ -35,6 +35,12 @@ for that; it was removed - see "Why no external tool" below.)
 | `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
 | `tree-sitter` | `mise use --global tree-sitter` (registry: `aqua:tree-sitter/tree-sitter`); nvim-treesitter builds parsers with it - [`tree-sitter/README.md`](tree-sitter/README.md) | via mise | via mise |
 | `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
+| `azure-cli` (optional) | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md) | via mise | via mise |
+| `kubectl` (optional) | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md) | via mise | via mise |
+
+**Optional tools** (`azure-cli`, `kubectl`) are not in the menu and not in
+`-All`: they are installed only when named, e.g.
+`pwsh ./main.ps1 -Tool azure-cli,kubectl`. `-List` shows them separately.
 
 `git` and `wezterm` are **not** in mise's tool registry (verified against
 `github.com/jdx/mise/registry/*.toml`), so those two are fetched directly
@@ -79,6 +85,7 @@ pwsh ./main.ps1 -All             # everything, non-interactive
 pwsh ./main.ps1 -Tool lazysql    # one tool (dependencies are added if missing)
 pwsh ./main.ps1 -Tool neovim,fonts   # several tools (comma-separated)
 pwsh ./main.ps1 -List            # print the tools and exit
+pwsh ./main.ps1 -Tool azure-cli,kubectl   # optional tools: only installed this way
 ```
 
 The menu lists every tool with a number; type `A` for all, numbers
@@ -523,6 +530,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | --- | --- | --- |
 | all | - | `DO_NOT_TRACK=1` (bootstrap, environment variables stage) |
 | gh | Telemetry on every command; release check every 24h; extension update check | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
+| azure-cli | Usage telemetry (`core.collect_telemetry`); survey prompts. Auto-upgrade is opt-in, left off | `AZURE_CORE_COLLECT_TELEMETRY=false`, `AZURE_OUTPUT_SHOW_SURVEY_MESSAGE=false` |
 | lazysql | Usage counts (start, connection, heartbeat); release check | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1` |
 | tree-sitter | Nothing (no telemetry, no update check; only an HTTP server for the playground, no outbound client, at v0.27.2) | - |
 | mise | Release check on `mise --version` / `mise doctor` only | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it) |
@@ -531,7 +539,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
+tmux, atac, kubectl, Azure kubelogin, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 

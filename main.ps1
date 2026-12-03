@@ -13,6 +13,9 @@
     pwsh ./main.ps1 -Tool lazysql       one or more tools ("a,b" or -Tool a,b)
     pwsh ./main.ps1 -List               print the tools and exit
 
+  Optional tools (azure-cli, kubectl) are NOT in the menu nor in -All:
+  only an explicit -Tool installs them.
+
   There is no external orchestration tool involved (no rotz, no dot.yaml
   manifests) - this script IS the orchestrator. It calls each tool's own
   install.ps1 directly. $Catalog below is the single source of truth: one
@@ -70,9 +73,10 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 # dependencies (names of other catalog entries). Hard: a failure aborts the
 # run (see header). Platform: all|windows|linux - informational only; the
 # install.ps1 of a platform-specific tool no-ops on the other OS.
+# Optional: left out of the menu and -All; installed only when named in -Tool.
 function New-CatalogEntry {
-  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard)
-  [pscustomobject]@{ Name = $Name; Folder = $Name; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard }
+  param([string]$Name, [string]$Description, [string[]]$Needs = @(), [string]$Platform = "all", [switch]$Hard, [switch]$Optional)
+  [pscustomobject]@{ Name = $Name; Folder = $Name; Description = $Description; Needs = $Needs; Platform = $Platform; Hard = [bool]$Hard; Optional = [bool]$Optional }
 }
 $Catalog = @(
   New-CatalogEntry -Name "mise"             -Hard -Description "Tool/version manager; installs most tools below"
@@ -96,7 +100,12 @@ $Catalog = @(
   New-CatalogEntry -Name "inlyne"           -Needs @("mise") -Description "Inlyne markdown viewer (GPU) + config"
   New-CatalogEntry -Name "tree-sitter"      -Needs @("mise") -Description "tree-sitter CLI (nvim-treesitter builds parsers with it)"
   New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter") -Description "Neovim + LazyVim + config"
+  # Optional (-Tool only):
+  New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"
+  New-CatalogEntry -Name "kubectl"          -Needs @("mise") -Optional -Description "kubectl + Azure kubelogin (AKS)"
 )
+# What the menu and -All offer: everything except the optional tools.
+$MenuCatalog = @($Catalog | Where-Object { -not $_.Optional })
 
 function Get-PlatformLabel {
   param([Parameter(Mandatory)][string]$Platform)
@@ -217,7 +226,9 @@ function Test-WindowsLongPaths {
 # --- Decide what to install --------------------------------------------------
 if ($List) {
   Write-Log -Tag "bootstrap" -Message "Tools (canonical install order):"
-  Write-ToolList -Catalog $Catalog
+  Write-ToolList -Catalog $MenuCatalog
+  Write-Log -Tag "bootstrap" -Message "Optional tools (not in the menu or -All; install with -Tool <name>):"
+  Write-ToolList -Catalog @($Catalog | Where-Object { $_.Optional })
   return
 }
 
@@ -229,7 +240,7 @@ if ($All -and $Tool) { throw "-All and -Tool are mutually exclusive." }
 Test-AppConfigComplete
 
 if ($All) {
-  $selected = @($Catalog.Name)
+  $selected = @($MenuCatalog.Name)
 } elseif ($Tool) {
   $selected = Resolve-ToolNames -Requested $Tool -Catalog $Catalog
   if ($selected.Count -eq 0) { throw "-Tool was given but no tool names were found in it. Use -List to see the valid names." }
@@ -237,7 +248,7 @@ if ($All) {
   if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
     throw "No interactive terminal available for the menu. Re-run with -All (everything) or -Tool <name[,name...]> (see -List)."
   }
-  $selected = Read-ToolSelection -Catalog $Catalog
+  $selected = Read-ToolSelection -Catalog $MenuCatalog
   if ($null -eq $selected) {
     Write-Log -Tag "bootstrap" -Message "Quit - nothing installed."
     return
