@@ -50,10 +50,34 @@ cluster only goes in the kubeconfig instead:
 kubectl config set-cluster <cluster> --proxy-url=http://proxy.company.com:8080
 ```
 
-Corporate TLS certificate (SSL inspection): on Windows, Go uses the Windows
-certificate store, so a company root CA installed by IT already works. On
-Linux add it to the system store, or point `SSL_CERT_FILE` at a PEM bundle
-that contains it. Never use `--insecure-skip-tls-verify`.
+## Corporate TLS certificate (SSL inspection)
+
+Symptom: `az login` works, but `kubectl get ...` fails with `Unable to connect
+to the server: tls: failed to verify certificate: x509: certificate signed by
+unknown authority`.
+
+Cause: `az aks get-credentials` writes the cluster's own CA into the
+kubeconfig (`certificate-authority-data`), and with a CA there kubectl trusts
+**only** that CA, never the Windows certificate store. The company proxy
+re-signs the API server's certificate (`*.azmk8s.io`) with the company CA,
+which the cluster CA does not know.
+
+| Command | Action |
+| --- | --- |
+| `pwsh kubectl/trust-corporate-ca.ps1 -DiagnoseOnly` | Prints the API server's certificate chain (current context) and whether the kubeconfig's CA accepts it. Changes nothing |
+| `pwsh kubectl/trust-corporate-ca.ps1` | Same, then appends the company CA certificates (from the Windows store, the ones the browser trusts) to that cluster's `certificate-authority-data`. Backs up the kubeconfig to `<BACKUP_DIR>/<timestamp>/kubeconfig` first |
+| `pwsh kubectl/trust-corporate-ca.ps1 -Context <name>` | Another context instead of the current one |
+
+Re-run it after every `az aks get-credentials`, which rewrites the cluster
+entry. The cluster CA is kept, so the kubeconfig still works outside the
+company network. Admin credentials (`--admin`, a client certificate) cannot
+work through a TLS-inspecting proxy at all; use the Entra ID login
+(`kubelogin convert-kubeconfig -l azurecli`). The clean long-term fix is IT
+excluding `*.azmk8s.io` from SSL inspection.
+
+On Linux without a CA in the kubeconfig, add the company root to the system
+store or point `SSL_CERT_FILE` at a PEM bundle that contains it. Never use
+`--insecure-skip-tls-verify`.
 
 ## Troubleshooting
 
