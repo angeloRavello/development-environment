@@ -81,6 +81,16 @@ sets - and logs how many files it unblocked. It then asks for your
 configuration (see below). If a script is ever refused anyway, run it with
 the policy bypassed: `pwsh -ExecutionPolicy Bypass -File .\main.ps1`.
 
+If Windows still refuses a script as "not digitally signed" (for example
+because the repo was copied as a zip and you run a script before
+`prereq.ps1`), unblock every file in the repo by hand - no admin needed;
+replace the path with wherever your copy lives:
+
+```powershell
+Get-ChildItem -Path "$env:USERPROFILE\development-environment" -Recurse -File |
+    Unblock-File
+```
+
 Then open a **new terminal** (so the updated PATH is picked up) and, from
 the repo root:
 
