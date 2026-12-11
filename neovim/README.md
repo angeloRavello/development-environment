@@ -98,14 +98,14 @@ turns them back on for that session.
 | `<leader>e` | Open explorer at project root |
 | `<leader>E` | Open explorer at current working directory |
 | `H` | Toggle hidden files (dotfiles) — **shown by default** |
-| `I` | Toggle gitignored files (`node_modules`, `target`, ...) — hidden by default |
+| `I` | Toggle gitignored files (`application.properties`, `node_modules`, `target`, ...) — **shown by default** |
 
 ## Pickers (find files / grep)
 
 | Key | Action |
 | --- | --- |
 | `<a-h>` | Toggle hidden files inside the picker — **shown by default** |
-| `<a-i>` | Toggle gitignored files inside the picker |
+| `<a-i>` | Toggle gitignored files inside the picker — **shown by default** (`.git` itself is always left out) |
 
 Defaults live in `config/lua/plugins/snacks.lua`.
 

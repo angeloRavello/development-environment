@@ -98,14 +98,14 @@ enviar cada cuadro. `<leader>ua` las vuelve a activar para esa sesión.
 | `<leader>e` | Abre el explorador en la raíz del proyecto |
 | `<leader>E` | Abre el explorador en el directorio de trabajo actual |
 | `H` | Mostrar/ocultar archivos ocultos (dotfiles): **visibles por defecto** |
-| `I` | Mostrar/ocultar archivos ignorados por git (`node_modules`, `target`, ...): ocultos por defecto |
+| `I` | Mostrar/ocultar archivos ignorados por git (`application.properties`, `node_modules`, `target`, ...): **visibles por defecto** |
 
 ## Pickers (buscar archivos / grep)
 
 | Tecla | Acción |
 | --- | --- |
 | `<a-h>` | Mostrar/ocultar archivos ocultos dentro del picker: **visibles por defecto** |
-| `<a-i>` | Mostrar/ocultar archivos ignorados por git dentro del picker |
+| `<a-i>` | Mostrar/ocultar archivos ignorados por git dentro del picker: **visibles por defecto** (la carpeta `.git` siempre queda fuera) |
 
 Los defaults están en `config/lua/plugins/snacks.lua`.
 
