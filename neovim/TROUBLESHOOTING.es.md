@@ -41,9 +41,11 @@ nvim --headless "+checkhealth" "+w! $HOME/nvim-health.txt" +qa
 Después busca `ERROR` en el archivo. Al ejecutarse sin interfaz, algunos
 errores son esperables e inofensivos: `setup did not run`,
 `vim.ui.input`/`vim.ui.select` no asignados a Snacks,
-`kitty graphics protocol`, `is not ready` (sin UI), y
-`Tool not found: 'gs'` / `'mmdc'` (vistas previas opcionales de PDF y
-Mermaid en snacks.image).
+`kitty graphics protocol`, `is not ready` (sin UI). Todo lo que aparece bajo
+`Snacks.image` también es esperable, con o sin interfaz: esta config apaga
+las vistas previas de imágenes (`setup {disabled}`), pero la verificación
+igual busca kitty/wezterm/ghostty, `magick`, `gs`, `pdflatex` y `mmdc`, y
+ninguno hace falta.
 
 ## 3. Reinstalar los plugins y ver los errores en la terminal
 
@@ -53,7 +55,7 @@ nvim --headless "+Lazy! sync" +qa
 
 Esto imprime cada error de clonado/compilación directamente en la consola,
 sin popups. Una carpeta de plugin que termina en `.cloning` (en
-`<data>/lazy`, ver el paso 6) es un clon interrumpido: bórrala y vuelve a
+`<data>/lazy`, ver el paso 8) es un clon interrumpido: bórrala y vuelve a
 ejecutar el comando.
 
 ## 4. Logs en disco
@@ -79,9 +81,76 @@ este repo en Windows es `~/.local/state/nvim-data`).
 | Comportamiento antiguo o errores que ya estaban arreglados | Otro `nvim` va antes en el PATH (scoop, winget) | `Get-Command nvim -All` lista todas las copias; desinstala las que no estén bajo mise |
 | Los cambios de config en el repo no hacen nada | Las configs se copian, no se enlazan | Vuelve a ejecutar `pwsh ./main.ps1 -Tool neovim` |
 | Plugins a medio instalar después de un corte de red | Clon de git interrumpido | Paso 3 |
+| Mason: `failed to spawn process` `cmd="wget"` `ENOENT` | No es el error real: Mason prueba `curl`, después `wget` (no existe en Windows), después `Invoke-WebRequest` de PowerShell, y muestra la última falla | `:MasonLog`: el error de `curl` justo antes es el real (normalmente la fila de `.curlrc` de abajo) |
 | `Error during download` en `treesitter/install` (Windows), `CRYPT_E_NO_REVOCATION_CHECK` | El `curl.exe` de Windows no llega al servidor de revocación de certificados (proxy, inspección SSL) | `pwsh ./main.ps1 -Tool neovim` (la etapa de variables de entorno escribe `ssl-revoke-best-effort` en `%USERPROFILE%\.curlrc`), después `:TSUpdate` |
+| Otros errores de treesitter (`Could not rename temp: EPERM`, `Lock file ... appears stale`) | Ver el paso 6 | Paso 6 |
 
-## 6. Lado de la instalación y reinicio limpio
+## 6. Parsers de treesitter: diagnosticar y arreglar
+
+nvim-treesitter instala cada parser (`:TSInstall <lang>`, `:TSUpdate`, o
+automáticamente cuando LazyVim necesita uno) en cinco pasos. El error indica
+el paso que falló, así que búscalo en esta tabla:
+
+| Paso | Qué pasa | Error | Causa | Solución |
+| --- | --- | --- | --- | --- |
+| 1. Descarga | `curl` guarda `tree-sitter-<lang>.tar.gz` en la carpeta de caché | `Error during download` (`CRYPT_E_NO_REVOCATION_CHECK`, `SSL certificate problem`) | El `curl.exe` de Windows detrás de un proxy o de inspección SSL | Fila de `.curlrc` en el paso 5 |
+| 2. Extracción | `tar` lo descomprime en `<cache>/tree-sitter-<lang>-tmp` | `Error during tarball extraction` | Descarga incompleta, o el antivirus bloqueó `tar` | Reintenta; si se repite, busca un bloqueo en la consola del antivirus |
+| 3. Renombrar | La carpeta extraída se renombra a `<cache>/tree-sitter-<lang>` | `Could not rename temp: EPERM: operation not permitted` | El antivirus sigue escaneando los archivos nuevos (los tiene abiertos), o no se pudo borrar una carpeta `tree-sitter-<lang>` de un intento fallido | Reinicio de abajo; si falla siempre, pide a TI una exclusión del antivirus para `<cache>` |
+| 4. Compilar | `tree-sitter build` compila `parser.so` y mantiene un archivo de bloqueo mientras corre | `Error during "tree-sitter build"` ... `Lock file '...' appears stale` | Una compilación anterior murió a la mitad (cerraste nvim, el antivirus mató el compilador) y su archivo de bloqueo quedó ahí; la siguiente compilación lo espera 30 segundos y luego se rinde | Borra los archivos de bloqueo (abajo) |
+| 4. Compilar | Igual | `Error during "tree-sitter build"` ... `program not found` / errores del compilador | No hay compilador de C, o el antivirus bloquea `zig cc` | Fila de `tree-sitter-cli not found` en el paso 5 |
+| 5. Instalar | `parser.so` se copia a `<data>/site/parser/<lang>.so` | `Error during parser installation` | Otro nvim está usando el parser anterior | Cierra todos los nvim y reintenta |
+
+`<cache>` es `stdpath("cache")` y `<data>` es `stdpath("data")`. Con las
+variables XDG de este repo en Windows son `~\.cache\nvim-data` y
+`~\.local\share\nvim-data`; muéstralas con
+`:lua =vim.fn.stdpath("cache")`.
+
+### Diagnosticar
+
+| Comando | Muestra |
+| --- | --- |
+| `:TSLog` | Cada paso de instalación con su error. Los errores viejos se quedan ahí: lee solo las líneas de tu último intento |
+| `:checkhealth nvim-treesitter` | Versión de la CLI de `tree-sitter`, el compilador de C y la lista de parsers instalados |
+| `:TSInstall! <lang>` | Reinstala un parser aunque ya exista (`!` = forzar); observa los mensajes |
+| `Get-Process tree-sitter, zig -ErrorAction SilentlyContinue` | Una compilación que todavía corre (entonces el archivo de bloqueo no está huérfano: espera) |
+
+Si un error vuelve justo después de un reinicio, algo detiene la compilación
+cada vez. Con CrowdStrike, ese es el sospechoso habitual: el bloqueo queda
+registrado del lado del antivirus, así que pide a TI el evento de
+`tree-sitter.exe`, `zig.exe`, `curl.exe` o `tar.exe` a esa hora.
+
+### Reiniciar un parser
+
+Cierra **todos** los nvim primero (cada uno puede tener parsers y archivos de
+bloqueo abiertos), y luego:
+
+```powershell
+# Restos de instalaciones fallidas (aquí: ninja; usa * para todos los parsers)
+Remove-Item -Recurse -Force "$HOME\.cache\nvim-data\tree-sitter-ninja*"
+# Archivos de bloqueo huérfanos: la carpeta exacta está en el mensaje de error; normalmente es una de estas
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\tree-sitter\lock" -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force "$HOME\.cache\tree-sitter\lock" -ErrorAction SilentlyContinue
+```
+
+Si `Remove-Item` dice que el archivo está en uso, el antivirus todavía lo
+tiene abierto: espera un minuto y vuelve a intentar. Después abre nvim,
+ejecuta `:TSInstall! ninja` y espera a que diga `Language installed` antes
+de cerrar nvim.
+
+## 7. ¿Ya quedó resuelto?
+
+Los logs y los historiales guardan los errores viejos, así que un error ahí
+no significa que el problema siga. Verifica el estado actual:
+
+| Área | Verificación | Resuelto cuando |
+| --- | --- | --- |
+| Todo | `:checkhealth` (se calcula en el momento, no se lee de un log) | No hay `ERROR` fuera de los esperables que lista el paso 2 |
+| Treesitter | `:TSInstall! <lang>`, luego `:checkhealth nvim-treesitter` | `Language installed` y el parser aparece en la lista |
+| Mason | En `:Mason`, `X` (desinstalar) y luego `i` (instalar) sobre un paquete | Aparece como instalado; `:MasonLog` no tiene errores nuevos con la hora actual |
+| curl | `curl.exe -fsSI https://github.com` en PowerShell | Imprime cabeceras `HTTP/...`, sin error |
+| Arranque | Reinicia nvim, luego `<leader>n` | No hay notificaciones de error nuevas |
+
+## 8. Lado de la instalación y reinicio limpio
 
 1. Vuelve a ejecutar solo esta etapa y lee sus líneas de log:
    `pwsh ./main.ps1 -Tool neovim`. Cada línea tiene marca de tiempo. Una
