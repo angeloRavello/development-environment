@@ -40,6 +40,7 @@ hay herramienta de orquestación externa" más abajo.)
 | `node`                  | `mise use --global node@lts` (Mason instala `markdownlint-cli2`, `pyright`, `markdown-toc` con npm)                                                                                                                                                                                                                                                                                                                                                                         | vía mise                                                      | vía mise                                                                |
 | `ripgrep`               | `mise use --global ripgrep` (`rg`, los pickers de grep de Neovim y grug-far)                                                                                                                                                                                                                                                                                                                                                                                                | vía mise                                                      | vía mise                                                                |
 | `fd`                    | `mise use --global fd` (los pickers de archivos de Neovim)                                                                                                                                                                                                                                                                                                                                                                                                                  | vía mise                                                      | vía mise                                                                |
+| `rumdl`                 | `mise use --global rumdl` (alinea tablas markdown: `<leader>cT` en Neovim, `rumdl fmt` en este repo)                                                                                                                                                                                                                                                                                                                                                                        | vía mise                                                      | vía mise                                                                |
 | `neovim` + `LazyVim`    | `mise use --global neovim` + clonar/actualizar [LazyVim/starter](https://github.com/LazyVim/starter) (ver abajo)                                                                                                                                                                                                                                                                                                                                                            | vía mise                                                      | vía mise                                                                |
 | `azure-cli` (opcional)  | `mise use --global azure-cli` (release portable, Python incluido) - guía de login/proxy/certificados en [`azure-cli/README.es.md`](azure-cli/README.es.md)                                                                                                                                                                                                                                                                                                                  | vía mise                                                      | vía mise                                                                |
 | `kubectl` (opcional)    | `mise use --global kubectl` + `azure-kubelogin` (login de AKS con Entra ID) - [`kubectl/README.es.md`](kubectl/README.es.md)                                                                                                                                                                                                                                                                                                                                                | vía mise                                                      | vía mise                                                                |
@@ -207,14 +208,14 @@ las líneas de inicio/fin/tiempo transcurrido de cada etapa.
       (el mismo arreglo que git recibe con `http.schannelCheckRevoke`). Un
       `.curlrc` existente se conserva; solo se agrega esa línea.
    2. **mise**: una dependencia *dura*: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim la
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/rumdl/neovim la
       necesitan. Si esta etapa falla, toda la ejecución se aborta de inmediato
       en lugar de seguir con etapas que no pueden funcionar sin ella.
    3. **git**: también dura: neovim (y los plugins de tmux) necesitan `git`
       en el PATH para clonar/actualizar.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
-      node, ripgrep, fd, neovim**, en ese orden: etapas *blandas*: una falla
+      node, ripgrep, fd, rumdl, neovim**, en ese orden: etapas *blandas*: una falla
       aquí se registra y la ejecución continúa, porque ninguna bloquea a las
       demás. `windows-terminal` no hace nada en Linux y `tmux` no hace nada
       en Windows (no hay build nativo; ahí lo cubre el multiplexor propio de
@@ -634,6 +635,7 @@ código/la documentación de cada herramienta.
 
 Sin telemetría ni búsqueda de actualizaciones en: git (portable), fzf,
 zoxide, yazi, tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd,
+rumdl (solo `rumdl vscode` busca actualizaciones; nada de aquí lo ejecuta),
 inlyne (nada en el código; solo descarga las imágenes remotas referenciadas
 por el markdown), Neovim, rustup/cargo, zig, Maven. La telemetría de jdtls
 es opcional y está desactivada por defecto. Windows Terminal no tiene un

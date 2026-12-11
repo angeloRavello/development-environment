@@ -148,13 +148,14 @@ Defaults live in `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Key          | Action                                                                                                |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                              |
-| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text)                                         |
-| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                          |
-| `zl` / `zh`  | Scroll right / left through a wide table                                                              |
-| `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only |
+| Key          | Action                                                                                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                                                                                               |
+| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text)                                                                                                          |
+| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                                                                                           |
+| `zl` / `zh`  | Scroll right / left through a wide table                                                                                                                               |
+| `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only                                                                  |
+| `<leader>cT` | Align every table in the file (pipes in one column; nothing else changes). On demand only, never on save. Needs `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); undo with `u` |
 
 Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
 

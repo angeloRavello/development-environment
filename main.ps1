@@ -33,11 +33,12 @@
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
        maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
-       node, ripgrep, fd, neovim - "soft" stages: a
+       node, ripgrep, fd, rumdl, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
        and tmux no-ops on Windows (no native build); neovim is last
-       because it depends on mise, git, tree-sitter, node, ripgrep and fd.
+       because it depends on mise, git, tree-sitter, node, ripgrep, fd and
+       rumdl.
 
   Selections (-Tool / menu) run the selected tools in canonical order. For
   every hard dependency (mise, git) the selection needs that is NOT already
@@ -109,7 +110,8 @@ $Catalog = @(
   New-CatalogEntry -Name "node"             -Needs @("mise") -Description "Node.js LTS, global (Mason installs npm packages with it)"
   New-CatalogEntry -Name "ripgrep"          -Needs @("mise") -Command "rg" -Description "ripgrep (rg): Neovim's grep pickers"
   New-CatalogEntry -Name "fd"               -Needs @("mise") -Description "fd: Neovim's file pickers"
-  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd") -Description "Neovim + LazyVim + config"
+  New-CatalogEntry -Name "rumdl"            -Needs @("mise") -Description "rumdl: aligns markdown tables (<leader>cT in Neovim)"
+  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd", "rumdl") -Description "Neovim + LazyVim + config"
   # Optional ("Other installs": menu number or -Tool only). Keep them LAST:
   # the menu numbers the whole catalog in this order.
   New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"

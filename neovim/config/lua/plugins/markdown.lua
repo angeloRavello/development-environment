@@ -65,6 +65,21 @@ return {
             return true
           end,
         },
+        -- Table alignment only, run on demand with <leader>cT (below), never
+        -- on save: it is not in formatters_by_ft. rumdl (Rust, installed by
+        -- the rumdl stage) with every rule off except MD060 "aligned", and
+        -- --no-config so a project's own .rumdl.toml cannot add other fixes.
+        -- Pads every cell to its column width; the rest of the file is left
+        -- as is.
+        rumdl_tables = {
+          command = "rumdl",
+          args = {
+            "fmt", "--stdin", "--no-config", "--enable", "MD060",
+            "--config", "MD060.enabled = true",
+            "--config", 'MD060.style = "aligned"',
+          },
+          stdin = true,
+        },
       },
     },
   },
@@ -108,6 +123,7 @@ return {
       -- inlyne/README.md). Inlyne live-reloads on write, so no save needed.
       -- <leader>cv is only taken by the python extra's VenvSelect, which is
       -- python-buffer-local, so there is no clash in markdown buffers.
+      -- <leader>cT (align tables, see rumdl_tables above) is unused by LazyVim.
       vim.api.nvim_create_autocmd("FileType", {
         pattern = { "markdown" },
         callback = function(ev)
@@ -118,6 +134,13 @@ return {
             end
             vim.fn.jobstart({ "inlyne", "view", vim.api.nvim_buf_get_name(0) }, { detach = true })
           end, { buffer = ev.buf, desc = "View in inlyne" })
+          vim.keymap.set("n", "<leader>cT", function()
+            if vim.fn.executable("rumdl") ~= 1 then
+              vim.notify("rumdl is not on PATH (run main.ps1 -Tool rumdl)", vim.log.levels.WARN)
+              return
+            end
+            require("conform").format({ bufnr = ev.buf, formatters = { "rumdl_tables" } })
+          end, { buffer = ev.buf, desc = "Align tables (rumdl)" })
         end,
       })
     end,

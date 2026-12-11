@@ -5,6 +5,7 @@ config:
   # Line length - too noisy for prose, and wrapping is left to the editor.
   MD013: false
   # Tables aligned in the raw text, so they read well unrendered. markdownlint
-  # cannot fix this style: run `pwsh lib/format-markdown-tables.ps1`.
+  # cannot fix this style: run `rumdl fmt` (see .rumdl.toml), or <leader>cT
+  # in Neovim.
   MD060:
     style: aligned

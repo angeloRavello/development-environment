@@ -149,13 +149,14 @@ Los defaults están en `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Tecla        | Acción                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                           |
-| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano)                                      |
-| `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan) |
-| `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                       |
-| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown           |
+| Tecla        | Acción                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                                                                                |
+| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano)                                                                                           |
+| `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan)                                                      |
+| `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                                                                            |
+| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown                                                                |
+| `<leader>cT` | Alinear todas las tablas del archivo (los pipes en una columna; nada más cambia). Solo a pedido, nunca al guardar. Necesita `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); deshaz con `u` |
 
 Renderizado (`plugins/markdown.lua`): las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
 

@@ -39,6 +39,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `node`                  | `mise use --global node@lts` (Mason installs `markdownlint-cli2`, `pyright`, `markdown-toc` with npm)                                                                                                                                                                                                                                                                                                                  | via mise                                                       | via mise                                                  |
 | `ripgrep`               | `mise use --global ripgrep` (`rg`, Neovim's grep pickers and grug-far)                                                                                                                                                                                                                                                                                                                                                 | via mise                                                       | via mise                                                  |
 | `fd`                    | `mise use --global fd` (Neovim's file pickers)                                                                                                                                                                                                                                                                                                                                                                         | via mise                                                       | via mise                                                  |
+| `rumdl`                 | `mise use --global rumdl` (aligns markdown tables: `<leader>cT` in Neovim, `rumdl fmt` in this repo)                                                                                                                                                                                                                                                                                                                   | via mise                                                       | via mise                                                  |
 | `neovim` + `LazyVim`    | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below)                                                                                                                                                                                                                                                                                                            | via mise                                                       | via mise                                                  |
 | `azure-cli` (optional)  | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md)                                                                                                                                                                                                                                                                       | via mise                                                       | via mise                                                  |
 | `kubectl` (optional)    | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md)                                                                                                                                                                                                                                                                                                        | via mise                                                       | via mise                                                  |
@@ -194,13 +195,13 @@ start/finish/elapsed lines.
       `http.schannelCheckRevoke`). An existing `.curlrc` is kept; only that
       line is added.
    2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim all need it. If this stage
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/rumdl/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
       stages that can't possibly work without it.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, node, ripgrep, fd, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, node, ripgrep, fd, rumdl, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -587,7 +588,7 @@ network calls and notices. Checked against each tool's own source/docs.
 | LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly                                                               | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update`                  |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
+tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd, rumdl (only `rumdl vscode` checks for updates; nothing here runs it), inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 
