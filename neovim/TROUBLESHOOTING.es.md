@@ -79,6 +79,7 @@ este repo en Windows es `~/.local/state/nvim-data`).
 | Comportamiento antiguo o errores que ya estaban arreglados | Otro `nvim` va antes en el PATH (scoop, winget) | `Get-Command nvim -All` lista todas las copias; desinstala las que no estén bajo mise |
 | Los cambios de config en el repo no hacen nada | Las configs se copian, no se enlazan | Vuelve a ejecutar `pwsh ./main.ps1 -Tool neovim` |
 | Plugins a medio instalar después de un corte de red | Clon de git interrumpido | Paso 3 |
+| `Error during download` en `treesitter/install` (Windows), `CRYPT_E_NO_REVOCATION_CHECK` | El `curl.exe` de Windows no llega al servidor de revocación de certificados (proxy, inspección SSL) | `pwsh ./main.ps1 -Tool neovim` (la etapa de variables de entorno escribe `ssl-revoke-best-effort` en `%USERPROFILE%\.curlrc`), después `:TSUpdate` |
 
 ## 6. Lado de la instalación y reinicio limpio
 

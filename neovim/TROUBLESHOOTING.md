@@ -75,6 +75,7 @@ variables on Windows it is `~/.local/state/nvim-data`).
 | Old behaviour or errors that were already fixed | Another `nvim` comes first on PATH (scoop, winget) | `Get-Command nvim -All` lists every copy; uninstall the ones not under mise |
 | Config changes in the repo do nothing | Configs are copied, not linked | Re-run `pwsh ./main.ps1 -Tool neovim` |
 | Plugins half-installed after a network drop | Interrupted git clone | Step 3 |
+| `Error during download` from `treesitter/install` (Windows), `CRYPT_E_NO_REVOCATION_CHECK` | Windows' `curl.exe` cannot reach the certificate revocation server (proxy, SSL inspection) | `pwsh ./main.ps1 -Tool neovim` (the environment stage writes `ssl-revoke-best-effort` to `%USERPROFILE%\.curlrc`), then `:TSUpdate` |
 
 ## 6. Install side and clean reset
 

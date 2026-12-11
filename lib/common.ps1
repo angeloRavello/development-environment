@@ -257,6 +257,37 @@ function Get-YaziShortcutBlocks {
   return $blocks
 }
 
+# Makes Windows' own curl.exe (Schannel) tolerate an unreachable revocation
+# server, the curl twin of git's http.schannelCheckRevoke=best-effort: behind
+# SSL inspection / a proxy the CRL/OCSP servers often cannot be reached, and
+# every download then fails with CRYPT_E_NO_REVOCATION_CHECK - e.g.
+# nvim-treesitter's parser downloads ("Error during download"). Revocation is
+# still checked when the servers answer; a revoked or untrusted certificate is
+# still rejected. The option is Schannel-only (curl docs,
+# cmdline-opts/ssl-revoke-best-effort.md), so this runs on Windows only.
+# $Path is the curl config file; on Windows curl reads %USERPROFILE%\.curlrc
+# (curl docs, cmdline-opts/config.md: after $CURL_HOME/.curlrc,
+# $XDG_CONFIG_HOME/curlrc and $HOME/.curlrc, first file found wins).
+# Idempotent and non-destructive: only appends the one line when it is
+# missing, every other line of an existing file is kept.
+function Set-CurlRevokeBestEffort {
+  param([Parameter(Mandatory)][string]$Path)
+  $option = "ssl-revoke-best-effort"
+  $lines = @(if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path })
+  if ($lines | Where-Object { $_.Trim() -match "^-{0,2}$option(\s*$|\s*=)" }) {
+    Write-Log -Tag "bootstrap" -Message "OK  curl $option already in $Path"
+    return
+  }
+  $block = @(
+    "# Added by development-environment (main.ps1): ignore an unreachable"
+    "# revocation server (proxy / SSL inspection), still reject revoked certs."
+    $option
+  )
+  if ($lines.Count -gt 0 -and $lines[-1].Trim() -ne "") { $block = @("") + $block }
+  Add-Content -LiteralPath $Path -Value $block -Encoding utf8NoBOM
+  Write-Log -Tag "bootstrap" -Message "SET curl $option in $Path"
+}
+
 # Reads the "g <key>" jumps out of a yazi keymap.toml text (the generated
 # one yazi/install.ps1 deploys), so the `y` shell wrapper can offer the same
 # jumps from the command line (`y gz`, `y g1`, ...) and can never drift from

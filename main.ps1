@@ -306,6 +306,9 @@ Invoke-Stage -Name "environment variables" -Action {
     Set-UserEnvVar -Name "XDG_DATA_HOME"   -Value (Join-Path $env:USERPROFILE ".local\share")
     Set-UserEnvVar -Name "XDG_CACHE_HOME"  -Value (Join-Path $env:USERPROFILE ".cache")
     Set-UserEnvVar -Name "XDG_STATE_HOME"  -Value (Join-Path $env:USERPROFILE ".local\state")
+    # Windows' curl.exe: don't fail when the revocation server is unreachable
+    # (proxy / SSL inspection). Used by nvim-treesitter, Mason and others.
+    Set-CurlRevokeBestEffort -Path (Join-Path $env:USERPROFILE ".curlrc")
   }
   if ($IsLinux) {
     Write-Log -Tag "bootstrap" -Message "Linux: leaving XDG_* vars alone (tools default to ~/.config etc. on their own)"

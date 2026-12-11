@@ -201,6 +201,11 @@ las líneas de inicio/fin/tiempo transcurrido de cada etapa.
       y, solo en Windows, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/
       `XDG_CACHE_HOME`/`XDG_STATE_HOME`, para que las herramientas lean su
       config de `~/.config/<tool>` igual que hacen por defecto en Linux.
+      También en Windows: `ssl-revoke-best-effort` en
+      `%USERPROFILE%\.curlrc`, para que el `curl.exe` de Windows no falle con
+      `CRYPT_E_NO_REVOCATION_CHECK` detrás de un proxy o de inspección SSL
+      (el mismo arreglo que git recibe con `http.schannelCheckRevoke`). Un
+      `.curlrc` existente se conserva; solo se agrega esa línea.
    2. **mise**: una dependencia *dura*: atac/gh/python/rust/zig/java/maven/
       fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim la
       necesitan. Si esta etapa falla, toda la ejecución se aborta de inmediato

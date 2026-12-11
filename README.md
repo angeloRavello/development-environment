@@ -187,7 +187,12 @@ start/finish/elapsed lines.
    1. Environment variables (always first): `$env:DOTFILES` (persisted)
       and, on Windows only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/
       `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
-      `~/.config/<tool>` the same way they do by default on Linux.
+      `~/.config/<tool>` the same way they do by default on Linux. Also on
+      Windows: `ssl-revoke-best-effort` in `%USERPROFILE%\.curlrc`, so
+      Windows' `curl.exe` does not fail with `CRYPT_E_NO_REVOCATION_CHECK`
+      behind a proxy or SSL inspection (the same fix git gets with
+      `http.schannelCheckRevoke`). An existing `.curlrc` is kept; only that
+      line is added.
    2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
       fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
