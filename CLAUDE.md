@@ -59,6 +59,7 @@ lib/
 <tool>/          - git, mise, fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java, maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, node, ripgrep, fd, neovim; optional (-Tool only): azure-cli, kubectl
   install.ps1    - installs the tool + deploys its own config via Sync-DotLink
   README.md      - optional: per-tool usage cheat sheet (see below)
+  README.es.md   - Spanish translation of README.md (required whenever README.md exists)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
 windows/         - not a bootstrap stage: no-admin README.md tuning guide + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
 intellij-idea/   - not a bootstrap stage: README.md tuning guide + disable-plugins.ps1 (edits disabled_plugins.txt, -WhatIf/-Restore)
@@ -72,12 +73,42 @@ Each tool folder may carry a `README.md` with basic usage notes for that tool �
 - `windows-terminal/README.md`, `wezterm/README.md`, `tmux/README.md` — every keybinding this repo configures for that tool, plus the tool defaults it overrides or unbinds.
 - `neovim/README.md` — basic LazyVim usage, focused on the commands (`:Lazy`, `:Mason`, ...) and keyboard shortcuts that are easy to forget, plus every shortcut this repo's own config adds.
 
-When the user asks for documentation of another tool, add a `<tool>/README.md` following the same rules. Rules:
+When the user asks for documentation of another tool, add a `<tool>/README.md` plus its `<tool>/README.es.md` following the same rules. Rules:
 - Short cheat-sheet format: one section per area, a `| Key | Action |` (or `| Command | Action |`) table each. Not a tutorial.
 - Never put a bare `|` inside a table cell, **not even inside backticks**: GFM splits the cell there, the row gets extra columns, and the table renders broken (render-markdown, GitHub). Write menu paths as `Settings > Editor`, and escape a real pipe as `\|` (e.g. `` `mise ls-remote java \| rg 21` ``). Check with markdownlint's MD056 (`table-column-count`).
 - Document what is actually configured, verified against the installed plugin source or this repo's config — never from memory.
-- When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` in the same commit.
+- When a change to a tool's config adds, removes, or changes a shortcut or default, update that tool's `README.md` and `README.es.md` in the same commit.
 - It is documentation only: never deployed by `Sync-DotLink`.
+
+### Documentation languages: English first, Spanish second
+
+Every user-facing doc exists in exactly two languages: English (`README.md`,
+`neovim/TROUBLESHOOTING.md`) is the source of truth, and a Spanish sibling with
+the `.es.md` suffix sits next to it (`README.es.md`, `TROUBLESHOOTING.es.md`).
+Same folder, same file name plus `.es` - not a `docs/es/` tree - so relative
+links between tools keep working and GitHub, render-markdown and inlyne show
+either file without a build step. `CLAUDE.md` and code comments stay
+English-only.
+- **Change both in the same commit.** Any edit to an English doc (a new row, a
+  changed shortcut, a new section) gets the matching edit in its `.es.md`; a
+  new English doc gets its `.es.md` in the same commit. Same headings, tables,
+  rows and code blocks in the same order - only the prose is translated.
+- **Language switcher** right under the H1 of each file: `**English** ·
+  [Español](README.es.md)` in the English one, `[English](README.md) ·
+  **Español**` in the Spanish one (the H1 stays on line 1 for MD041).
+- **Never translate** anything the code prints or reads: commands, flags,
+  key names (`application.properties` keys, `-Tweak` names), shortcuts, paths,
+  env vars, log lines (`Write-Log` messages are English), prompts such as
+  `Use these settings? [Y/n/e]`, and Windows/IDE menu paths (`Settings > ...`
+  stays English, as in the English UI). Comments inside a quoted file (e.g. the
+  `application.properties` sample block) stay as in the real file; comments in
+  example shell snippets are translated.
+- **Links in a `.es.md` point at `.es.md` files**, and anchors use the Spanish
+  heading slug (`../java/README.es.md#certificados`, intellij's
+  `#qué-significa-gratis-ahora`). Renaming a Spanish heading means fixing the
+  anchors that point at it.
+- Spanish register: neutral, informal `tú` imperative ("ejecuta", "abre"),
+  no regionalisms.
 
 `lib/common.ps1` functions, all used by `main.ps1` and/or per-tool `install.ps1`:
 - `Write-Log` — the standard log line (see below).
