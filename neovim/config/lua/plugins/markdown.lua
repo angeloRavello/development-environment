@@ -122,19 +122,18 @@ return {
       })
     end,
   },
-  -- Markdown images (snacks.image). WezTerm supports the kitty graphics
-  -- protocol only partially: no unicode placeholders, so images can't be
-  -- drawn inline. doc.inline = false makes snacks use a floating preview of
-  -- the image under the cursor instead. Non-PNG formats need `magick`
-  -- (ImageMagick) on PATH - not installed by this repo; check with
-  -- `:checkhealth snacks`.
+  -- Images, PDFs, LaTeX math and Mermaid diagrams (snacks.image) are OFF:
+  -- this setup is for reading code and text. Disabled, snacks never sets the
+  -- module up (nothing is loaded at startup or when a markdown file opens),
+  -- and no image tool is needed: the kitty/wezterm/ghostty, magick, gs,
+  -- tectonic/pdflatex and mmdc lines that `:checkhealth snacks` still prints
+  -- under "Snacks.image" (after "setup {disabled}") can be ignored.
+  -- To turn it back on: enabled = true (WezTerm shows images as a floating
+  -- preview only, doc = { inline = false, float = true }).
   {
     "folke/snacks.nvim",
     opts = {
-      image = {
-        enabled = true,
-        doc = { inline = false, float = true },
-      },
+      image = { enabled = false },
     },
   },
   -- Markdown buffers start with wrap off (a wrapped row breaks a table):
