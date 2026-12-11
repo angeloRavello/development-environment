@@ -152,8 +152,31 @@ return {
   -- shell). None running: Edge (App Paths, then its install folders). Not
   -- found, or Linux: vim.ui.open (default browser). The URL is always shown
   -- in a notification, so it can be opened by hand.
+  --
+  -- Build: the plugin's own build (LazyVim's extra calls mkdp#util#install)
+  -- runs app/install.cmd, i.e. `PowerShell -ExecutionPolicy Bypass` +
+  -- Invoke-Expression downloading an unsigned prebuilt server .exe -
+  -- CrowdStrike blocked it on the user's machine, so no server ever
+  -- started and <leader>cp did nothing. Replaced with `npm install
+  -- --omit=dev` in app/ (the plugin then runs its server with node, which
+  -- it does whenever app/bin has no server binary); any app/bin left from
+  -- the old build is deleted so the blocked .exe is never preferred.
   {
     "iamcco/markdown-preview.nvim",
+    build = function(plugin)
+      local npm = vim.fn.exepath("npm")
+      if npm == "" then
+        error("npm not found: install Node (pwsh ./main.ps1 -Tool node), then :Lazy build markdown-preview.nvim")
+      end
+      local app = plugin.dir .. "/app"
+      vim.fn.delete(app .. "/bin", "rf")
+      local r = vim
+        .system({ npm, "install", "--omit=dev", "--no-audit", "--no-fund" }, { cwd = app, text = true })
+        :wait()
+      if r.code ~= 0 then
+        error("npm install failed in " .. app .. ":\n" .. (r.stderr or "") .. (r.stdout or ""))
+      end
+    end,
     init = function()
       local browsers = { "msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "vivaldi.exe", "opera.exe" }
 
