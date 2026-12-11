@@ -1,5 +1,7 @@
 # Git
 
+**English** · [Español](README.es.md)
+
 What this repo configures for git, and fixes for the errors it already solves. Values checked against `git/gitconfig`, `git/install.ps1` and Git for Windows 2.49.
 
 ## How this repo installs it

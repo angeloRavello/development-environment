@@ -1,5 +1,7 @@
 # java
 
+**English** · [Español](README.es.md)
+
 JDKs installed side by side with mise: Eclipse Temurin downloads, or JDKs you
 already have on disk. Which majors and which one is the default come from
 `application.properties` (same on both OSes):

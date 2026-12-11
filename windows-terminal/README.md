@@ -1,5 +1,7 @@
 # Windows Terminal — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Keybindings applied by `install.ps1` (merged into WT's `settings.json`).
 They follow one layered scheme shared with WezTerm and tmux: same letters,
 different modifier.

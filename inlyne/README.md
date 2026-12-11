@@ -1,5 +1,7 @@
 # Inlyne
 
+**English** · [Español](README.es.md)
+
 GPU-rendered markdown viewer (no browser). Opens a window per file and
 live-reloads when the file changes.
 

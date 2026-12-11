@@ -1,5 +1,7 @@
 # tmux — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Keybindings set in `tmux.conf` (Linux only). `Alt+Shift+<letter>` with no
 prefix (`bind -n`) — the same letters the terminals use with `Ctrl+Shift`
 (`windows-terminal/README.md`, `wezterm/README.md`). The prefix stays the

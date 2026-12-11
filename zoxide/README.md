@@ -1,5 +1,7 @@
 # zoxide
 
+**English** · [Español](README.es.md)
+
 [zoxide](https://github.com/ajeetdsouza/zoxide) is a "smarter `cd`". It
 keeps a database of directories ranked by **frecency** (how often plus how
 recently you visit them). Instead of typing a full path you type a fragment

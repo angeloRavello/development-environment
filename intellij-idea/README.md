@@ -1,5 +1,7 @@
 # IntelliJ IDEA (free tier) - lean setup
 
+**English** · [Español](README.es.md)
+
 Cheat sheet for running IntelliJ IDEA with low resource usage and tight control over active plugins. Documentation only: nothing here is deployed by `Sync-DotLink`, and IntelliJ is not installed by the bootstrap.
 
 Verified against JetBrains docs (2026.2 / 2026.3 help) and against an installed IDEA 2026.2.0.1 (build 262.8665.337) on a Windows machine. Items marked "(unverified)" come from search summaries or are my own judgment, not a JetBrains statement.

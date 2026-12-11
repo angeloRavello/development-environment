@@ -1,5 +1,7 @@
 # lazysql
 
+**English** · [Español](README.es.md)
+
 [lazysql](https://github.com/jorgerojas26/lazysql) is a terminal UI SQL
 client in the style of lazygit. It works with PostgreSQL, MySQL, SQL
 Server, SQLite, Oracle, ClickHouse and more, with vim-style keys, tabs and

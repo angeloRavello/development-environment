@@ -1,5 +1,7 @@
 # tree-sitter
 
+**English** · [Español](README.es.md)
+
 The [tree-sitter](https://github.com/tree-sitter/tree-sitter) CLI. Here it
 exists for one reason: LazyVim's nvim-treesitter (`main` branch) compiles
 parsers locally with `tree-sitter build` and requires `tree-sitter-cli`

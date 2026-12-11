@@ -1,5 +1,7 @@
 # fzf
 
+**English** · [Español](README.es.md)
+
 [fzf](https://github.com/junegunn/fzf) is a general-purpose **fuzzy
 finder**. It reads a list of lines, lets you filter it by typing, and
 prints what you select. Other tools hand it their lists: files, directories,

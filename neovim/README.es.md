@@ -1,0 +1,154 @@
+# Neovim (LazyVim) — guía rápida
+
+[English](README.md) · **Español**
+
+Referencia rápida de los atajos que se olvidan con facilidad. `<leader>` es `Space`.
+¿Perdido? Pulsa `<leader>` y espera: which-key lista todas las teclas que pueden seguir.
+Errores al arrancar, o una instalación rota: ver [TROUBLESHOOTING.es.md](TROUBLESHOOTING.es.md).
+
+## Comandos para recordar
+
+| Comando | Acción |
+| --- | --- |
+| `:Lazy` (`<leader>l`) | Gestor de plugins: actualizar, sincronizar, perfilar |
+| `:LazyExtras` | Activar/desactivar los extras de LazyVim |
+| `:Mason` (`<leader>cm`) | Instalar/actualizar servidores LSP, formateadores, linters |
+| `:LazyHealth` / `:checkhealth` | Diagnosticar una configuración rota |
+| `:LazyFormatInfo` | Qué formateador se ejecuta para el búfer actual |
+| `:LazyRoot` | Muestra la raíz de proyecto detectada |
+
+## Archivos, búferes y búsqueda
+
+| Tecla | Acción |
+| --- | --- |
+| `<leader><space>` / `<leader>ff` | Buscar archivos (raíz del proyecto) |
+| `<leader>fF` | Buscar archivos (cwd) |
+| `<leader>fr` | Archivos recientes |
+| `<leader>,` | Búferes abiertos |
+| `<leader>/` / `<leader>sg` | Grep (raíz del proyecto) |
+| `<leader>sw` | Grep de la palabra bajo el cursor / la selección |
+| `<leader>sr` | Buscar y reemplazar en varios archivos (grug-far) |
+| `<leader>sk` | Buscar atajos de teclado |
+| `<leader>sR` | Reanudar el último picker |
+| `<leader>:` | Historial de comandos |
+| `<S-h>` / `<S-l>` | Búfer anterior / siguiente |
+| ``<leader>` `` | Cambiar al otro búfer (el alternativo) |
+| `<leader>bd` / `<leader>bo` | Cerrar el búfer / cerrar todos los demás búferes |
+
+## Código (LSP)
+
+| Tecla | Acción |
+| --- | --- |
+| `gd` / `gr` | Ir a la definición / referencias |
+| `gI` / `gy` / `gD` | Ir a la implementación / definición de tipo / declaración |
+| `K` / `gK` | Documentación al pasar / ayuda de firma |
+| `<leader>ca` | Acción de código |
+| `<leader>cr` | Renombrar símbolo |
+| `<leader>cf` | Formatear el búfer o la selección |
+| `<leader>cd` | Diagnósticos de la línea |
+| `]d` / `[d` | Diagnóstico siguiente / anterior |
+| `<leader>xx` | Lista de diagnósticos (Trouble) |
+| `<leader>ss` | Símbolos del archivo |
+| `<leader>cl` | Información del LSP |
+
+## Edición
+
+| Tecla | Acción |
+| --- | --- |
+| `s` / `S` | Salto de Flash / selección treesitter de Flash |
+| `gcc` / `gc` | Comentar/descomentar (línea / movimiento o selección) |
+| `<A-j>` / `<A-k>` | Mover la línea o la selección abajo / arriba |
+
+## Ventanas, terminal y git
+
+| Tecla | Acción |
+| --- | --- |
+| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Moverse entre ventanas |
+| `<leader>-` / `<leader>\|` | Dividir la ventana abajo / a la derecha |
+| `<leader>wd` | Cerrar la ventana |
+| `<leader>wm` | Zoom de la ventana (alternar) |
+| `<c-/>` | Mostrar/ocultar la terminal flotante (raíz del proyecto) |
+| `<leader>gg` | Lazygit |
+| `<leader>gb` | Git blame de la línea actual |
+| `<leader>qs` | Restaurar la sesión de este directorio |
+| `<leader>qq` | Salir de todo |
+
+## Interruptores (`<leader>u`)
+
+| Tecla | Acción |
+| --- | --- |
+| `<leader>uf` | Formatear al guardar |
+| `<leader>uw` | Ajuste de línea |
+| `<leader>us` | Ortografía |
+| `<leader>ud` | Diagnósticos |
+| `<leader>uh` | Inlay hints |
+| `<leader>uz` | Modo zen |
+| `<leader>ua` | Animaciones (desplazamiento suave y otras) |
+
+Sesiones remotas: cuando Neovim arranca dentro de Escritorio remoto / un
+Cloud PC (`SESSIONNAME` empieza por `RDP`) o por SSH (`SSH_CONNECTION`
+definida), `lua/config/options.lua` pone `vim.g.snacks_animate = false`, así
+que el desplazamiento y las demás animaciones son instantáneos en lugar de
+enviar cada fotograma. `<leader>ua` las vuelve a activar para esa sesión.
+
+## Explorador de archivos (`<leader>e`)
+
+| Tecla | Acción |
+| --- | --- |
+| `<leader>e` | Abre el explorador en la raíz del proyecto |
+| `<leader>E` | Abre el explorador en el directorio de trabajo actual |
+| `H` | Mostrar/ocultar archivos ocultos (dotfiles): **visibles por defecto** |
+| `I` | Mostrar/ocultar archivos ignorados por git (`node_modules`, `target`, ...): ocultos por defecto |
+
+## Pickers (buscar archivos / grep)
+
+| Tecla | Acción |
+| --- | --- |
+| `<a-h>` | Mostrar/ocultar archivos ocultos dentro del picker: **visibles por defecto** |
+| `<a-i>` | Mostrar/ocultar archivos ignorados por git dentro del picker |
+
+Los defaults están en `config/lua/plugins/snacks.lua`.
+
+## Markdown
+
+| Tecla | Acción |
+| --- | --- |
+| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta) |
+| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano) |
+| `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan) |
+| `zl` / `zh` | Desplazarse a la derecha / izquierda por una tabla ancha |
+| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown |
+
+Renderizado (`plugins/markdown.lua`): las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
+
+También se configura ahí: los encabezados llevan un icono y un fondo de todo el ancho; los bloques de código llevan un borde fino más el icono y el nombre del lenguaje; las casillas se dibujan como iconos (el extra de markdown de LazyVim lo desactiva, así que se vuelve a activar); los callouts usan los defaults.
+
+Imágenes (`snacks.image`, activado): WezTerm no puede dibujar imágenes en línea, así que la imagen bajo el cursor se abre en una vista previa flotante (`doc.inline = false`, `doc.float = true`). Los formatos que no son PNG necesitan `magick` (ImageMagick) en el PATH; este repo no lo instala (`mise registry imagemagick` solo lista `aqua:ImageMagick/ImageMagick` y un paquete de conda). `:checkhealth snacks` muestra el soporte de imágenes y si encuentra `magick`.
+
+## Maven (`pom.xml`)
+
+| Tecla | Acción |
+| --- | --- |
+| `gd` / `gf` | Salta al pom del `<module>`, el `<parent>` o la dependencia/plugin bajo el cursor |
+
+## Parsers de Treesitter
+
+LazyVim usa la rama `main` de nvim-treesitter: descarga cada gramática y la
+compila en local. Requisitos (los comprueba `:checkhealth nvim-treesitter`):
+`tar`, `curl`, `tree-sitter-cli` >= 0.26.1 (lo instala la etapa
+`tree-sitter` de este repo, no npm) y un compilador de C.
+
+| Comando | Acción |
+| --- | --- |
+| `:checkhealth nvim-treesitter` | Verifica los requisitos de arriba |
+| `:TSInstall <lang>` | Compila e instala un parser |
+| `:TSUpdate` | Actualiza los parsers instalados |
+| `:TSUninstall <lang>` | Quita un parser (en Windows falla si está cargado; reinicia primero) |
+
+Cómo se elige el compilador de C (`lua/config/options.lua`): si `CC` está
+definida, gana. Si no, si `cl`, `gcc`, `cc` o `clang` están en el PATH, no
+se hace nada. Si no, si `zig` está en el PATH, `CC` se pone a
+`~/.config/nvim/bin/zig-cc.cmd` (Windows) o `zig-cc` (Linux), un wrapper que
+quita el `--target=x86_64-pc-windows-msvc` que pasa la CLI de tree-sitter
+(zig no lo entiende). Esto se define solo dentro de Neovim, nunca como
+variable global.

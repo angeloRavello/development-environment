@@ -1,5 +1,7 @@
 # Azure CLI (`az`) — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Optional tool: not in the menu or `-All`. Install it with
 `pwsh ./main.ps1 -Tool azure-cli` (add `,kubectl` for AKS, see
 [`kubectl/README.md`](../kubectl/README.md)). It comes from mise's portable

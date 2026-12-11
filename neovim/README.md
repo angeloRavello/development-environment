@@ -1,5 +1,7 @@
 # Neovim (LazyVim) — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Quick reference for the shortcuts that are easy to forget. `<leader>` is `Space`.
 Lost? Press `<leader>` and wait — which-key lists every follow-up key.
 Errors at startup, or a broken install: see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

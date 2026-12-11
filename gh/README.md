@@ -1,5 +1,7 @@
 # GitHub CLI (`gh`)
 
+**English** · [Español](README.es.md)
+
 Cheat sheet for authentication. Commands checked against `gh --help` at the installed version (2.100.0).
 
 ## How this repo wires it

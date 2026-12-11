@@ -1,5 +1,7 @@
 # Windows 11 Pro: developer workstation tuning (no admin)
 
+**English** · [Español](README.es.md)
+
 Cheat sheet for cutting background resource usage and getting control over what runs, **using only per-user settings**. Nothing here needs an elevated prompt or UAC consent: every step is the Settings app, an app's own settings, or `HKCU`. Researched 2026-11-30 against Microsoft Learn / Support pages (see "Sources"); checked on Windows 11 build 10.0.26300 from a non-elevated session.
 
 Conventions:

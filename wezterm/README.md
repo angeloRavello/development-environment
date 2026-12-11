@@ -1,5 +1,7 @@
 # WezTerm — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 (`Ctrl+Shift+<letter>`); tmux uses the same letters with `Alt+Shift`
 (`tmux/README.md`).

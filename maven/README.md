@@ -1,5 +1,7 @@
 # maven
 
+**English** · [Español](README.es.md)
+
 Apache Maven, installed with mise or taken from a copy you already have.
 Maven needs a JDK (`JAVA_HOME` or `java` on PATH): `main.ps1` runs the `java`
 stage first.

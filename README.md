@@ -1,5 +1,7 @@
 # development-environment
 
+**English** · [Español](README.es.md)
+
 Dotfiles + bootstrap repo. Two steps set up a brand new Windows 11 or
 Ubuntu/Linux machine with the tools below (all of them, or just the ones
 you pick) - no administrator/root account
@@ -598,6 +600,8 @@ lib/
                     Get-LocalMavenInfo, Set-MiseLink)
 <tool>/
   install.ps1    - installs the tool, deploys its config via Sync-DotLink
+  README.md      - optional English cheat sheet
+  README.es.md   - the same cheat sheet in Spanish
   <config files> - whatever that tool's install.ps1 deploys
 ```
 
@@ -617,6 +621,18 @@ lib/
    `Sync-DotLink` for just the subfolders/files you're overriding -
    always in that order, so the clone exists before your overrides land
    on top of it.
+4. If you write a `<tool>/README.md`, add its translation
+   `<tool>/README.es.md` too (see "Documentation in two languages" below).
+
+## Documentation in two languages
+
+English is the primary language: every `README.md` (and
+`neovim/TROUBLESHOOTING.md`) is the source of truth. Next to it sits a
+`.es.md` with the same structure in Spanish, and the first line under each
+title links to the other language. Commands, key names, shortcuts, paths
+and log messages are not translated: they are what the code prints and
+expects. If a `.es.md` and its English original disagree, the English one
+wins.
 
 ## Gotchas
 

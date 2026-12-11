@@ -1,5 +1,7 @@
 # kubectl + Azure kubelogin — cheat sheet
 
+**English** · [Español](README.es.md)
+
 Optional tool: not in the menu or `-All`. Install it with
 `pwsh ./main.ps1 -Tool kubectl` (for AKS also `azure-cli`:
 `-Tool azure-cli,kubectl`). It installs `kubectl` and Azure `kubelogin`

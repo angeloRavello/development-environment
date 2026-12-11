@@ -1,5 +1,7 @@
 # yazi
 
+**English** · [Español](README.es.md)
+
 Cheat sheet for what this repo configures on top of yazi's defaults, plus
 how to verify the setup. Config lives in `~/.config/yazi` on both OSes.
 

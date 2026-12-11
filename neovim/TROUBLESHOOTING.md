@@ -1,5 +1,7 @@
 # Neovim — troubleshooting a broken install
 
+**English** · [Español](TROUBLESHOOTING.es.md)
+
 Errors at startup show up as notifications and disappear after a few
 seconds. Nothing is lost: every one of them is kept in a history or a log.
 Work through the steps in order and stop at the first one that shows the
