@@ -83,53 +83,86 @@ variables on Windows it is `~/.local/state/nvim-data`).
 
 ## 6. Treesitter parsers: diagnose and fix
 
-nvim-treesitter installs each parser (`:TSInstall <lang>`, `:TSUpdate`, or
-automatically when LazyVim needs one) in five steps. The error names the
-step that failed, so find it in this table:
+A parser (`ninja.so`, `lua.so`, ...) is compiled **once** and loaded from
+disk afterwards. A parser that failed is not installed, so LazyVim tries it
+again **every time nvim starts**: the same errors come back on every start
+until one install finishes. Follow the steps in order.
 
-| Step | What happens | Error | Cause | Fix |
-| --- | --- | --- | --- | --- |
-| 1. Download | `curl` saves `tree-sitter-<lang>.tar.gz` in the cache folder | `Error during download` (`CRYPT_E_NO_REVOCATION_CHECK`, `SSL certificate problem`) | Windows' `curl.exe` behind a proxy or SSL inspection | `.curlrc` row in step 5 |
-| 2. Extract | `tar` unpacks it into `<cache>/tree-sitter-<lang>-tmp` | `Error during tarball extraction` | Truncated download, or the antivirus blocked `tar` | Retry; if it repeats, look for a block in the antivirus console |
-| 3. Rename | The extracted folder is renamed to `<cache>/tree-sitter-<lang>` | `Could not rename temp: EPERM: operation not permitted` | The antivirus is still scanning the new files (it holds them open), or a `tree-sitter-<lang>` folder from a failed attempt could not be deleted | Reset below; if it always fails, ask IT for an antivirus exclusion of `<cache>` |
-| 4. Compile | `tree-sitter build` compiles `parser.so`, holding a lock file while it runs | `Error during "tree-sitter build"` ... `Lock file '...' appears stale` | An earlier build was killed halfway (nvim closed, the antivirus killed the compiler), and its lock file stayed behind; the next build waits 30 seconds for it, then gives up | Delete the lock files (below) |
-| 4. Compile | Same | `Error during "tree-sitter build"` ... `program not found` / compiler errors | No C compiler, or the antivirus blocks `zig cc` | `tree-sitter-cli not found` row in step 5 |
-| 5. Install | `parser.so` is copied to `<data>/site/parser/<lang>.so` | `Error during parser installation` | The old parser is in use by another nvim | Close every nvim and retry |
+### 6.1 Find the error
 
-`<cache>` is `stdpath("cache")` and `<data>` is `stdpath("data")`. With this
-repo's XDG variables on Windows they are `~\.cache\nvim-data` and
-`~\.local\share\nvim-data`; print them with
-`:lua =vim.fn.stdpath("cache")`.
+Run `:TSLog` and read only the lines of the last attempt (old errors stay in
+the log). Find the error here:
 
-### Diagnose
+| Error | Cause | Go to |
+| --- | --- | --- |
+| `Error during download` (`CRYPT_E_NO_REVOCATION_CHECK`, `SSL certificate problem`) | Windows' `curl.exe` behind a proxy or SSL inspection | `.curlrc` row in step 5, then 6.4 |
+| `Error during tarball extraction` | Truncated download, or the antivirus blocked `tar` | 6.3, 6.4 |
+| `Could not rename temp: EPERM: operation not permitted` | The antivirus still holds the extracted files, or a folder from a failed attempt is left | 6.3, 6.4 |
+| `Error during "tree-sitter build"` ... `Lock file '...' appears stale` | An earlier build was killed halfway and left its lock file | 6.2, 6.3, 6.4 |
+| `Error during "tree-sitter build"` ... `program not found` / compiler errors | No C compiler, or the antivirus blocks `zig cc` | `tree-sitter-cli not found` row in step 5 |
+| `Error during parser installation` | Another nvim is using the old parser | Close every nvim, then 6.4 |
 
-| Command | Shows |
-| --- | --- |
-| `:TSLog` | Every install step with its error. Old errors stay in it: only read the lines from your last attempt |
-| `:checkhealth nvim-treesitter` | `tree-sitter` CLI version, C compiler, and the list of installed parsers |
-| `:TSInstall! <lang>` | Reinstalls one parser even if it is already there (`!` = force); watch the messages |
-| `Get-Process tree-sitter, zig -ErrorAction SilentlyContinue` | A build that is still running (then a lock file is not stale: wait) |
+### 6.2 Check which `tree-sitter` nvim uses
 
-If an error comes back right after a reset, something stops the build every
-time. With CrowdStrike, that is the usual suspect: the block is recorded on
-the antivirus side, so ask IT for the event of `tree-sitter.exe`, `zig.exe`,
-`curl.exe` or `tar.exe` at that time.
+Inside nvim:
 
-### Reset a parser
-
-Close **every** nvim first (each one can hold parsers and lock files), then:
-
-```powershell
-# Leftovers of failed installs (here: ninja; use * for every parser)
-Remove-Item -Recurse -Force "$HOME\.cache\nvim-data\tree-sitter-ninja*"
-# Stale lock files: the exact folder is in the error message; usually one of these
-Remove-Item -Recurse -Force "$env:LOCALAPPDATA\tree-sitter\lock" -ErrorAction SilentlyContinue
-Remove-Item -Recurse -Force "$HOME\.cache\tree-sitter\lock" -ErrorAction SilentlyContinue
+```vim
+:lua =vim.fn.exepath("tree-sitter")
 ```
 
-If `Remove-Item` says the file is in use, the antivirus still holds it: wait
-a minute and try again. Then open nvim, run `:TSInstall! ninja`, and wait
-until it says `Language installed` before closing nvim.
+- A path with `mise`: the one this repo installs. Go on to 6.3.
+- A path with `mason\bin`: LazyVim installed its own copy with Mason
+  (it does that when it finds no `tree-sitter` on PATH), and Mason puts it
+  first on nvim's PATH. In `:Mason`, put the cursor on `tree-sitter-cli`
+  and press `X`. Then open a new terminal and check
+  `tree-sitter --version`.
+
+Why the lock file stays: since tree-sitter 0.27 the lock is a normal file
+that `tree-sitter build` deletes when it ends. A build that is killed (nvim
+closed, compiler stopped by the antivirus) leaves it behind, and the next
+build waits 30 seconds for it, then fails.
+
+### 6.3 Clean up
+
+1. Close **every** nvim.
+2. Check that no build is still running (if one is, wait for it):
+
+   ```powershell
+   Get-Process tree-sitter, zig -ErrorAction SilentlyContinue
+   ```
+
+3. Delete the leftovers of the failed install (here `ninja`; use `*` for
+   every parser):
+
+   ```powershell
+   Remove-Item -Recurse -Force "$HOME\.cache\nvim-data\tree-sitter-ninja*"
+   ```
+
+4. Delete the lock files. The exact folder is in the error message; it is
+   usually one of these:
+
+   ```powershell
+   Remove-Item -Recurse -Force "$env:LOCALAPPDATA\tree-sitter\lock" -ErrorAction SilentlyContinue
+   Remove-Item -Recurse -Force "$HOME\.cache\tree-sitter\lock" -ErrorAction SilentlyContinue
+   ```
+
+If `Remove-Item` says a file is in use, the antivirus still holds it: wait a
+minute and run it again.
+
+### 6.4 Reinstall and verify
+
+1. Open nvim and run `:TSInstall! ninja` (`!` = reinstall even if present).
+2. Wait for `Language installed`. Do not close nvim before that.
+3. Run `:checkhealth nvim-treesitter`: the parser is in the list.
+4. Close nvim and open it again: no treesitter message appears.
+
+### 6.5 If it keeps failing
+
+The same error right after a clean-up means something stops the install
+every time. On a corporate machine that is usually the antivirus
+(CrowdStrike): ask IT for the block event of `tree-sitter.exe`, `zig.exe`,
+`curl.exe` or `tar.exe` at that time, or for an exclusion of
+`~\.cache\nvim-data` (`:lua =vim.fn.stdpath("cache")` prints it).
 
 ## 7. Is it fixed?
 
