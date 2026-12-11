@@ -142,6 +142,61 @@ return {
       })
     end,
   },
+  -- Web preview (<leader>cp, LazyVim's markdown extra): open it in Microsoft
+  -- Edge, started directly. The plugin's own opener (and vim.ui.open) go
+  -- through `cmd.exe /c start`, which some company machines block, so
+  -- nothing opened. msedge.exe is looked up in App Paths (the registry key
+  -- Windows' "start msedge" uses; read with reg.exe, no shell), then in
+  -- Edge's usual install folders; if it is not found, or on Linux, the URL
+  -- goes to vim.ui.open (default browser). The URL is always shown in a
+  -- notification, so it can be opened by hand.
+  {
+    "iamcco/markdown-preview.nvim",
+    init = function()
+      local function edge_path()
+        local key = [[\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe]]
+        for _, root in ipairs({ "HKCU", "HKLM" }) do
+          local out = vim.fn.system({ "reg", "query", root .. key, "/ve" })
+          if vim.v.shell_error == 0 then
+            -- "    (Default)    REG_SZ    C:\...\msedge.exe" (label is localized)
+            local path = out:match("REG_SZ%s+([^\r\n]-)%s*\r?\n")
+            if path and vim.fn.executable(path) == 1 then
+              return path
+            end
+          end
+        end
+        for _, var in ipairs({ "ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA" }) do
+          local base = os.getenv(var)
+          if base then
+            local path = vim.fs.joinpath(base, "Microsoft", "Edge", "Application", "msedge.exe")
+            if vim.fn.executable(path) == 1 then
+              return path
+            end
+          end
+        end
+      end
+
+      function _G.devenv_mkdp_open(url)
+        vim.notify("Markdown preview: " .. url, vim.log.levels.INFO)
+        local edge = vim.fn.has("win32") == 1 and edge_path() or nil
+        if edge then
+          vim.system({ edge, url }, { detach = true })
+          return
+        end
+        local _, err = vim.ui.open(url)
+        if err then
+          vim.notify("Markdown preview: could not open a browser (" .. err .. "); open the URL above by hand", vim.log.levels.WARN)
+        end
+      end
+
+      vim.cmd([[
+        function! DevenvMkdpOpen(url) abort
+          call v:lua.devenv_mkdp_open(a:url)
+        endfunction
+      ]])
+      vim.g.mkdp_browserfunc = "DevenvMkdpOpen"
+    end,
+  },
   -- Images, PDFs, LaTeX math and Mermaid diagrams (snacks.image) are OFF:
   -- this setup is for reading code and text. Disabled, snacks never sets the
   -- module up (nothing is loaded at startup or when a markdown file opens),
