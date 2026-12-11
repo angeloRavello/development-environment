@@ -165,6 +165,8 @@ También se configura ahí: los encabezados llevan un icono y un fondo de todo e
 
 Vista web (`<leader>cp`) no hace nada o dice que falta el servidor: el instalador del plugin descarga `markdown-preview-win.exe` (Linux: `markdown-preview-linux`) desde GitHub a `<nvim data>/lazy/markdown-preview.nvim/app/bin`. Un proxy, un firewall o el antivirus pueden bloquear esa descarga o el programa, y el plugin solo recurre a `node` si sus paquetes npm están instalados. `:checkhealth mkdp` dice cuál usaría; `:Lazy build markdown-preview.nvim` reintenta la descarga. El plugin no se actualiza desde 2023. Sin él, `<leader>cv` (Inlyne) muestra el archivo renderizado en su propia ventana.
 
+Los links a otros archivos en la vista del navegador (el selector `English · Español`, `../java/README.es.md`, ...) abren una página `404`: el servidor de la vista previa solo sirve el búfer que se está previsualizando, no el repo. Abre el otro archivo en Neovim (`gf` con el cursor sobre la ruta del link) y presiona `<leader>cp` otra vez; al cambiar de búfer se cierra la vista anterior (el valor predeterminado del plugin `mkdp_auto_close = 1`).
+
 Las imágenes (`snacks.image`) están **desactivadas**: esta configuración es para leer código y texto, así que no se carga nada para imágenes, PDF, LaTeX ni Mermaid. `:checkhealth snacks` igual lista herramientas de imagen que faltan (kitty/wezterm/ghostty, `magick`, `gs`, `pdflatex`, `mmdc`) bajo "Snacks.image": ignóralas.
 
 ## Maven (`pom.xml`)

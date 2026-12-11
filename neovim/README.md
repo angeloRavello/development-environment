@@ -164,6 +164,8 @@ Also set there: headings get an icon and a full-width background; code blocks ge
 
 Web preview (`<leader>cp`) does nothing or says the server is missing: the plugin's installer downloads `markdown-preview-win.exe` (Linux: `markdown-preview-linux`) from GitHub into `<nvim data>/lazy/markdown-preview.nvim/app/bin`. A proxy, firewall or antivirus can block that download or the program, and the plugin falls back to `node` only if its npm packages were installed. `:checkhealth mkdp` says which one it would use; `:Lazy build markdown-preview.nvim` retries the download. The plugin has not been updated since 2023. Without it, `<leader>cv` (Inlyne) shows the rendered file in its own window.
 
+Links to other files in the browser preview (the `English · Español` switcher, `../java/README.md`, ...) open a `404` page: the preview server only serves the buffer being previewed, not the repo. Open the other file in Neovim instead (`gf` with the cursor on the link's path) and press `<leader>cp` again; switching buffers closes the previous preview (the plugin's default `mkdp_auto_close = 1`).
+
 Images (`snacks.image`) are **off**: this setup is for reading code and text, so nothing loads for images, PDFs, LaTeX or Mermaid. `:checkhealth snacks` still lists missing image tools (kitty/wezterm/ghostty, `magick`, `gs`, `pdflatex`, `mmdc`) under "Snacks.image": ignore them.
 
 ## Maven (`pom.xml`)
