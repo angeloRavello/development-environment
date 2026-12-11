@@ -135,7 +135,7 @@ build waits 30 seconds for it, then fails.
    every parser):
 
    ```powershell
-   Remove-Item -Recurse -Force "$HOME\.cache\nvim-data\tree-sitter-ninja*"
+   Remove-Item -Recurse -Force "$HOME\.cache\nvim\tree-sitter-ninja*"
    ```
 
 4. Delete the lock files. The exact folder is in the error message; it is
@@ -162,7 +162,7 @@ The same error right after a clean-up means something stops the install
 every time. On a corporate machine that is usually the antivirus
 (CrowdStrike): ask IT for the block event of `tree-sitter.exe`, `zig.exe`,
 `curl.exe` or `tar.exe` at that time, or for an exclusion of
-`~\.cache\nvim-data` (`:lua =vim.fn.stdpath("cache")` prints it).
+`~\.cache\nvim` (`:lua =vim.fn.stdpath("cache")` prints it).
 
 ## 7. Is it fixed?
 

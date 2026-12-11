@@ -141,7 +141,7 @@ siguiente compilación lo espera 30 segundos y luego falla.
    todos los parsers):
 
    ```powershell
-   Remove-Item -Recurse -Force "$HOME\.cache\nvim-data\tree-sitter-ninja*"
+   Remove-Item -Recurse -Force "$HOME\.cache\nvim\tree-sitter-ninja*"
    ```
 
 4. Borra los archivos de bloqueo. La carpeta exacta está en el mensaje de
@@ -168,7 +168,7 @@ El mismo error justo después de limpiar significa que algo detiene la
 instalación cada vez. En una computadora corporativa normalmente es el
 antivirus (CrowdStrike): pide a TI el evento de bloqueo de `tree-sitter.exe`,
 `zig.exe`, `curl.exe` o `tar.exe` a esa hora, o una exclusión para
-`~\.cache\nvim-data` (`:lua =vim.fn.stdpath("cache")` la muestra).
+`~\.cache\nvim` (`:lua =vim.fn.stdpath("cache")` la muestra).
 
 ## 7. ¿Ya quedó resuelto?
 
