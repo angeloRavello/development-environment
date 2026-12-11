@@ -23,7 +23,7 @@ hay herramienta de orquestación externa" más abajo.)
 | `git` | descarga portable, sin admin | `PortableGit-*-64-bit.7z.exe` de git-for-windows | `apt` (sudo) o manual si no hay sudo |
 | `mise` | zip portable / instalador oficial | `mise-*-windows-x64.zip` | `curl https://mise.run \| sh` |
 | `fonts` | JetBrainsMono Nerd Font de las releases de `ryanoasis/nerd-fonts`, **por usuario** (sin admin): necesaria para los iconos de Neovim/LazyVim; se pone como fuente por defecto en Windows Terminal y WezTerm | `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + registro en `HKCU` | `~/.local/share/fonts` + `fc-cache` |
-| `wezterm` | descarga portable, **siempre nightly** (ver abajo) | `WezTerm-windows-nightly.zip` | `.AppImage` portable, nightly (sin apt, sin sudo) |
+| `wezterm` | descarga portable, **siempre nightly** (ver abajo); se elimina en lugar de instalarse con `CORPORATE__RESTRICTED=true` | `WezTerm-windows-nightly.zip` | `.AppImage` portable, nightly (sin apt, sin sudo) |
 | `atac` | `mise use --global github:Julien-cpsn/ATAC` (el backend genérico de releases de GitHub de mise, no necesita entrada en el registro) | vía mise | vía mise |
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (mismo backend genérico, no necesita entrada en el registro) | vía mise | vía mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | vía mise | vía mise |
@@ -339,10 +339,11 @@ JAVA__DEFAULT=25                              # system default (java/javac, JAVA
 JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
 MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
 YAZI__SHORTCUTS=                              # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9, ";"-separated
+CORPORATE__RESTRICTED=                        # OPTIONAL, may be empty (= false): true on a corporate machine, WezTerm is removed instead of installed
 ```
 
 Cada SO lee solo su propia sección (`WINDOWS__*` en Windows, `LINUX__*` en
-Linux; `GIT__*`, `JAVA__*`, `MAVEN__*` y `YAZI__*` en los dos). Cada valor de
+Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `YAZI__*` y `CORPORATE__*` en los dos). Cada valor de
 directorio puede ser **relativo** (se une con `$HOME`/`%USERPROFILE%`, como
 arriba) o una **ruta absoluta**, p. ej.:
 
@@ -408,6 +409,15 @@ solo verifica la *forma* de cada ruta; una carpeta que no existe se omite
 con un WARN cuando se ejecuta la etapa de yazi, y los números siguen siendo
 consecutivos. Después de cambiarla, ejecuta de nuevo
 `pwsh ./main.ps1 -Tool yazi`. Detalles: [`yazi/README.es.md`](yazi/README.es.md).
+
+**Computadora corporativa (clave opcional).** `CORPORATE__RESTRICTED` es una
+cuarta clave que puede estar vacía o ausente (= `false`). Ponla en `true` en
+una computadora corporativa donde el antivirus/EDR o los permisos
+restringidos estorban: la etapa `wezterm` (elegida en el menú, con
+`-Tool wezterm` o con `-All`) entonces no instala nada y **elimina** WezTerm -
+ver [WezTerm en una computadora corporativa](#wezterm-en-una-computadora-corporativa).
+`prereq` la pregunta una vez (`true`, `false` o Enter = vacío; `-` la borra) y
+rechaza cualquier otro valor.
 En la práctica:
 
 - **`DOWNLOADS_DIR`** acaba conteniendo el `.zip`/`.tar.gz`/`.exe`
@@ -474,6 +484,23 @@ Linux.
   `wezterm` con su ruta en el error. La ubicación antigua
   `~/.local/opt/wezterm` se elimina automáticamente. Una copia en el PATH de
   máquina necesita admin para eliminarse.
+
+### WezTerm en una computadora corporativa
+
+Con `CORPORATE__RESTRICTED=true` en `application.properties`, la etapa
+`wezterm` registra un WARN, no instala nada y elimina lo que encuentra en tus
+carpetas de usuario: `<INSTALL_DIR>/wezterm` y el antiguo
+`~/.local/opt/wezterm` (más sus entradas en el PATH de usuario), las
+descargas `WezTerm-*` en caché en `DOWNLOADS_DIR`, el acceso directo del menú
+Inicio y la carpeta de datos de WezTerm (`~/.local/share/wezterm`, logs y
+sockets del multiplexor). La configuración (`~/.config/wezterm`,
+`~/.wezterm.lua`) se **mueve** a `BACKUP_DIR/<timestamp>/`, no se borra.
+Nunca se cierran ventanas de WezTerm abiertas: una carpeta todavía en uso es
+un WARN, y la siguiente ejecución termina el trabajo. Una copia instalada por
+otro medio (winget, scoop, para toda la máquina) solo se reporta, porque
+quitarla necesita su propio desinstalador o admin. Usa Windows Terminal en su
+lugar: tiene los mismos atajos (ver
+[`windows-terminal/README.es.md`](windows-terminal/README.es.md)).
 
 ## El wrapper de shell `y` de yazi (`cd` rápido al salir)
 

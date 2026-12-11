@@ -6,6 +6,10 @@ Keybindings set in `wezterm.lua`. Same layered scheme as Windows Terminal
 (`Ctrl+Shift+<letter>`); tmux uses the same letters with `Alt+Shift`
 (`tmux/README.md`).
 
+On a corporate machine (`CORPORATE__RESTRICTED=true` in
+`application.properties`) WezTerm is not installed and its stage removes it:
+see [WezTerm on a corporate machine](../README.md#wezterm-on-a-corporate-machine).
+
 ## Panes
 
 | Key | Action |

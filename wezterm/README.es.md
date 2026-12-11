@@ -6,6 +6,10 @@ Atajos definidos en `wezterm.lua`. El mismo esquema por capas que Windows
 Terminal (`Ctrl+Shift+<letra>`); tmux usa las mismas letras con `Alt+Shift`
 (`tmux/README.es.md`).
 
+En una computadora corporativa (`CORPORATE__RESTRICTED=true` en
+`application.properties`) WezTerm no se instala y su etapa lo elimina: ver
+[WezTerm en una computadora corporativa](../README.es.md#wezterm-en-una-computadora-corporativa).
+
 ## Paneles
 
 | Tecla | Acción |

@@ -62,6 +62,9 @@ log "Dotfiles repo: $REPO_ROOT"
 # versions are detected here (java/install.ps1 and maven/install.ps1 do that).
 # A third optional key, YAZI__SHORTCUTS, only has its path SHAPES validated here
 # (absolute Linux path or "~"); yazi/install.ps1 skips folders that don't exist.
+# A fourth optional key, CORPORATE__RESTRICTED, is true or false (empty = false):
+# true marks a corporate machine (antivirus/EDR, restricted permissions) where
+# WezTerm is not installed and is removed by its stage instead.
 # Each path is an absolute Linux path (e.g. "/opt/tools/download") or a
 # relative fragment joined with $HOME - see application.properties.sample.
 #
@@ -86,7 +89,8 @@ REQUIRED_KEYS="$PATH_KEYS GIT__NAME GIT__EMAIL GIT__SSL_VERIFY JAVA__VERSIONS JA
 # The ONLY keys allowed to be empty/absent: local JDK homes (";"-separated), a
 # local Maven home (empty = download them with mise instead) and YAZI__SHORTCUTS
 # (";"-separated folders for yazi's "g 1".."g 9"; empty = no shortcuts).
-OPTIONAL_KEYS="JAVA__LOCAL_PATHS MAVEN__LOCAL_PATH YAZI__SHORTCUTS"
+# CORPORATE__RESTRICTED is optional too: true/false, empty = false.
+OPTIONAL_KEYS="JAVA__LOCAL_PATHS MAVEN__LOCAL_PATH YAZI__SHORTCUTS CORPORATE__RESTRICTED"
 ALL_KEYS="$REQUIRED_KEYS $OPTIONAL_KEYS"
 
 local_paths_error() {
@@ -237,6 +241,15 @@ ask_setting() {
         msg="$(local_paths_error "$key" "$ANSWER")"
         if [ -n "$msg" ]; then log "WARN" "$key: $msg"; continue; fi
         return 0 ;;
+      CORPORATE__RESTRICTED)
+        # Optional: Enter = the shown default (empty when none), "-" clears it.
+        ask "CORPORATE__RESTRICTED (optional: true = corporate machine with antivirus/EDR or restricted permissions, WezTerm is not installed and is removed; false or empty = no; Enter = keep, - clears)" "$default"
+        ANSWER="$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')"
+        [ "$ANSWER" = "-" ] && ANSWER=""
+        case "$ANSWER" in
+          ''|true|false) return 0 ;;
+          *) log "WARN" "CORPORATE__RESTRICTED '$ANSWER' must be true, false or empty."; continue ;;
+        esac ;;
       YAZI__SHORTCUTS)
         # Optional: Enter = the shown default (empty when none), "-" clears it.
         ask "YAZI__SHORTCUTS (optional: up to 9 folders for yazi's g 1..g 9, separated by semicolons; absolute or ~; Enter = none/keep, - clears)" "$default"
@@ -342,7 +355,11 @@ write_config() {
       "" \
       "# OPTIONAL (may be empty = none): up to 9 folders for yazi's g 1 .. g 9, separated" \
       "# by ; - each absolute or starting with ~ (home). Example: ~/projects;/opt/work" \
-      "YAZI__SHORTCUTS=$CUR_YAZI__SHORTCUTS"
+      "YAZI__SHORTCUTS=$CUR_YAZI__SHORTCUTS" \
+      "" \
+      "# OPTIONAL (may be empty = false): true on a corporate machine (antivirus/EDR," \
+      "# restricted permissions) - WezTerm is then not installed, and removed if present." \
+      "CORPORATE__RESTRICTED=$(printf '%s' "$CUR_CORPORATE__RESTRICTED" | tr '[:upper:]' '[:lower:]')"
   } > "$tmp"
   cat "$tmp" > "$CONFIG_FILE"
   rm -f "$tmp"
@@ -365,7 +382,7 @@ default_for() {
   local key="$1" value=""
   [ -f "$CONFIG_FILE" ] && value="$(get_config_value "$key")"
   case "$key" in
-    JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH|YAZI__SHORTCUTS) ;;   # optional: the file's value, else empty
+    JAVA__LOCAL_PATHS|MAVEN__LOCAL_PATH|YAZI__SHORTCUTS|CORPORATE__RESTRICTED) ;;   # optional: the file's value, else empty
     GIT__NAME)  [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.name 2>/dev/null || true)" ;;
     GIT__EMAIL) [ -z "$value" ] && command -v git >/dev/null 2>&1 && value="$(git config --global user.email 2>/dev/null || true)" ;;
     GIT__SSL_VERIFY)
@@ -399,6 +416,10 @@ invalid_keys() {
     if [ "$present" = 0 ]; then [ "${1:-}" = "ask-absent" ] && out="$out $key"; continue; fi
     if [ "$key" = "YAZI__SHORTCUTS" ]; then
       [ -n "$(shortcuts_error "$value")" ] && out="$out $key"
+      continue
+    fi
+    if [ "$key" = "CORPORATE__RESTRICTED" ]; then
+      case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in ''|true|false) ;; *) out="$out $key" ;; esac
       continue
     fi
     [ -n "$(local_paths_error "$key" "$value")" ] && out="$out $key"
@@ -442,12 +463,12 @@ if [ ! -f "$CONFIG_FILE" ]; then
     log "No application.properties yet - answer the questions below (Enter keeps the [default]; every value is required)."
     # shellcheck disable=SC2086
     ask_and_store $ALL_KEYS
-    log "Created $CONFIG_FILE (only the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks) with your answers."
+    log "Created $CONFIG_FILE (only the LINUX__, GIT__, JAVA__, MAVEN__, YAZI__ and CORPORATE__ blocks) with your answers."
   else
     # Sample defaults for this OS's paths; git identity stays empty (the
     # check below then fails by design - it can only be filled in by hand).
     write_config
-    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks)."
+    log "Non-interactive session: created $CONFIG_FILE with the sample's default values (only the LINUX__, GIT__, JAVA__, MAVEN__, YAZI__ and CORPORATE__ blocks)."
   fi
 fi
 
@@ -457,7 +478,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     MISSING="$(invalid_keys ask-absent)"
     EXTRA="$(extra_keys "$CONFIG_FILE")"
     if [ -n "$EXTRA" ] && [ "$EXTRA_WARNED" = 0 ]; then
-      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
+      log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__, YAZI__ and CORPORATE__ blocks (other OS or unknown): ${EXTRA// /, }. They will be REMOVED when the file is saved below."
       EXTRA_WARNED=1
     fi
     if [ -n "$MISSING" ]; then
@@ -479,6 +500,7 @@ if [ "$INTERACTIVE" = 1 ]; then
     printf '  %-24s %s\n' JAVA__LOCAL_PATHS "$(get_config_value JAVA__LOCAL_PATHS)" >&2
     printf '  %-24s %s\n' MAVEN__LOCAL_PATH "$(get_config_value MAVEN__LOCAL_PATH)" >&2
     printf '  %-24s %s\n' YAZI__SHORTCUTS "$(get_config_value YAZI__SHORTCUTS)" >&2
+    printf '  %-24s %s\n' CORPORATE__RESTRICTED "$(get_config_value CORPORATE__RESTRICTED)" >&2
     CHOICE=""
     while [ -z "$CHOICE" ]; do
       ask "Use these settings? [Y/n/e]" "y"
@@ -508,7 +530,7 @@ if [ "$INTERACTIVE" = 1 ]; then
 else
   EXTRA="$(extra_keys "$CONFIG_FILE")"
   if [ -n "$EXTRA" ]; then
-    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__ and YAZI__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
+    log "WARN" "$CONFIG_FILE has key(s) outside the LINUX__, GIT__, JAVA__, MAVEN__, YAZI__ and CORPORATE__ blocks (other OS or unknown): ${EXTRA// /, }. Left untouched (non-interactive); an interactive prereq run removes them."
   fi
   MISSING="$(invalid_keys)"
   if [ -n "$MISSING" ]; then

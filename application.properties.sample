@@ -4,11 +4,11 @@
 # gitignored (it can hold personal data such as your git identity). This
 # sample is a REFERENCE that documents both OS blocks; prereq.ps1 / prereq.sh
 # ask you for the values and write application.properties with ONLY your OS
-# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__*, JAVA__* and
-# MAVEN__* and YAZI__* blocks - prereq keeps only your OS block. Every value is
-# required (main.ps1 refuses to run with an empty one) EXCEPT the three optional
-# keys JAVA__LOCAL_PATHS, MAVEN__LOCAL_PATH and YAZI__SHORTCUTS, which may be
-# absent or empty.
+# block (WINDOWS__* on Windows, LINUX__* on Linux) plus the GIT__*, JAVA__*,
+# MAVEN__*, YAZI__* and CORPORATE__* blocks - prereq keeps only your OS block.
+# Every value is required (main.ps1 refuses to run with an empty one) EXCEPT the
+# four optional keys JAVA__LOCAL_PATHS, MAVEN__LOCAL_PATH, YAZI__SHORTCUTS and
+# CORPORATE__RESTRICTED, which may be absent or empty.
 # Edit application.properties afterwards (or
 # re-run prereq to be asked again); never edit this sample for one machine.
 #
@@ -20,6 +20,7 @@
 #   JAVA__*     JDK versions to install + default (+ optional local JDKs), both OSes
 #   MAVEN__*    optional local Maven, used on both OSes
 #   YAZI__*     optional yazi folder shortcuts (g 1 .. g 9), both OSes
+#   CORPORATE__* optional corporate-machine switch, both OSes
 # Plain text on purpose, not YAML/PSD1: this exact file is read by THREE
 # runtimes - bash (prereq.sh), Windows PowerShell 5.1 (prereq.ps1) and pwsh7
 # (everything else, via lib/common.ps1) - and the first two run before pwsh7
@@ -88,7 +89,15 @@
 # does not exist is skipped with a WARN and the following ones move up (the
 # numbers stay contiguous); entries past the ninth usable one are ignored with
 # a WARN. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`.
-# These three are the ONLY keys allowed to be empty.
+#
+# CORPORATE__RESTRICTED (OPTIONAL, may be empty = false): true or false
+# (case-insensitive, stored lowercase). true marks a corporate machine whose
+# antivirus/EDR or restricted permissions get in the way of some tools. Today
+# that means WezTerm: its stage (`pwsh ./main.ps1 -Tool wezterm`, or -All)
+# installs nothing and removes WezTerm from your user folders instead (install
+# folders, PATH entries, cached downloads, Start Menu shortcut, data folder;
+# the config is moved to BACKUP_DIR). Use Windows Terminal instead.
+# These four are the ONLY keys allowed to be empty.
 #
 # Absolute-path examples (uncomment and adapt in application.properties,
 # not here):
@@ -124,3 +133,7 @@ MAVEN__LOCAL_PATH=
 # Optional, may be empty (no shortcuts). Example:
 #YAZI__SHORTCUTS=~/projects;D:\work\my notes
 YAZI__SHORTCUTS=
+
+# Optional, may be empty (= false). true on a corporate machine: WezTerm is
+# not installed, and removed if present.
+CORPORATE__RESTRICTED=

@@ -89,7 +89,7 @@ $Catalog = @(
   New-CatalogEntry -Name "mise"             -Hard -Description "Tool/version manager; installs most tools below"
   New-CatalogEntry -Name "git"              -Hard -Description "Portable Git (apt on Linux)"
   New-CatalogEntry -Name "fonts"            -Description "JetBrainsMono Nerd Font, per-user"
-  New-CatalogEntry -Name "wezterm"          -Description "WezTerm terminal (nightly) + config"
+  New-CatalogEntry -Name "wezterm"          -Description "WezTerm terminal (nightly) + config; removed instead when CORPORATE__RESTRICTED=true"
   New-CatalogEntry -Name "windows-terminal" -Platform "windows" -Description "Windows Terminal settings and keybindings"
   New-CatalogEntry -Name "atac"             -Needs @("mise") -Description "ATAC API client (TUI)"
   New-CatalogEntry -Name "gh"               -Needs @("mise") -Description "GitHub CLI"

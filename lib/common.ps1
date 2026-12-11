@@ -167,6 +167,15 @@ function Get-AppConfigValue {
   return $config[$Key]
 }
 
+# CORPORATE__RESTRICTED (optional key): $true when application.properties
+# says "true" (any case) - a corporate machine (antivirus/EDR, restricted
+# permissions) where some tools must not be installed (today: WezTerm, whose
+# stage removes it instead). Absent, empty or "false" -> $false.
+function Test-CorporateRestricted {
+  $value = [string](Get-AppConfig)["CORPORATE__RESTRICTED"]
+  return ($value.Trim() -ieq "true")
+}
+
 # Parses the raw JAVA__VERSIONS ("8, 11,17") and JAVA__DEFAULT ("25") strings
 # into [pscustomobject]@{ Versions = [int[]] sorted ascending, no duplicates;
 # Default = [int] }. Throws a clear error when a version is not a positive
@@ -714,7 +723,8 @@ function Test-AppConfigComplete {
     try { $null = ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"] }
     catch { $bad += "JAVA__VERSIONS/JAVA__DEFAULT ($($_.Exception.Message))" }
   }
-  # JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH / YAZI__SHORTCUTS are the OPTIONAL keys: absent
+  # JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH / YAZI__SHORTCUTS (and CORPORATE__RESTRICTED,
+  # below) are the OPTIONAL keys: absent
   # or empty is fine (the tool is downloaded instead). When set, every path
   # must be an existing JDK / Maven home. Which major a JDK is (and that it
   # is in JAVA__VERSIONS) is checked later, by java/install.ps1.
@@ -733,6 +743,10 @@ function Test-AppConfigComplete {
     $shapeError = Get-ShortcutPathShapeError -Path $p
     if ($shapeError) { $bad += "YAZI__SHORTCUTS ($shapeError)" }
   }
+  # CORPORATE__RESTRICTED is optional: absent or empty means false. When set
+  # it must be true or false.
+  $corporate = [string]$config["CORPORATE__RESTRICTED"]
+  if ($corporate.Trim() -and $corporate.Trim() -notmatch '^(?i:true|false)$') { $bad += "CORPORATE__RESTRICTED (must be true or false, or empty)" }
   if ($bad.Count -gt 0) {
     $path = Join-Path (Split-Path -Parent $PSScriptRoot) "application.properties"
     throw "$path is incomplete - fill in: $($bad -join ', '). Re-run prereq.ps1 (Windows) / prereq.sh (Linux) to be asked for them, or edit the file by hand (see application.properties.sample)."

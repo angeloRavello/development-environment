@@ -22,7 +22,7 @@ for that; it was removed - see "Why no external tool" below.)
 | `git` | portable download, no admin | `PortableGit-*-64-bit.7z.exe` from git-for-windows | `apt` (sudo) or manual if no sudo |
 | `mise` | portable zip / official installer | `mise-*-windows-x64.zip` | `curl https://mise.run \| sh` |
 | `fonts` | JetBrainsMono Nerd Font from `ryanoasis/nerd-fonts` releases, **per-user** (no admin) - needed for Neovim/LazyVim icons; set as the default font in Windows Terminal and WezTerm | `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + `HKCU` registration | `~/.local/share/fonts` + `fc-cache` |
-| `wezterm` | portable download, **always nightly** (see below) | `WezTerm-windows-nightly.zip` | portable `.AppImage`, nightly (no apt, no sudo) |
+| `wezterm` | portable download, **always nightly** (see below); removed instead when `CORPORATE__RESTRICTED=true` | `WezTerm-windows-nightly.zip` | portable `.AppImage`, nightly (no apt, no sudo) |
 | `atac` | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed) | via mise | via mise |
 | `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
 | `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
@@ -319,10 +319,11 @@ JAVA__DEFAULT=25                              # system default (java/javac, JAVA
 JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
 MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
 YAZI__SHORTCUTS=                              # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9, ";"-separated
+CORPORATE__RESTRICTED=                        # OPTIONAL, may be empty (= false): true on a corporate machine, WezTerm is removed instead of installed
 ```
 
 Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
-Linux; `GIT__*`, `JAVA__*`, `MAVEN__*` and `YAZI__*` on both). Each directory value can be **relative** (joined
+Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `YAZI__*` and `CORPORATE__*` on both). Each directory value can be **relative** (joined
 with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
@@ -380,6 +381,15 @@ yazi stage turns them into `g 1` .. `g 9` jumps (`Go to <folder name>`).
 is skipped with a WARN when the yazi stage runs, and the numbers stay
 contiguous. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`. Details:
 [`yazi/README.md`](yazi/README.md).
+
+**Corporate machine (optional key).** `CORPORATE__RESTRICTED` is a fourth key
+that may be empty or absent (= `false`). Set it to `true` on a corporate
+machine whose antivirus/EDR or restricted permissions get in the way: the
+`wezterm` stage (picked in the menu, `-Tool wezterm` or `-All`) then installs
+nothing and **removes** WezTerm instead - see
+[WezTerm on a corporate machine](#wezterm-on-a-corporate-machine).
+`prereq` asks for it once (`true`, `false` or Enter = empty; `-` clears) and
+rejects anything else.
 In practice:
 
 - **`DOWNLOADS_DIR`** ends up holding the raw `.zip`/`.tar.gz`/self-extracting
@@ -439,6 +449,21 @@ fetches the **nightly** build instead, on both Windows and Linux.
   stable, winget, scoop) fails the `wezterm` stage with its path in the
   error. The old `~/.local/opt/wezterm` location is removed automatically.
   A copy on the machine PATH needs admin to remove.
+
+### WezTerm on a corporate machine
+
+With `CORPORATE__RESTRICTED=true` in `application.properties`, the `wezterm`
+stage logs a WARN, installs nothing, and removes what it finds in your user
+folders: `<INSTALL_DIR>/wezterm` and the old `~/.local/opt/wezterm` (plus
+their user PATH entries), cached `WezTerm-*` downloads in `DOWNLOADS_DIR`,
+the Start Menu shortcut, and WezTerm's data folder (`~/.local/share/wezterm`,
+logs and mux sockets). The config (`~/.config/wezterm`, `~/.wezterm.lua`) is
+**moved** to `BACKUP_DIR/<timestamp>/`, not deleted. Running WezTerm windows
+are never closed: a folder still in use is a WARN, and the next run finishes
+the job. A copy installed elsewhere (winget, scoop, machine-wide) is only
+reported, since removing it needs its own uninstaller or admin. Use Windows
+Terminal instead: it has the same keybindings (see
+[`windows-terminal/README.md`](windows-terminal/README.md)).
 
 ## yazi's `y` shell wrapper (quick `cd` on quit)
 
