@@ -34,7 +34,6 @@ hay herramienta de orquestación externa" más abajo.)
 | `yazi`                  | `mise use --global yazi` + config + wrapper de shell `y` (ver abajo)                                                                                                                                                                                                                                                                                                                                                                                                        | vía mise                                                      | vía mise                                                                |
 | `lazygit`               | `mise use --global lazygit` (lo usa `<leader>gg` de LazyVim)                                                                                                                                                                                                                                                                                                                                                                                                                | vía mise                                                      | vía mise                                                                |
 | `lazysql`               | `mise use --global aqua:jorgerojas26/lazysql` (cliente SQL de terminal) - [`lazysql/README.es.md`](lazysql/README.es.md)                                                                                                                                                                                                                                                                                                                                                    | vía mise                                                      | vía mise                                                                |
-| `inlyne`                | `mise use --global github:Inlyne-Project/inlyne` (visor de markdown por GPU; sin entrada en registro/aqua) + config desplegada en `%APPDATA%\inlyne\inlyne.toml` - [`inlyne/README.es.md`](inlyne/README.es.md)                                                                                                                                                                                                                                                             | vía mise                                                      | vía mise (necesita las librerías de fontconfig/xkbcommon/wayland o X11) |
 | `tmux`                  | `mise use --global tmux` (registro: `aqua:tmux/tmux-builds`) + config. **Solo Linux**: no hay build nativo para Windows; ahí lo cubre el multiplexor propio de WezTerm                                                                                                                                                                                                                                                                                                      | n/a (no hace nada)                                            | vía mise                                                                |
 | `tree-sitter`           | `mise use --global tree-sitter` (registro: `aqua:tree-sitter/tree-sitter`); nvim-treesitter compila los parsers con él - [`tree-sitter/README.es.md`](tree-sitter/README.es.md)                                                                                                                                                                                                                                                                                             | vía mise                                                      | vía mise                                                                |
 | `node`                  | `mise use --global node@lts` (Mason instala `markdownlint-cli2`, `pyright`, `markdown-toc` con npm)                                                                                                                                                                                                                                                                                                                                                                         | vía mise                                                      | vía mise                                                                |
@@ -208,13 +207,13 @@ las líneas de inicio/fin/tiempo transcurrido de cada etapa.
       (el mismo arreglo que git recibe con `http.schannelCheckRevoke`). Un
       `.curlrc` existente se conserva; solo se agrega esa línea.
    2. **mise**: una dependencia *dura*: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/rumdl/neovim la
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/tree-sitter/rumdl/neovim la
       necesitan. Si esta etapa falla, toda la ejecución se aborta de inmediato
       en lugar de seguir con etapas que no pueden funcionar sin ella.
    3. **git**: también dura: neovim (y los plugins de tmux) necesitan `git`
       en el PATH para clonar/actualizar.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, tree-sitter,
       node, ripgrep, fd, rumdl, neovim**, en ese orden: etapas *blandas*: una falla
       aquí se registra y la ejecución continúa, porque ninguna bloquea a las
       demás. `windows-terminal` no hace nada en Linux y `tmux` no hace nada
@@ -636,8 +635,7 @@ código/la documentación de cada herramienta.
 Sin telemetría ni búsqueda de actualizaciones en: git (portable), fzf,
 zoxide, yazi, tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd,
 rumdl (solo `rumdl vscode` busca actualizaciones; nada de aquí lo ejecuta),
-inlyne (nada en el código; solo descarga las imágenes remotas referenciadas
-por el markdown), Neovim, rustup/cargo, zig, Maven. La telemetría de jdtls
+Neovim, rustup/cargo, zig, Maven. La telemetría de jdtls
 es opcional y está desactivada por defecto. Windows Terminal no tiene un
 ajuste propio: sigue el ajuste de datos de diagnóstico de Windows.
 

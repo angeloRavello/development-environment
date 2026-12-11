@@ -127,21 +127,10 @@ return {
       checkbox = { enabled = true },
     },
     init = function()
-      -- Open the current markdown file in Inlyne (GPU viewer, see
-      -- inlyne/README.md). Inlyne live-reloads on write, so no save needed.
-      -- <leader>cv is only taken by the python extra's VenvSelect, which is
-      -- python-buffer-local, so there is no clash in markdown buffers.
       -- <leader>cT (align tables, see rumdl_tables above) is unused by LazyVim.
       vim.api.nvim_create_autocmd("FileType", {
         pattern = { "markdown" },
         callback = function(ev)
-          vim.keymap.set("n", "<leader>cv", function()
-            if vim.fn.executable("inlyne") ~= 1 then
-              vim.notify("inlyne is not on PATH (run main.ps1 -Tool inlyne)", vim.log.levels.WARN)
-              return
-            end
-            vim.fn.jobstart({ "inlyne", "view", vim.api.nvim_buf_get_name(0) }, { detach = true })
-          end, { buffer = ev.buf, desc = "View in inlyne" })
           vim.keymap.set("n", "<leader>cT", function()
             if vim.fn.executable("rumdl") ~= 1 then
               vim.notify("rumdl is not on PATH (run main.ps1 -Tool rumdl)", vim.log.levels.WARN)

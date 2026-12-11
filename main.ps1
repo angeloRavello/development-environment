@@ -32,7 +32,7 @@
     3. git        - also hard: neovim's install step needs `git` on PATH to
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
+       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, tree-sitter,
        node, ripgrep, fd, rumdl, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
@@ -105,7 +105,6 @@ $Catalog = @(
   New-CatalogEntry -Name "tmux"             -Needs @("mise", "git") -Platform "linux" -Description "tmux + config + plugins"
   New-CatalogEntry -Name "lazygit"          -Needs @("mise") -Description "Git TUI (used by LazyVim)"
   New-CatalogEntry -Name "lazysql"          -Needs @("mise") -Description "Terminal SQL client"
-  New-CatalogEntry -Name "inlyne"           -Needs @("mise") -Description "Inlyne markdown viewer (GPU) + config"
   New-CatalogEntry -Name "tree-sitter"      -Needs @("mise") -Description "tree-sitter CLI (nvim-treesitter builds parsers with it)"
   New-CatalogEntry -Name "node"             -Needs @("mise") -Description "Node.js LTS, global (Mason installs npm packages with it)"
   New-CatalogEntry -Name "ripgrep"          -Needs @("mise") -Command "rg" -Description "ripgrep (rg): Neovim's grep pickers"
