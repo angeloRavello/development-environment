@@ -3,7 +3,7 @@
 [English](README.md) · **Español**
 
 Referencia rápida de los atajos que se olvidan con facilidad. `<leader>` es `Space`.
-¿Perdido? Pulsa `<leader>` y espera: which-key lista todas las teclas que pueden seguir.
+¿Perdido? Presiona `<leader>` y espera: which-key lista todas las teclas que pueden seguir.
 Errores al arrancar, o una instalación rota: ver [TROUBLESHOOTING.es.md](TROUBLESHOOTING.es.md).
 
 ## Comandos para recordar
@@ -89,7 +89,7 @@ Sesiones remotas: cuando Neovim arranca dentro de Escritorio remoto / un
 Cloud PC (`SESSIONNAME` empieza por `RDP`) o por SSH (`SSH_CONNECTION`
 definida), `lua/config/options.lua` pone `vim.g.snacks_animate = false`, así
 que el desplazamiento y las demás animaciones son instantáneos en lugar de
-enviar cada fotograma. `<leader>ua` las vuelve a activar para esa sesión.
+enviar cada cuadro. `<leader>ua` las vuelve a activar para esa sesión.
 
 ## Explorador de archivos (`<leader>e`)
 
@@ -134,7 +134,7 @@ Imágenes (`snacks.image`, activado): WezTerm no puede dibujar imágenes en lín
 ## Parsers de Treesitter
 
 LazyVim usa la rama `main` de nvim-treesitter: descarga cada gramática y la
-compila en local. Requisitos (los comprueba `:checkhealth nvim-treesitter`):
+compila en local. Requisitos (los verifica `:checkhealth nvim-treesitter`):
 `tar`, `curl`, `tree-sitter-cli` >= 0.26.1 (lo instala la etapa
 `tree-sitter` de este repo, no npm) y un compilador de C.
 

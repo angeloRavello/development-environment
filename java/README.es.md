@@ -66,12 +66,12 @@ JAVA__LOCAL_PATHS=C:\developmentApps\jdk-21.0.2;C:\developmentApps\jdk-8u402
   `mise link --force java@local-<N> <path>` la registra (una junction en
   Windows, un symlink en Linux, en
   `~/.local/share/mise/installs/java/local-<N>`). El enlace solo se vuelve a
-  crear cuando apunta a otro sitio.
+  crear cuando apunta a otro lugar.
 - mise nunca modifica ni borra tu directorio. `mise uninstall` de una
-  versión enlazada quita solo el enlace: comprobado en una copia desechable
+  versión enlazada quita solo el enlace: verificado en una copia desechable
   (un JDK falso enlazado como `java@zz-test-99` y desinstalado; el enlace
   desapareció, el destino y sus archivos quedaron intactos).
-- Certificados: el `cacerts` de tu JDK se modifica en su sitio (solo las
+- Certificados: el `cacerts` de tu JDK se modifica directamente (solo las
   entradas `devenv-*`, ver Certificados). Si la ubicación es de solo
   lectura, la etapa registra un `WARN` y continúa.
 - Si la versión mayor de `JAVA__DEFAULT` es local,
@@ -94,7 +94,7 @@ versión):
 Protecciones:
 
 - Solo se tocan nombres que empiezan por `temurin-` o `local-`. Un JDK que
-  mise obtuvo de otro sitio (p. ej. `zulu-17...`) se queda.
+  mise obtuvo de otra fuente (p. ej. `zulu-17...`) se queda.
 - Aquello a lo que resuelve el default nunca está en la lista.
 - No se desinstala nada si falló una instalación/enlace (la etapa se detiene
   antes).
@@ -147,7 +147,7 @@ Para proxies corporativos o CAs internas en las que Java debe confiar.
   (binario). Un archivo PEM con varios certificados (raíz + intermedio)
   importa cada uno.
 - Se importan en el truststore `cacerts` de **todos** los JDKs instalados,
-  incluido cada parche nuevo que se instale después. Solo añades un
+  incluido cada parche nuevo que se instale después. Solo agregas un
   certificado una vez.
 - Alias en el truststore: `devenv-<nombre de archivo>`, en minúsculas (más
   `-1`, `-2`, ... para archivos con varios certificados).
@@ -155,7 +155,7 @@ Para proxies corporativos o CAs internas en las que Java debe confiar.
 
   | Situación | Qué pasa |
   | --- | --- |
-  | Archivo nuevo | Se añade |
+  | Archivo nuevo | Se agrega |
   | Cambió el contenido del archivo | Se reemplaza |
   | Archivo borrado | Se quita de todos los JDKs |
   | Sin cambios | Se omite |
@@ -166,7 +166,7 @@ Para proxies corporativos o CAs internas en las que Java debe confiar.
   certificados pertenecen a la máquina, no a los dotfiles. Se crea vacía en
   la primera ejecución.
 
-### Comprobar que un JDK tiene un certificado
+### Verificar que un JDK tiene un certificado
 
 ```
 keytool -list -alias devenv-<file name> -cacerts -storepass changeit

@@ -2,11 +2,11 @@
 
 [English](README.md) · **Español**
 
-Guía rápida para reducir el consumo de recursos en segundo plano y controlar qué se ejecuta, **usando solo ajustes por usuario**. Nada de esto necesita una consola elevada ni consentimiento de UAC: cada paso es la app Configuración, los ajustes propios de una app, o `HKCU`. Investigado el 2026-11-30 contra páginas de Microsoft Learn / Soporte (ver "Fuentes"); comprobado en Windows 11 build 10.0.26300 desde una sesión sin elevar.
+Guía rápida para reducir el consumo de recursos en segundo plano y controlar qué se ejecuta, **usando solo ajustes por usuario**. Nada de esto necesita una consola elevada ni consentimiento de UAC: cada paso es la app Configuración, los ajustes propios de una app, o `HKCU`. Investigado el 2026-11-30 contra páginas de Microsoft Learn / Soporte (ver "Fuentes"); verificado en Windows 11 build 10.0.26300 desde una sesión sin elevar.
 
 Convenciones:
 
-- **(managed)** = Directiva de grupo / Intune puede sobrescribirlo o bloquearlo en un equipo corporativo. Si un interruptor está en gris o vuelve a su valor después de reiniciar, es una directiva, no un fallo: pregunta a IT en lugar de pelearte con él.
+- **(managed)** = Directiva de grupo / Intune puede sobrescribirlo o bloquearlo en un equipo corporativo. Si un interruptor está en gris o vuelve a su valor después de reiniciar, es una directiva, no una falla: pregunta a IT en lugar de pelearte con él.
 - Las rutas de Configuración son para Windows 11 24H2/25H2 (los nombres de los menús se dejan en inglés, como en la interfaz en inglés). Microsoft mueve las páginas entre versiones; usa el buscador de Configuración si una ruta no coincide.
 - Los cambios para toda la máquina (Dev Drive, exclusiones de Defender, rutas largas, hibernación, servicios, Modo de desarrollador, sudo) necesitan admin y quedan fuera de alcance a propósito.
 
@@ -19,7 +19,7 @@ Aplica los ajustes de registro por usuario de abajo, de forma idempotente. Solo 
 | `windows-optimize` (`pwsh ./main.ps1 -Tool windows-optimize`) | `optimize.ps1`: todos los ajustes de la tabla de abajo |
 | `edge-tabs` (`pwsh ./main.ps1 -Tool edge-tabs`) | `optimize.ps1 -Tweak EdgeTabsAltTab`: solo el ajuste de Edge |
 
- Cada valor que cambia se guarda antes en `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (el directorio de copias de seguridad de `application.properties`).
+ Cada valor que cambia se guarda antes en `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (el directorio de respaldos de `application.properties`).
 
 | Comando | Acción |
 | --- | --- |
@@ -32,25 +32,25 @@ Aplica los ajustes de registro por usuario de abajo, de forma idempotente. Solo 
 
 ### Qué hace cada ajuste
 
-Todos los valores viven bajo `HKCU\Software\Microsoft\Windows\CurrentVersion` (abreviado `CV`). Cada uno es la forma en el registro de un interruptor de Configuración, así que también puedes comprobarlo o deshacerlo ahí. Cierra sesión y vuelve a entrar después (o reinicia el Explorador) para que se apliquen los cambios de Inicio y del Explorador.
+Todos los valores viven bajo `HKCU\Software\Microsoft\Windows\CurrentVersion` (abreviado `CV`). Cada uno es la forma en el registro de un interruptor de Configuración, así que también puedes verificarlo o deshacerlo ahí. Cierra sesión y vuelve a entrar después (o reinicia el Explorador) para que se apliquen los cambios de Inicio y del Explorador.
 
 | Ajuste | Valor de registro (se pone a) | Qué hace | Cómo ayuda |
 | --- | --- | --- | --- |
 | `AdvertisingId` | `CV\AdvertisingInfo` `Enabled` (0) | Desactiva el identificador de publicidad (Settings > Privacy & security > General) | Las apps ya no pueden construir un perfil publicitario tuyo entre apps |
 | `TailoredExperiences` | `CV\Privacy` `TailoredExperiencesWithDiagnosticDataEnabled` (0) | Sin consejos, anuncios ni ofertas personalizados a partir de tus datos de diagnóstico | Menos contenido promocional y menos uso de tus datos |
-| `Transparency` | `CV\Themes\Personalize` `EnableTransparency` (0) | Desactiva los efectos de transparencia acrílico/desenfoque | Menos trabajo de composición de GPU/CPU; la interfaz se nota algo más ágil, sobre todo en portátiles y GPUs integradas |
+| `Transparency` | `CV\Themes\Personalize` `EnableTransparency` (0) | Desactiva los efectos de transparencia acrílico/desenfoque | Menos trabajo de composición de GPU/CPU; la interfaz se nota algo más ágil, sobre todo en laptops y GPUs integradas |
 | `RecentFiles` | `CV\Explorer\Advanced` `Start_TrackDocs` (0) | Sin archivos abiertos recientemente en Inicio, en la página principal del Explorador ni en las jump lists | Menos rastreo y desorden; ya no se muestran rutas de archivos antiguas |
 | `StartRecommendations` | `CV\Explorer\Advanced` `Start_IrisRecommendations` (0) | Sin consejos, accesos directos ni apps nuevas en la zona "Recommended" de Inicio | Menú Inicio más limpio, menos promociones |
-| `AccountNotifications` | `CV\Explorer\Advanced` `Start_AccountNotifications` (0) | Sin avisos de la cuenta Microsoft (copia de seguridad, inicio de sesión) en el menú de perfil de Inicio | Menos interrupciones |
+| `AccountNotifications` | `CV\Explorer\Advanced` `Start_AccountNotifications` (0) | Sin avisos de la cuenta Microsoft (respaldo, inicio de sesión) en el menú de perfil de Inicio | Menos interrupciones |
 | `FileExtensions` | `CV\Explorer\Advanced` `HideFileExt` (0) | El Explorador muestra las extensiones de archivo (`.ps1`, `.exe`, `.json`) | Siempre ves el tipo real del archivo: más seguro, e imprescindible para desarrollar |
 | `HiddenFiles` | `CV\Explorer\Advanced` `Hidden` (1) | El Explorador muestra archivos y carpetas ocultos (`.git`, `.config`, `AppData`) | Los dotfiles y carpetas de config se ven sin cambiar de vista |
 | `EdgeTabsAltTab` | `CV\Explorer\Advanced` `MultiTaskingAltTabFilter` (3) | Alt+Tab y Snap Assist listan solo las ventanas abiertas, no cada pestaña de Edge (Settings > System > Multitasking: "Don't show tabs") | Alt+Tab se mantiene corto y cambia de app, no de pestaña del navegador |
-| `MinimizeAnimation` | `HKCU\Control Panel\Desktop\WindowMetrics` `MinAnimate` ("0", valor de texto) | Sin animación al minimizar o maximizar una ventana; se aplica después de cerrar sesión y volver a entrar | Cambios de estado de ventana instantáneos. Por Escritorio remoto cada fotograma animado se codifica y se envía, así que esto también reduce tráfico y retraso visible |
-| `TaskbarAnimations` | `CV\Explorer\Advanced` `TaskbarAnimations` (0) | Sin animaciones de la barra de tareas (botones que entran deslizándose, miniaturas que aparecen con fundido) | Barra de tareas más ágil; menos fotogramas que enviar en una sesión remota |
+| `MinimizeAnimation` | `HKCU\Control Panel\Desktop\WindowMetrics` `MinAnimate` ("0", valor de texto) | Sin animación al minimizar o maximizar una ventana; se aplica después de cerrar sesión y volver a entrar | Cambios de estado de ventana instantáneos. Por Escritorio remoto cada cuadro animado se codifica y se envía, así que esto también reduce tráfico y retraso visible |
+| `TaskbarAnimations` | `CV\Explorer\Advanced` `TaskbarAnimations` (0) | Sin animaciones de la barra de tareas (botones que entran deslizándose, miniaturas que aparecen con fundido) | Barra de tareas más ágil; menos cuadros que enviar en una sesión remota |
 | `TipsNotifications` | `CV\ContentDeliveryManager` `SubscribedContent-338389Enabled` (0) | Sin notificaciones de "consejos y sugerencias" | Menos interrupciones y popups promocionales |
 | `StartSuggestions` | `CV\ContentDeliveryManager` `SystemPaneSuggestionsEnabled` (0) | Sin sugerencias de apps (apps promocionadas) en Inicio | Menú Inicio más limpio, sin anuncios |
 
-`EdgeTabsAltTab`: el significado de `3` viene de documentación de la comunidad (Winaero, ElevenForum), no de Microsoft. Después de aplicarlo, comprueba que Settings > System > Multitasking muestra "Don't show tabs".
+`EdgeTabsAltTab`: el significado de `3` viene de documentación de la comunidad (Winaero, ElevenForum), no de Microsoft. Después de aplicarlo, verifica que Settings > System > Multitasking muestra "Don't show tabs".
 
 Widgets no está en el script: Windows bloquea las escrituras sin elevar en su valor de registro (`TaskbarDa`). Usa el interruptor de Configuración (sección 5). `core.longpaths` para Git está en el `git/gitconfig` de este repo.
 
@@ -60,7 +60,7 @@ Widgets no está en el script: Windows bloquea las escrituras sin elevar en su v
 2. Desactiva las apps de inicio que no necesitas: Settings > Apps > Startup (o `optimize.ps1 -DisableStartup`).
 3. Evita que OneDrive, Teams y Edge arranquen solos o se ejecuten en segundo plano (sección 8).
 4. Pon los permisos de segundo plano por app en Never para las apps de las que no necesitas notificaciones.
-5. Pon el Power mode en Best performance cuando esté enchufado: Settings > System > Power & battery.
+5. Pon el Power mode en Best performance cuando esté conectado a la corriente: Settings > System > Power & battery.
 6. Desactiva los efectos de transparencia y de animación: Settings > Accessibility > Visual effects.
 7. Indexación de búsqueda: mantén el modo Classic; excluye las carpetas de desarrollo (`node_modules`, `target`, `.git`, `.m2`, `.gradle`).
 8. Privacidad: datos de diagnóstico opcionales desactivados, experiencias personalizadas desactivadas, identificador de publicidad desactivado, sugerencias/consejos desactivados. (managed)
@@ -84,7 +84,7 @@ Widgets no está en el script: Windows bloquea las escrituras sin elevar en su v
 
 Notas:
 
-- (managed) Los agentes corporativos (VPN, EDR, copias de seguridad, gestión) arrancan desde servicios/tareas; déjalos.
+- (managed) Los agentes corporativos (VPN, EDR, respaldos, gestión) arrancan desde servicios/tareas; déjalos.
 - Regla general: desactiva lanzadores, actualizadores, clientes de chat, clientes de almacenamiento en la nube, utilidades de GPU/RGB y apps "ayudantes". Conserva los drivers de audio/touchpad/seguridad y tu gestor de contraseñas.
 - Volver a activar es un solo interruptor, así que desactivar sale barato para probar. Cierra sesión/vuelve a entrar y mide otra vez.
 
@@ -98,7 +98,7 @@ Get-ChildItem ([Environment]::GetFolderPath('Startup'))
 
 | Ajuste | Dónde | Por qué |
 | --- | --- | --- |
-| Power mode | Settings > System > Power & battery > Power mode ("Plugged in" y "On battery" por separado): Best power efficiency / Balanced / Best performance | Best performance con el equipo enchufado evita la limitación agresiva de CPU durante builds/indexación. Por defecto es Balanced. En gris = hay un plan de energía personalizado activo (cambiar de plan puede necesitar admin; déjalo) |
+| Power mode | Settings > System > Power & battery > Power mode ("Plugged in" y "On battery" por separado): Best power efficiency / Balanced / Best performance | Best performance con el equipo conectado a la corriente evita la limitación agresiva de CPU durante builds/indexación. Por defecto es Balanced. En gris = hay un plan de energía personalizado activo (cambiar de plan puede necesitar admin; déjalo) |
 | Tiempos de suspensión/pantalla | Settings > System > Power & battery > Screen, sleep & hibernate timeouts | Evita que la suspensión interrumpa los builds |
 | Utilidades del fabricante | MyASUS / Armoury Crate / Dell / Lenovo Vantage | Pueden sobrescribir tu Power mode; míralo ahí si vuelve a cambiar solo |
 
@@ -179,7 +179,7 @@ sparseVhd=true
 | --- | --- | --- |
 | OneDrive | Settings > Apps > Startup > OneDrive Off, o OneDrive > Settings > Sync and backup > Advanced settings > "Start OneDrive automatically..." Off | La sincronización se pausa cuando no está en ejecución. (managed) |
 | Startup boost de Edge | `edge://settings/system` > "Startup boost" Off | Mantiene un proceso mínimo de Edge vivo después de iniciar sesión |
-| Apps en segundo plano de Edge | `edge://settings/system` > "Continue running background extensions and apps when Microsoft Edge is closed" Off | Comprueba la etiqueta exacta en tu build. (managed) |
+| Apps en segundo plano de Edge | `edge://settings/system` > "Continue running background extensions and apps when Microsoft Edge is closed" Off | Verifica la etiqueta exacta en tu build. (managed) |
 | Teams (nuevo) | Settings > Apps > Startup > Microsoft Teams Off; también Teams > Settings > General > "Auto-start Teams" Off | Teams de trabajo y personal pueden aparecer como dos entradas. (managed) para cuentas de trabajo |
 | Otros lanzadores | La misma lista de inicio, o la opción "iniciar al iniciar sesión" de la propia app | Spotify, Discord, Steam, Adobe, Docker Desktop |
 
@@ -208,9 +208,9 @@ Por Escritorio remoto (Windows 365 Cloud PC, Azure Virtual Desktop) la pantalla 
 
 | Qué | Dónde | Bien / mal |
 | --- | --- | --- |
-| Transporte | Windows App: barra de conexión arriba de la sesión > Connection information | UDP es bueno. TCP añade latencia, sobre todo con pérdida de paquetes. UDP (RDP Shortpath) depende de la red y de IT, no de ti |
+| Transporte | Windows App: barra de conexión arriba de la sesión > Connection information | UDP es bueno. TCP agrega latencia, sobre todo con pérdida de paquetes. UDP (RDP Shortpath) depende de la red y de IT, no de ti |
 | Tiempo de ida y vuelta | El mismo panel | Por debajo de unos 100 ms va bien. Mucho más alto significa distancia o red: pregunta a IT si la región del Cloud PC está cerca de ti |
-| VPN | Tu propia máquina | Una VPN corporativa de túnel completo envía el tráfico de Escritorio remoto a través de ella y añade latencia. Microsoft recomienda excluir el tráfico de Windows 365 / Azure Virtual Desktop de la VPN (split tunnel): pregunta a IT |
+| VPN | Tu propia máquina | Una VPN corporativa de túnel completo envía el tráfico de Escritorio remoto a través de ella y agrega latencia. Microsoft recomienda excluir el tráfico de Windows 365 / Azure Virtual Desktop de la VPN (split tunnel): pregunta a IT |
 
 **2. En la máquina desde la que te conectas:**
 
@@ -237,7 +237,7 @@ Por Escritorio remoto (Windows 365 Cloud PC, Azure Virtual Desktop) la pantalla 
 - **No cambies el archivo de paginación**; déjalo administrado por el sistema.
 - **No ejecutes "limpiadores" de registro, "optimizadores de RAM" ni paquetes "booster".**
 - **No desinstales Edge ni WebView2**: Widgets, Teams, Office y muchas herramientas de desarrollo dependen de ellos. Evita que arranquen solos en su lugar.
-- **No edites a mano valores gestionados por directiva en un portátil corporativo**; vuelven a su valor o marcan el dispositivo.
+- **No edites a mano valores gestionados por directiva en un laptop corporativo**; vuelven a su valor o marcan el dispositivo.
 
 ## Fuentes
 
@@ -257,4 +257,4 @@ Leídas completas (descargadas):
 Solo desde resultados de búsqueda (secundarias):
 
 - https://support.microsoft.com/en-au/windows/power-settings-in-windows-11-0d6a2b6b-2e87-4611-9980-ac9ea2175734 (Power mode)
-- Comprobaciones locales en Windows 11 10.0.26300, sin elevar: valores de registro, acceso de escritura a cada clave que toca `optimize.ps1`.
+- Verificaciones locales en Windows 11 10.0.26300, sin elevar: valores de registro, acceso de escritura a cada clave que toca `optimize.ps1`.

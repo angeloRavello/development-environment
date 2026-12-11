@@ -15,7 +15,7 @@ Primero inicia sesión en Azure (`az login`, ver
 
 | Comando | Acción |
 | --- | --- |
-| `az aks get-credentials -g <resource-group> -n <cluster>` | Añade el clúster a `~/.kube/config` y lo pone como contexto actual |
+| `az aks get-credentials -g <resource-group> -n <cluster>` | Agrega el clúster a `~/.kube/config` y lo pone como contexto actual |
 | `kubelogin convert-kubeconfig -l azurecli` | Reutiliza tu `az login` para kubectl: sin otra ventana de navegador |
 | `kubelogin convert-kubeconfig -l devicecode` | Inicia sesión con un código de dispositivo (modo por defecto) |
 | `kubelogin convert-kubeconfig -l interactive` | Inicia sesión con el navegador |
@@ -41,13 +41,13 @@ usuario.
 | `kubectl exec -it <pod> -n <ns> -- sh` | Shell dentro de un contenedor |
 | `kubectl port-forward svc/<service> 8080:80 -n <ns>` | Acceder a un servicio en `localhost:8080` |
 | `kubectl rollout restart deploy/<name> -n <ns>` | Reiniciar un deployment |
-| `kubectl auth can-i <verb> <resource> -n <ns>` | Comprobar tus permisos |
+| `kubectl auth can-i <verb> <resource> -n <ns>` | Verificar tus permisos |
 
 ## Detrás de un proxy corporativo
 
 kubectl y kubelogin son programas en Go: leen `HTTPS_PROXY`, `HTTP_PROXY` y
 `NO_PROXY` (defínelas como variables de usuario, ver el README de
-azure-cli). Añade a `NO_PROXY` las direcciones del API server de los
+azure-cli). Agrega a `NO_PROXY` las direcciones del API server de los
 clústeres privados. Un proxy solo para un clúster va en el kubeconfig:
 
 ```powershell
@@ -69,7 +69,7 @@ con la CA de la empresa, que la CA del clúster no conoce.
 | Comando | Acción |
 | --- | --- |
 | `pwsh kubectl/trust-corporate-ca.ps1 -DiagnoseOnly` | Imprime la cadena de certificados del API server (contexto actual) y si la CA del kubeconfig la acepta. No cambia nada |
-| `pwsh kubectl/trust-corporate-ca.ps1` | Lo mismo, y después añade los certificados de la CA de la empresa (del almacén de Windows, los que confía el navegador) al `certificate-authority-data` de ese clúster. Antes hace una copia del kubeconfig en `<BACKUP_DIR>/<timestamp>/kubeconfig` |
+| `pwsh kubectl/trust-corporate-ca.ps1` | Lo mismo, y después agrega los certificados de la CA de la empresa (del almacén de Windows, los que confía el navegador) al `certificate-authority-data` de ese clúster. Antes hace una copia del kubeconfig en `<BACKUP_DIR>/<timestamp>/kubeconfig` |
 | `pwsh kubectl/trust-corporate-ca.ps1 -Context <name>` | Otro contexto en lugar del actual |
 
 Se conecta como lo hace kubectl: directamente, o a través de `HTTPS_PROXY`
@@ -86,7 +86,7 @@ proxy con inspección TLS; usa el login de Entra ID
 (`kubelogin convert-kubeconfig -l azurecli`). La solución limpia a largo
 plazo es que IT excluya `*.azmk8s.io` de la inspección SSL.
 
-En Linux sin una CA en el kubeconfig, añade la raíz de la empresa al almacén
+En Linux sin una CA en el kubeconfig, agrega la raíz de la empresa al almacén
 del sistema o apunta `SSL_CERT_FILE` a un bundle PEM que la contenga. Nunca
 uses `--insecure-skip-tls-verify`.
 

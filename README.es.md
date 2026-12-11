@@ -4,7 +4,7 @@
 
 Repo de dotfiles + bootstrap. Dos pasos preparan una máquina nueva con
 Windows 11 o Ubuntu/Linux con las herramientas de abajo (todas, o solo las
-que elijas), sin necesitar una cuenta de administrador/root en ningún sitio
+que elijas), sin necesitar una cuenta de administrador/root en ningún lugar
 donde técnicamente se pueda evitar.
 
 **PowerShell puro, sin herramienta de orquestación externa.** Todos los
@@ -102,7 +102,7 @@ desde la raíz del repo:
 ```
 pwsh ./main.ps1                  # menú interactivo: elige herramientas por número
 pwsh ./main.ps1 -All             # todo, sin interacción
-pwsh ./main.ps1 -Tool lazysql    # una herramienta (se añaden sus dependencias si faltan)
+pwsh ./main.ps1 -Tool lazysql    # una herramienta (se agregan sus dependencias si faltan)
 pwsh ./main.ps1 -Tool neovim,fonts   # varias herramientas (separadas por comas)
 pwsh ./main.ps1 -List            # muestra las herramientas y sale
 pwsh ./main.ps1 -Tool azure-cli,kubectl   # herramientas opcionales: solo se instalan así
@@ -122,7 +122,7 @@ abajo).
 
 ### `application.properties`: configuración por máquina
 
-Dónde quedan las descargas/instalaciones/copias de seguridad, y tu
+Dónde quedan las descargas/instalaciones/respaldos, y tu
 identidad de git, se configura en `application.properties`, en la raíz del
 repo. Es **por máquina y está en el gitignore** (contiene datos
 personales); el `application.properties.sample` versionado contiene valores
@@ -130,7 +130,7 @@ por defecto seguros, relativos a tu carpeta de usuario, y documenta los dos
 bloques de SO como referencia. **`prereq.ps1` / `prereq.sh` lo configuran de
 forma interactiva**, y el archivo que escriben contiene solo el bloque de TU
 SO (`WINDOWS__*` en Windows, `LINUX__*` en Linux) más `GIT__*` y `JAVA__*`,
-con una cabecera corta:
+con un encabezado corto:
 
 - **Archivo ausente:** preguntan, para este SO, `DOWNLOADS_DIR`,
   `INSTALL_DIR`, `BACKUP_DIR`, después `GIT__NAME`, `GIT__EMAIL` y
@@ -150,7 +150,7 @@ con una cabecera corta:
   una ruta es relativa a tu carpeta de usuario o absoluta *para este SO*
   (la forma del otro SO se rechaza y se vuelve a preguntar), y tiene que
   poder crearse y escribirse (sin admin/sudo; se crea y se escribe/borra un
-  archivo temporal para comprobarlo). `GIT__NAME` no puede estar vacío y
+  archivo temporal para verificarlo). `GIT__NAME` no puede estar vacío y
   `GIT__EMAIL` debe contener `@`. `GIT__SSL_VERIFY` debe ser `true` o
   `false` (en cualquier combinación de mayúsculas, se guarda en minúsculas;
   por defecto `true`, y responder `false` muestra una advertencia de
@@ -162,12 +162,12 @@ con una cabecera corta:
   preguntas. Un archivo ausente se genera con los valores por defecto del
   sample, y el script **falla** listando las claves que siguen vacías: la
   identidad de git está vacía en el sample, así que una primera ejecución
-  sin interacción falla a propósito; rellena `application.properties` y
+  sin interacción falla a propósito; completa `application.properties` y
   vuelve a ejecutar. Un archivo existente no se toca (con una advertencia si
   todavía tiene las claves del otro SO).
 - `main.ps1` se niega a ejecutarse hasta que el bloque de este SO, `GIT__*`
   y `JAVA__*` estén completos (así un archivo editado a mano no se salta las
-  comprobaciones); ahí las claves del otro SO solo producen una advertencia.
+  verificaciones); ahí las claves del otro SO solo producen una advertencia.
 
 Ver "Dónde quedan descargas e instalaciones, y tu identidad de git" más
 abajo.
@@ -203,13 +203,13 @@ las líneas de inicio/fin/tiempo transcurrido de cada etapa.
       config de `~/.config/<tool>` igual que hacen por defecto en Linux.
    2. **mise**: una dependencia *dura*: atac/gh/python/rust/zig/java/maven/
       fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim la
-      necesitan. Si esta etapa falla, toda la ejecución se aborta en el acto
+      necesitan. Si esta etapa falla, toda la ejecución se aborta de inmediato
       en lugar de seguir con etapas que no pueden funcionar sin ella.
    3. **git**: también dura: neovim (y los plugins de tmux) necesitan `git`
       en el PATH para clonar/actualizar.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
-      node, ripgrep, fd, neovim**, en ese orden: etapas *blandas*: un fallo
+      node, ripgrep, fd, neovim**, en ese orden: etapas *blandas*: una falla
       aquí se registra y la ejecución continúa, porque ninguna bloquea a las
       demás. `windows-terminal` no hace nada en Linux y `tmux` no hace nada
       en Windows (no hay build nativo; ahí lo cubre el multiplexor propio de
@@ -238,7 +238,7 @@ un `dot.yaml` en la carpeta de cada herramienta que describía sus
   aquí.** Confirmado leyendo el propio código de rotz (`src/config.rs`,
   `src/commands/link.rs`): sus dos únicos modos de enlace son `Symbolic`
   (necesita el Modo de desarrollador de Windows, que a su vez necesita una
-  sesión de admin para activarse; se reprodujo el fallo real: `rotz link`
+  sesión de admin para activarse; se reprodujo la falla real: `rotz link`
   devolviendo "A required privilege is not held by the client (os error
   1314)") y `Hard` (los enlaces duros de archivos fallan directamente en
   cuanto el repo de dotfiles y `$HOME` están en unidades distintas, p. ej.
@@ -270,14 +270,14 @@ lugar de introducir un lenguaje nuevo (p. ej. Python) para unificar, cada
 `$IsWindows`/`$IsLinux` solo donde el SO realmente difiere (el registro de
 Windows frente a `~/.profile` para persistir PATH/variables de entorno,
 `apt` frente a un zip portable para una herramienta concreta, etc.): un
-archivo, un único sitio donde arreglar las cosas, en lugar de dos.
+archivo, un único lugar donde arreglar las cosas, en lugar de dos.
 
-El único sitio donde esto no aplica del todo es el paso de prerrequisitos
+El único lugar donde esto no aplica del todo es el paso de prerrequisitos
 (`prereq.ps1` / `prereq.sh`): pwsh7 lo tiene que instalar *algo*, y ese algo
 no puede ser un script de pwsh7, así que es un bloque pequeño, duplicado a
 propósito y autocontenido de "descargar y extraer pwsh7" (con su propia
 copia mínima de la función de log estándar) en PowerShell 5.1 nativo
-(Windows) y bash (Linux). Todo lo que viene después vive en un único sitio.
+(Windows) y bash (Linux). Todo lo que viene después vive en un único lugar.
 
 ## Formato estándar de log
 
@@ -311,7 +311,7 @@ desde la primera línea que imprime el bootstrap.
 
 ## Dónde quedan descargas e instalaciones, y tu identidad de git (`application.properties`)
 
-Se configura en un único sitio, `application.properties` en la raíz del
+Se configura en un único lugar, `application.properties` en la raíz del
 repo (por máquina, en el gitignore, escrito por `prereq.ps1`/`prereq.sh` a
 partir de tus respuestas; el `application.properties.sample` versionado es
 la referencia con los dos bloques de SO, el archivo real conserva solo el
@@ -351,7 +351,7 @@ de `WINDOWS__` debe tener forma de Windows (letra de unidad o UNC) y un
 valor de `LINUX__` no debe tener letra de unidad. Un valor con la forma
 equivocada, o una clave ausente/vacía para el SO en uso, hace que todos los
 scripts que leen estos valores (`Get-BootstrapPaths` en `lib/common.ps1`, y
-`prereq.ps1`/`prereq.sh` a mano) fallen en el acto con un mensaje claro que
+`prereq.ps1`/`prereq.sh` a mano) fallen de inmediato con un mensaje claro que
 nombra la clave, en lugar de destrozar la ruta en silencio.
 
 **Identidad de git.** El `git/gitconfig` versionado no tiene sección
@@ -399,7 +399,7 @@ que puede estar vacía o ausente: hasta 9 carpetas, separadas por `;`, cada
 una una ruta absoluta para el SO o que empiece por `~` (tu carpeta de
 usuario), p. ej. `~/projects;D:\work\my notes`. La etapa de yazi las
 convierte en saltos `g 1` .. `g 9` (`Go to <nombre de carpeta>`). `prereq`
-solo comprueba la *forma* de cada ruta; una carpeta que no existe se omite
+solo verifica la *forma* de cada ruta; una carpeta que no existe se omite
 con un WARN cuando se ejecuta la etapa de yazi, y los números siguen siendo
 consecutivos. Después de cambiarla, ejecuta de nuevo
 `pwsh ./main.ps1 -Tool yazi`. Detalles: [`yazi/README.es.md`](yazi/README.es.md).
@@ -418,7 +418,7 @@ En la práctica:
   `<INSTALL_DIR>/mise`, `<INSTALL_DIR>/pwsh7`, cada una con el contenido
   completo extraído del archivo de esa herramienta. Cada script de
   instalación localiza su ejecutable dentro de su propia subcarpeta (y lo
-  busca si el archivo anida carpetas) y añade esa subcarpeta al PATH: no se
+  busca si el archivo anida carpetas) y agrega esa subcarpeta al PATH: no se
   copia nada a un directorio `bin` aparte.
 
 Dos excepciones, ambas señaladas en los propios scripts: mise en Linux lo
@@ -455,14 +455,14 @@ Linux.
   nombre significa "ya tengo la última", como hacen todas las demás
   herramientas.
 - `wezterm/install.ps1` además nunca se detiene antes con "ya instalado":
-  vuelve a comprobar y a instalar en cada ejecución del bootstrap.
+  vuelve a verificar y a instalar en cada ejecución del bootstrap.
 - En Linux no hay ninguna ruta por repositorio apt, ni siquiera con sudo: el
   repositorio apt de WezTerm solo tiene builds estables. La ruta del
   AppImage está fijada al build de Ubuntu 20.04 por compatibilidad amplia
   hacia adelante (los builds con un glibc más antiguo en general funcionan
   bien en distros más nuevas).
 - **La instalación falla a menos que acabes de verdad en nightly.**
-  Comprueba que el binario instalado reporta la versión nightly que acaba de
+  Verifica que el binario instalado reporta la versión nightly que acaba de
   descargar, y que una terminal **nueva** resuelve `wezterm` a ese binario
   (primero el PATH de máquina, después el de usuario). Cualquier otra copia
   que ganaría (una estable antigua, winget, scoop) hace fallar la etapa
@@ -472,7 +472,7 @@ Linux.
 
 ## El wrapper de shell `y` de yazi (`cd` rápido al salir)
 
-`yazi/install.ps1` instala yazi con mise *y* añade la
+`yazi/install.ps1` instala yazi con mise *y* agrega la
 [función de shell `y` oficial](https://yazi-rs.github.io/docs/quick-start#shell-wrapper)
 a tu perfil de shell: Windows: el `$PROFILE` de pwsh7; Linux: `~/.bashrc`.
 
@@ -485,7 +485,7 @@ shell real hasta ahí; así `y` (en lugar de `yazi`) es la versión de
 
 Se escribe de forma idempotente entre los marcadores
 `# >>> yazi shell wrapper ... >>>` / `# <<< ... <<<`, y una nueva ejecución
-reemplaza todo lo que hay entre ellos en lugar de añadir un duplicado. En
+reemplaza todo lo que hay entre ellos en lugar de agregar un duplicado. En
 Windows va al perfil de todos los hosts de pwsh7
 (`$PROFILE.CurrentUserAllHosts`, `Documents\PowerShell\profile.ps1`), así
 que `y` también funciona en las terminales de VS Code e IntelliJ; un bloque
@@ -508,14 +508,14 @@ versionado pone `!gh auth git-credential` como credential helper para
 `github.com` y `gist.github.com`. Son las mismas entradas que escribiría
 `gh auth setup-git`, guardadas en el archivo versionado porque `Sync-DotLink`
 vuelve a desplegar `~/.gitconfig` y se perdería todo lo que `setup-git`
-hubiera añadido ahí. El único paso manual, una vez por máquina (flujo
+hubiera agregado ahí. El único paso manual, una vez por máquina (flujo
 interactivo con navegador/código de dispositivo):
 
 ```powershell
 gh auth login -h github.com -p https -w
 ```
 
-Comandos, comprobaciones y solución de problemas (incluido el error de
+Comandos, verificaciones y solución de problemas (incluido el error de
 Schannel de Windows `CRYPT_E_NO_REVOCATION_CHECK`):
 [`gh/README.es.md`](gh/README.es.md).
 
@@ -549,7 +549,7 @@ config que le corresponde (p. ej. `git/install.ps1` despliega
 ver "Por qué no hay herramienta de orquestación externa" arriba para saber
 por qué no es un symlink.
 
-Copiar tiene un coste real: **no hay sincronización en vivo**. Con un
+Copiar tiene un costo real: **no hay sincronización en vivo**. Con un
 symlink, editar un archivo versionado de este repo se ve de inmediato en la
 ruta desplegada; una copia es una foto del momento en que `Sync-DotLink` se
 ejecutó por última vez para ese archivo. Si editas algo en este repo,
@@ -584,7 +584,7 @@ desplegar encima:
 
 Este repo instala y actualiza cada herramienta (con mise o `install.ps1`),
 así que la telemetría y la búsqueda de actualizaciones integradas están
-desactivadas: solo añaden llamadas de red y avisos. Comprobado contra el
+desactivadas: solo agregan llamadas de red y avisos. Verificado contra el
 código/la documentación de cada herramienta.
 
 | Herramienta | Qué hacía por defecto | Se desactiva con |
@@ -614,13 +614,13 @@ máquina nueva.
 ## Toda llamada de red tiene timeout
 
 Cada llamada a `Invoke-WebRequest`/`Invoke-RestMethod` de este repo pasa un
-`-TimeoutSec` explícito, y el único sitio donde un subproceso nativo podría
+`-TimeoutSec` explícito, y el único lugar donde un subproceso nativo podría
 colgarse para siempre (el instalador autoextraíble `.7z.exe` de Git for
 Windows) está protegido con `Start-Process -PassThru` + `WaitForExit(<ms>)`
 y se mata a la fuerza si no termina a tiempo. Sin esto, una conexión
 atascada (sin red, un proxy corporativo, un firewall) colgaría todo el
 bootstrap indefinidamente, sin error y sin pista de dónde se quedó, que es
-lo que hacía este repo antes de añadir estas protecciones.
+lo que hacía este repo antes de agregar estas protecciones.
 
 ## Estructura del repo
 
@@ -628,7 +628,7 @@ Cada carpeta de primer nivel es una herramienta: un `install.ps1` que
 instala la herramienta (con mise o una descarga portable) y, si tiene,
 despliega sus propios archivos de config con `Sync-DotLink`. No hay ningún
 archivo de manifiesto que describa herramientas o dependencias: la tabla de
-herramientas al principio de `main.ps1` es el único sitio que lista cada
+herramientas al principio de `main.ps1` es el único lugar que lista cada
 herramienta, su descripción y sus dependencias duras, en orden de
 instalación.
 
@@ -653,7 +653,7 @@ lib/
   <config files> - lo que despliegue el install.ps1 de esa herramienta
 ```
 
-## Añadir una herramienta nueva
+## Agregar una herramienta nueva
 
 1. Crea `<tool>/install.ps1`. Instala el binario (con mise si está en el
    registro: `Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", "<tool>")`;
@@ -669,7 +669,7 @@ lib/
    llama a `Sync-DotLink` solo para las subcarpetas/archivos que sobrescribes,
    siempre en ese orden, para que el clon exista antes de que tus ajustes
    caigan encima.
-4. Si escribes un `<tool>/README.md`, añade también su traducción
+4. Si escribes un `<tool>/README.md`, agrega también su traducción
    `<tool>/README.es.md` (ver "Documentación en dos idiomas" más abajo).
 
 ## Documentación en dos idiomas
@@ -700,6 +700,6 @@ coinciden, manda el inglés.
   (incluido por el `~/.gitconfig` desplegado). No los pongas en el archivo
   versionado.
 - Si `main.ps1` se ejecuta directamente con Windows PowerShell 5.1 en lugar
-  de `pwsh`, falla en el acto con un error claro (necesita pwsh7; ver
+  de `pwsh`, falla de inmediato con un error claro (necesita pwsh7; ver
   `#Requires -Version 7.0` al principio del archivo) en lugar de fallar de
   forma confusa a mitad de camino.

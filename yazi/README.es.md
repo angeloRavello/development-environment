@@ -15,7 +15,7 @@ dos SO.
 
 ## Saltar a un directorio (menú `g`)
 
-Pulsa `g` y espera para ver el menú completo. `g h`, `g c`, `g d`, `g t`,
+Presiona `g` y espera para ver el menú completo. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` y `g g` son defaults de yazi. El resto vienen de este
 repo.
 
@@ -54,7 +54,7 @@ invertidas de Windows no se lean como escapes). Reglas:
   siempre es `g 2`.
 - Solo se usan 9; el resto se ignora con un WARN.
 - `g 1`..`g 9` no chocan con ningún default de yazi (`g g`, `g h`, `g c`,
-  `g d`, `g <Space>`, `g f`, comprobado contra yazi 26.5.6).
+  `g d`, `g <Space>`, `g f`, verificado contra yazi 26.5.6).
 - El keymap se reconstruye desde el archivo versionado en cada ejecución,
   así que volver a ejecutar nunca duplica entradas. Para cambiar la lista,
   edita la clave y ejecuta `pwsh ./main.ps1 -Tool yazi`.
@@ -78,7 +78,7 @@ está en ese directorio.
    desplegaba en `~/.config/yazi` se ignoraban. `install.ps1` ahora define
    `YAZI_CONFIG_HOME=%USERPROFILE%\.config\yazi` como variable de usuario
    (`HKCU\Environment`, sin admin). Linux ya lee `~/.config/yazi`.
-2. **Copia de seguridad de la config antigua de AppData.** Si existe
+2. **Respaldo de la config antigua de AppData.** Si existe
    `%APPDATA%\yazi\config`, se mueve a
    `<WINDOWS__BACKUP_DIR>/<timestamp>/AppData-yazi-config`. La carpeta
    `state` de yazi que está al lado no se toca. Los saltos hechos a mano que
@@ -96,7 +96,7 @@ está en ese directorio.
    en el PATH.
 4. **`init.lua`** (nuevo, desplegado en `~/.config/yazi/init.lua`) activa el
    `update_db` de zoxide.
-5. **`keymap.toml`** añade `g z`, `g e` y `g w`.
+5. **`keymap.toml`** agrega `g z`, `g e` y `g w`.
 
 ## Cómo probarlo
 
@@ -112,7 +112,7 @@ los cambios de `YAZI_CONFIG_HOME` y del PATH solo llegan a procesos nuevos.
    En Windows, el log de yazi debería mostrar
    `Set-UserEnvVar: YAZI_CONFIG_HOME=...` y, solo en la primera ejecución,
    `Moving legacy ...AppData\Roaming\yazi\config`.
-2. Abre una terminal nueva y comprueba la ruta de la config:
+2. Abre una terminal nueva y verifica la ruta de la config:
    ```
    yazi --debug
    ```
@@ -120,26 +120,26 @@ los cambios de `YAZI_CONFIG_HOME` y del PATH solo llegan a procesos nuevos.
    a `~/.config/yazi/...` y mostrar un tamaño en caracteres, no
    `cannot find the file`. En `Variables`, `YAZI_CONFIG_HOME` debe estar
    definida en Windows.
-3. Comprueba los binarios:
+3. Verifica los binarios:
    ```
    zoxide --version
    fzf --version
    ```
 4. Llena el historial: ejecuta `y`, entra en dos o tres carpetas distintas y
-   sal con `q`. Comprueba que se registraron:
+   sal con `q`. Verifica que se registraron:
    ```
    zoxide query -l
    ```
-5. Salta: abre un panel nuevo, ejecuta `y` y pulsa `g z`. fzf debería listar
-   esas carpetas. Elige una y pulsa `Enter`, después pulsa `q`. El prompt
+5. Salta: abre un panel nuevo, ejecuta `y` y presiona `g z`. fzf debería listar
+   esas carpetas. Elige una y presiona `Enter`, después presiona `q`. El prompt
    de la shell debería estar ahora en esa carpeta.
 6. Con el historial vacío, `g z` muestra "No directory history found". Es lo
    esperado en una máquina nueva hasta que se haya hecho el paso 4.
-7. Solo Windows: pulsa `g` y comprueba que `g C` / `g D` (uno por unidad
+7. Solo Windows: presiona `g` y verifica que `g C` / `g D` (uno por unidad
    fija), `g e` y `g w` aparecen en el menú.
-8. Si `YAZI__SHORTCUTS` está definida, pulsa `g` y comprueba que aparecen
+8. Si `YAZI__SHORTCUTS` está definida, presiona `g` y verifica que aparecen
    `g 1`.. y que cada uno salta a su carpeta.
 
 Para deshacer el cambio de ruta de config en Windows, borra la variable de
-usuario `YAZI_CONFIG_HOME` y restaura la carpeta de la copia de seguridad en
+usuario `YAZI_CONFIG_HOME` y restaura la carpeta del respaldo en
 `%APPDATA%\yazi\config`.

@@ -5,7 +5,7 @@
 La CLI de [tree-sitter](https://github.com/tree-sitter/tree-sitter). Aquí
 existe por un único motivo: nvim-treesitter de LazyVim (rama `main`) compila
 los parsers en local con `tree-sitter build` y requiere `tree-sitter-cli`
->= 0.26.1 (el paquete de npm no vale). Rara vez la ejecutarás a mano.
+>= 0.26.1 (el paquete de npm no sirve). Rara vez la ejecutarás a mano.
 
 ## Cómo la instala este repo
 

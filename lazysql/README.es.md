@@ -8,7 +8,7 @@ SQL Server, SQLite, Oracle, ClickHouse y más, con teclas al estilo vim,
 pestañas y un editor SQL. Upstream lo marca como ALPHA.
 
 Las teclas de abajo son los defaults del README de upstream en la etiqueta
-instalada (v0.7.0). Pulsa `?` dentro de la app para ver la lista completa.
+instalada (v0.7.0). Presiona `?` dentro de la app para ver la lista completa.
 
 ## Cómo lo instala este repo
 
@@ -112,7 +112,7 @@ Deja las contraseñas fuera de `config.toml` con variables de entorno:
 | `f` | Abrir una tabla que referencia la fila actual |
 | `c` | Editar la celda |
 | `C` | Poner la celda a NULL / EMPTY / DEFAULT |
-| `o` / `O` | Añadir una fila nueva / duplicar la fila |
+| `o` / `O` | Agregar una fila nueva / duplicar la fila |
 | `d` | Borrar la fila |
 | `v` / `Space` | Seleccionar un rango de filas / alternar la selección de la fila |
 | `y` | Copiar la celda (o las filas marcadas) |

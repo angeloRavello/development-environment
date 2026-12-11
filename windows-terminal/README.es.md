@@ -55,4 +55,4 @@ distinto modificador.
   la pestaña N) y `Ctrl+Alt+,` (abrir el archivo de defaults). Windows
   reporta `AltGr` como `Ctrl+Alt`, y en la distribución US-International
   `AltGr+1`…`9` / `AltGr+,` escriben `¡ ² ³ ¤ € ¼ ½ ¾ ‘` / `ç`. Este repo no
-  añade ningún atajo con `Ctrl+Alt`.
+  agrega ningún atajo con `Ctrl+Alt`.

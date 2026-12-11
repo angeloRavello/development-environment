@@ -41,12 +41,12 @@ Terminal (`Ctrl+Shift+<letra>`); tmux usa las mismas letras con `Alt+Shift`
 
 Escritorio remoto / Cloud PC: cuando `SESSIONNAME` empieza por `RDP`,
 `wezterm.lua` pone `animation_fps = 1` (por defecto 10), para que las
-animaciones suavizadas no envíen fotogramas extra por la conexión.
+animaciones suavizadas no envíen cuadros extra por la conexión.
 
 `wezterm show-keys` imprime todos los atajos activos. Defaults
 sobrescritos: `Ctrl+Shift+N` (ventana nueva), `Ctrl+Shift+K` (borrar el
 historial), `Ctrl+Shift+L` (overlay de depuración), `Ctrl+Shift+W` (cerrar
 pestaña), `Ctrl+Shift+flechas` (mover el foco). Desactivado: `Ctrl+Alt+"`
 (dividir): `AltGr` se reporta como `Ctrl+Alt` y `AltGr+Shift+'` escribe `¨`
-en US-International; por el mismo motivo no se añade ningún atajo con
+en US-International; por el mismo motivo no se agrega ningún atajo con
 `Ctrl+Alt`.

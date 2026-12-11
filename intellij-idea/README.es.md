@@ -8,7 +8,7 @@ Verificado contra la documentación de JetBrains (ayuda de 2026.2 / 2026.3) y co
 
 ## Script: `disable-plugins.ps1`
 
-Añade grupos de IDs de plugins incluidos a `<config dir>/disabled_plugins.txt` (el directorio de config `IntelliJIdea*` más reciente, salvo que se pase `-ConfigDir`). Solo añade IDs, nunca quita los tuyos. El IDE tiene que estar cerrado. El archivo anterior se copia al directorio de copias de seguridad de `application.properties` (subcarpeta `<timestamp>/`).
+Agrega grupos de IDs de plugins incluidos a `<config dir>/disabled_plugins.txt` (el directorio de config `IntelliJIdea*` más reciente, salvo que se pase `-ConfigDir`). Solo agrega IDs, nunca quita los tuyos. El IDE tiene que estar cerrado. El archivo anterior se copia al directorio de respaldos de `application.properties` (subcarpeta `<timestamp>/`).
 
 | Comando | Acción |
 | --- | --- |
@@ -29,10 +29,10 @@ En el siguiente arranque el IDE avisa si un plugin activo depende de uno que des
 5. **Desactiva la sincronización automática de Maven**: `Settings > Build, Execution, Deployment > Build Tools` (opción Auto-sync), sincroniza a mano desde la ventana de herramientas de Maven.
 6. **Desactiva los plugins incluidos que nunca usas** (stack JS/web, Docker/Kubernetes, desarrollo remoto, Gradle si solo usas Maven, keymaps...): `Settings > Plugins > Installed`. Ver la [tabla de plugins](#plugins).
 7. **Deja `-Xmx` en el valor de fábrica** (2048m en 2026.2) hasta que el indicador de memoria o el aviso de poca memoria digan otra cosa; entonces `Help > Change Memory Settings`.
-8. **Añade el indicador de memoria**: clic derecho en la barra de estado > Memory Indicator.
+8. **Agrega el indicador de memoria**: clic derecho en la barra de estado > Memory Indicator.
 9. **Desactiva la inspección Spelling**: `Settings > Editor > Inspections > Proofreading > Spelling`.
 10. **Desactiva los inlay hints**: `Settings > Editor > Inlay Hints`, o la acción `Toggle Inlay Hints Globally`.
-11. **No instales/actives AI Assistant** (no viene incluido; desactivado por defecto). Añade un archivo `.noai` vacío en la raíz de los proyectos si quieres que esté desactivado del todo.
+11. **No instales/actives AI Assistant** (no viene incluido; desactivado por defecto). Agrega un archivo `.noai` vacío en la raíz de los proyectos si quieres que esté desactivado del todo.
 12. **Antivirus**: excluye la instalación del IDE, `%LOCALAPPDATA%\JetBrains` y los directorios de proyectos/`.m2`. Necesita admin (admin). Ver [Windows](#particularidades-de-windows-y-linux).
 13. **Mantén los proyectos y `~/.m2` en un SSD local**, no en una unidad de red (requisitos del sistema de JetBrains: 3,5 GB de disco, SSD recomendado).
 14. **Linux**: sube `fs.inotify.max_user_watches` si el IDE avisa del límite de watches (admin).
@@ -102,7 +102,7 @@ Plugins incluidos candidatos a desactivar para trabajo backend con Maven/Java. L
 | Gradle: `org.jetbrains.plugins.gradle`, `org.jetbrains.idea.gradle.dsl`, `com.android.tools.gradle.dcl`, `com.intellij.gradle` | Importación/DSL de Gradle | Desactívalo si solo usas Maven; consérvalo si algún proyecto usa Gradle |
 | Keymaps: `com.intellij.plugins.eclipsekeymap`, `com.intellij.plugins.netbeanskeymap`, `com.intellij.plugins.visualstudiokeymap` | Keymaps alternativos | Seguro |
 | Migración: `org.jetbrains.idea.eclipse` | Importación de proyectos de Eclipse | Seguro salvo que importes proyectos de Eclipse |
-| Cobertura/calidad: `Coverage`, `org.jetbrains.qodana`, `org.jetbrains.security.package-checker` | Ejecutor de cobertura, Qodana, comprobación de vulnerabilidades de paquetes | Conserva Coverage si ejecutas cobertura; Qodana y package-checker, seguros |
+| Cobertura/calidad: `Coverage`, `org.jetbrains.qodana`, `org.jetbrains.security.package-checker` | Ejecutor de cobertura, Qodana, verificación de vulnerabilidades de paquetes | Conserva Coverage si ejecutas cobertura; Qodana y package-checker, seguros |
 | ML local: `org.jetbrains.completion.full.line`, `com.intellij.searcheverywhere.ml` | Modelo local de Full Line completion; ordenación por ML en Search Everywhere | Seguro. Full Line es solo de Ultimate según la documentación; desactivarlo puede afectar también a AI Assistant si está instalado |
 | IA/agentes: `com.intellij.mcpServer`, `intellij.debuggerMcp`, `com.intellij.platform.acp` | Servidor MCP, protocolo de cliente de agentes | Seguro si no usas ninguna integración con agentes |
 | Aprendizaje: `training` | IDE Features Trainer | Seguro |
@@ -154,8 +154,8 @@ Desde 2025.3 JetBrains llama a la indexación "project analysis". El escaneo no 
 | Nivel de resaltado por archivo | widget de inspecciones, arriba a la derecha del editor | `None` / `Syntax` / `All Problems` |
 | Reducir el perfil de inspecciones | `Settings > Editor > Inspections` | Desmarca lo que no necesites |
 | Ejecutar el análisis solo antes del commit | Opciones de commit | Pospone el análisis |
-| Ortografía | `Settings > Editor > Inspections > Proofreading > Spelling` | Desactivado = sin comprobación de erratas sobre la marcha |
-| Gramática de los mensajes de commit | `Settings > Editor > Natural Languages > Grammar and Style > Scope` -> desmarca "Commit messages" | Comprobaciones de Grazie |
+| Ortografía | `Settings > Editor > Inspections > Proofreading > Spelling` | Desactivado = sin verificación de erratas sobre la marcha |
+| Gramática de los mensajes de commit | `Settings > Editor > Natural Languages > Grammar and Style > Scope` -> desmarca "Commit messages" | Verificaciones de Grazie |
 | Ortografía en proyectos nuevos | `File > New Projects Setup > Settings for New Projects > Editor > Inspections` | Se aplica a los proyectos que abras después |
 | Inlay hints | `Settings > Editor > Inlay Hints`; acción `Toggle Inlay Hints Globally` | Menos cálculos en el editor |
 | Code vision (usos/herederos) | `Settings > Editor > Inlay Hints > Code vision` (ruta deducida, no está en la página que leí) | Se oculta automáticamente en Power Save Mode |
@@ -171,7 +171,7 @@ Desde 2025.3 JetBrains llama a la indexación "project analysis". El escaneo no 
 |---|---|---|
 | Data sharing | `Settings > Appearance & Behavior > System Settings > Data Sharing` | Builds de release: recopilación desactivada por defecto excepto "Send error reports to JetBrains automatically" (activado). Opciones: informes de errores, estadísticas de uso anónimas, datos detallados relacionados con el código (uso de IA). JetBrains afirma que la recopilación de datos de uso no se puede activar sin una suscripción Ultimate. Desmarca los informes de errores. La telemetría propia de los plugins no está cubierta |
 | Búsqueda de actualizaciones del IDE | `Settings > Appearance & Behavior > System Settings > Check IDE updates` (opción listada ahí) | Las actualizaciones las controlas tú; versión fijada por Toolbox o por instalación manual |
-| Toolbox App frente a independiente | Engranaje de Toolbox | Toolbox gestiona las actualizaciones/vmoptions y añade `-Dide.managed.by.toolbox`; el zip/instalador independiente evita la app extra en segundo plano. Los dos funcionan |
+| Toolbox App frente a independiente | Engranaje de Toolbox | Toolbox gestiona las actualizaciones/vmoptions y agrega `-Dide.managed.by.toolbox`; el zip/instalador independiente evita la app extra en segundo plano. Los dos funcionan |
 | AI Assistant | No incluido, desactivado por defecto (documentación de 2026.2) | `Disable Permanently via Plugin` en el widget de IA, o desinstalarlo en `Settings > Plugins > Installed`. Un archivo `.noai` vacío en la raíz del proyecto = desactivado para ese proyecto. Bloquea `api.jetbrains.ai` y `api.app.prod.grazie.aws.intellij.net` para cortar la red. No está confirmado si el nivel AI Free está disponible para el IDEA unificado gratuito |
 | Full Line completion (modelo local) | `Settings > Editor > General > Code Completion > Inline` -> desmarca "Enable inline completion using language models"; o desactiva el plugin `org.jetbrains.completion.full.line` | Documentación: necesita Ultimate; los modelos de Java/Kotlin vienen con el IDE; se ejecuta en local; necesita AVX2 o se apaga solo. Uso de memoria no documentado |
 | Ordenación por ML en Search Everywhere | plugin `com.intellij.searcheverywhere.ml` | Desactívalo en los plugins |
@@ -188,10 +188,10 @@ Desde 2025.3 JetBrains llama a la indexación "project analysis". El escaneo no 
 | Config (Linux) | `~/.config/JetBrains/IntelliJIdea<ver>` |
 | Cachés/logs (Linux) | `~/.cache/JetBrains/IntelliJIdea<ver>` (`/log`) |
 | Plugins (Linux) | `~/.local/share/JetBrains/IntelliJIdea<ver>` |
-| Aviso de Defender | El IDE ofrece excluir las carpetas del IDE y de los proyectos del análisis en tiempo real de Microsoft Defender. El modo automático muestra un aviso de UAC (admin); sin él, añade las carpetas a mano en Seguridad de Windows > Protección antivirus y contra amenazas > Administrar la configuración > Exclusiones (admin). Usa rutas absolutas, no `%USERPROFILE%`. JetBrains no puede leer la lista de exclusiones de Defender sin admin, así que el aviso puede seguir apareciendo (incidencia IDEA-309894, según un resumen de búsqueda del foro de JetBrains; sin verificar en esta sesión) |
+| Aviso de Defender | El IDE ofrece excluir las carpetas del IDE y de los proyectos del análisis en tiempo real de Microsoft Defender. El modo automático muestra un aviso de UAC (admin); sin él, agrega las carpetas a mano en Seguridad de Windows > Protección antivirus y contra amenazas > Administrar la configuración > Exclusiones (admin). Usa rutas absolutas, no `%USERPROFILE%`. JetBrains no puede leer la lista de exclusiones de Defender sin admin, así que el aviso puede seguir apareciendo (incidencia IDEA-309894, según un resumen de búsqueda del foro de JetBrains; sin verificar en esta sesión) |
 | Carpetas que vale la pena excluir | Carpeta de instalación del IDE, `%LOCALAPPDATA%\JetBrains`, proyectos, `~/.m2`; Defender Dev Drive es la otra opción (función de Microsoft, no verificada aquí) |
-| inotify en Linux | El valor por defecto de `fs.inotify.max_user_watches` suele ser 8192. JetBrains sugiere un archivo adicional como `/etc/sysctl.d/60-jetbrains.conf` con `fs.inotify.max_user_watches = 524288` (un artículo de JetBrains sugería hasta 1048576), después `sudo sysctl --system` y reiniciar el IDE (admin). En Ubuntu 24.04 comprueba que no lo sobrescriba un archivo de `/usr/lib/sysctl.d/` que se ordene después. Verifícalo con `cat /proc/sys/fs/inotify/max_user_watches`. El límite de instancias es aparte: `fs.inotify.max_user_instances` |
-| JDKs de mise | `File > Project Structure > SDKs` -> añade `~/.local/share/mise/installs/java/temurin-<N>` (la junction al último parche, así las actualizaciones de parche siguen funcionando). El propio IDE usa su JBR incluido |
+| inotify en Linux | El valor por defecto de `fs.inotify.max_user_watches` suele ser 8192. JetBrains sugiere un archivo adicional como `/etc/sysctl.d/60-jetbrains.conf` con `fs.inotify.max_user_watches = 524288` (un artículo de JetBrains sugería hasta 1048576), después `sudo sysctl --system` y reiniciar el IDE (admin). En Ubuntu 24.04 verifica que no lo sobrescriba un archivo de `/usr/lib/sysctl.d/` que se ordene después. Verifícalo con `cat /proc/sys/fs/inotify/max_user_watches`. El límite de instancias es aparte: `fs.inotify.max_user_instances` |
+| JDKs de mise | `File > Project Structure > SDKs` -> agrega `~/.local/share/mise/installs/java/temurin-<N>` (la junction al último parche, así las actualizaciones de parche siguen funcionando). El propio IDE usa su JBR incluido |
 | Neovim + IDEA sobre el mismo árbol | Mantén `Sync files on frame activation` ACTIVADO (ver Inspecciones y trabajo en segundo plano) |
 
 ## Diagnóstico
@@ -211,13 +211,13 @@ Desde 2025.3 JetBrains llama a la indexación "project analysis". El escaneo no 
 
 Opciones, con lo que documenta JetBrains:
 
-| Enfoque | Cómo | Coste / comportamiento |
+| Enfoque | Cómo | Costo / comportamiento |
 |---|---|---|
 | Una ventana por servicio | `File > Open` la carpeta del servicio, elige `New Window` | Cada proyecto tiene sus propios módulos, exclusiones, configuraciones de ejecución e índice. Las ventanas de una instancia del IDE se ejecutan en un solo proceso (foro de soporte de JetBrains, no documentación oficial: una JVM, un bloqueo para toda la app; los totales del Administrador de tareas suman todas las ventanas). Un solo `-Xmx` cubre todos los proyectos abiertos |
-| Proyecto paraguas (enlazar varios `pom.xml`) | Ventana de herramientas de Maven > `Link Maven Projects` > selecciona cada `pom.xml` (documentación). Desenlazar: clic derecho > `Unlink Maven Projects (Delete)`; o `Ignore Project` (sigue en la lista, la importación se detiene) | Una ventana, un índice sobre todos los módulos. El coste crece con el total de módulos y dependencias; la navegación y la refactorización entre servicios funcionan. Un proyecto ignorado del que dependen otros pasa a ser una librería (en rojo si no está en el repositorio local: ejecuta `install` en él) |
-| `pom.xml` agregador con `<modules>` en una carpeta padre | Abre el `pom.xml` padre | El mismo coste que el paraguas. Los servicios son repos de git separados, así que la carpeta padre necesitaría su propio repo o quedar sin versionar; no encontré documentación de JetBrains que cubra esta estructura (sin verificar). Mejor enlazar que inventar un pom padre |
+| Proyecto paraguas (enlazar varios `pom.xml`) | Ventana de herramientas de Maven > `Link Maven Projects` > selecciona cada `pom.xml` (documentación). Desenlazar: clic derecho > `Unlink Maven Projects (Delete)`; o `Ignore Project` (sigue en la lista, la importación se detiene) | Una ventana, un índice sobre todos los módulos. El costo crece con el total de módulos y dependencias; la navegación y la refactorización entre servicios funcionan. Un proyecto ignorado del que dependen otros pasa a ser una librería (en rojo si no está en el repositorio local: ejecuta `install` en él) |
+| `pom.xml` agregador con `<modules>` en una carpeta padre | Abre el `pom.xml` padre | El mismo costo que el paraguas. Los servicios son repos de git separados, así que la carpeta padre necesitaría su propio repo o quedar sin versionar; no encontré documentación de JetBrains que cubra esta estructura (sin verificar). Mejor enlazar que inventar un pom padre |
 | Workspace (plugin Multi-Project Workspace) | Plugin del Marketplace; `File > New > Project` o `File > Open` de varios proyectos -> notificación -> `New Workspace` | Ver abajo |
-| Attach (solo ventana de herramientas Files) | `Attach` en el diálogo de apertura | Documentado (ayuda de DataGrip/DataSpell) como añadir la carpeta a la ventana de herramientas Files del proyecto actual, no como módulo de build. Sirve para leer código; sin importación de Maven (deducción mía) |
+| Attach (solo ventana de herramientas Files) | `Attach` en el diálogo de apertura | Documentado (ayuda de DataGrip/DataSpell) como agregar la carpeta a la ventana de herramientas Files del proyecto actual, no como módulo de build. Sirve para leer código; sin importación de Maven (deducción mía) |
 
 La función Workspace (estado según la ayuda de 2026.2 y 2026.3):
 
@@ -234,10 +234,10 @@ Comportamiento del diálogo de apertura (documentado en la ayuda de DataGrip 202
 | Ajuste | Dónde | Valores |
 |---|---|---|
 | Valor por defecto al abrir un proyecto | `Settings > Appearance & Behavior > System Settings > Project > Open project in` | `New window`, `Current window`, `Ask` |
-| Opciones de la pregunta | aparece al abrir un proyecto | `Attach` (lo añade a la ventana de herramientas Files), `New Window`, `This Window` (cierra el proyecto actual) |
+| Opciones de la pregunta | aparece al abrir un proyecto | `Attach` (lo agrega a la ventana de herramientas Files), `New Window`, `This Window` (cierra el proyecto actual) |
 | Atajo al workspace | pon `Open project in` en `Ask`, después `File > Open` | la notificación ofrece `Add to Workspace` |
 
-Git con varias raíces en un proyecto (la documentación leída es escasa): el menú de repositorio de Git / la ventana de herramientas listan todos los repos de un workspace. `Settings > Version Control > Directory Mappings` es el sitio habitual para mapear raíces, pero la documentación que descargué no lo cubre (sin verificar).
+Git con varias raíces en un proyecto (la documentación leída es escasa): el menú de repositorio de Git / la ventana de herramientas listan todos los repos de un workspace. `Settings > Version Control > Directory Mappings` es el lugar habitual para mapear raíces, pero la documentación que descargué no lo cubre (sin verificar).
 
 Recomendación (escenario y enfoque):
 
@@ -245,7 +245,7 @@ Recomendación (escenario y enfoque):
 |---|---|---|
 | Trabajar en un servicio todo el día | Una ventana, solo ese servicio | El índice y el heap más pequeños; sin ruido de otros repos |
 | Dos o tres servicios que se llaman entre sí, cambiando ambos | Un proyecto, `Link Maven Projects` para cada uno; o un Workspace si quieres agrupar Git por repo | Una ventana, navegación y refactorización entre servicios |
-| Muchos servicios (5+) casi siempre de solo lectura | Una ventana por servicio activo; `Attach` o Neovim para el resto | El coste del índice crece con los módulos enlazados; mantén pequeño el conjunto activo |
+| Muchos servicios (5+) casi siempre de solo lectura | Una ventana por servicio activo; `Attach` o Neovim para el resto | El costo del índice crece con los módulos enlazados; mantén pequeño el conjunto activo |
 | Proyecto enlazado que necesitas pero no ahora | `Ignore Project` o `Unload` del workspace, o `Load/Unload Modules` | Los módulos descargados no se indexan ni se compilan (documentación); la importación del proyecto Maven ignorado se detiene |
 | Librerías compartidas consumidas como artefactos Maven | Déjalas fuera del proyecto; `mvn install` en local | Evita indexar fuentes que no editas; o enlaza/ignora solo cuando las edites |
 | Necesitas el mismo servicio en varias ramas | Checkouts separados o worktrees; no los mezcles con workspaces | Ver la advertencia de worktree/multirraíz de arriba |
@@ -257,7 +257,7 @@ Implicaciones de recursos:
 | Heap | Un solo `-Xmx` del IDE (`Help > Change Memory Settings`); el heap del proceso de build es aparte (`Compiler > Shared build process heap size`) | Ayuda oficial |
 | Las ventanas comparten un proceso | Las respuestas del foro de soporte dicen que todas las ventanas de proyectos abiertas comparten una JVM y un bloqueo de aplicación; un proyecto analizándose puede frenar a los demás | Foro de soporte de JetBrains, no documentación |
 | Carpetas excluidas | Por proyecto: marca `target/` etc. como Excluded en cada servicio (se guarda en el `.idea` de ese proyecto) | Ayuda oficial |
-| Índices compartidos | Reutilizan índices de archivos de proyecto entre ordenadores, no entre tus propios proyectos locales; los índices de JDK incluidos cubren los tres JDK LTS más recientes | Ayuda oficial |
+| Índices compartidos | Reutilizan índices de archivos de proyecto entre computadoras, no entre tus propios proyectos locales; los índices de JDK incluidos cubren los tres JDK LTS más recientes | Ayuda oficial |
 | Descargar módulos | `Load/Unload Modules` omite la indexación/compilación de los módulos descargados; las dependencias cruzadas pueden causar errores de compilación | Ayuda oficial |
 | Importador de Maven | `Exclude build directory`, `-Xmx512m` por defecto en el importador | Ayuda oficial |
 | Cierra las ventanas que no usas | Menos índices en memoria | Deducción, sin afirmación oficial |

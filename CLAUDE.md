@@ -107,8 +107,11 @@ English-only.
   heading slug (`../java/README.es.md#certificados`, intellij's
   `#qué-significa-gratis-ahora`). Renaming a Spanish heading means fixing the
   anchors that point at it.
-- Spanish register: neutral, informal `tú` imperative ("ejecuta", "abre"),
-  no regionalisms.
+- Spanish register: Latin American (Mexico/Peru), informal `tú` imperative
+  ("ejecuta", "abre"). Use the Latin American term, not the Spain one:
+  agregar (not añadir), presionar (not pulsar), verificar (not comprobar),
+  respaldo (not copia de seguridad), costo, falla, computadora, laptop,
+  mouse, cuadro (animation frame), lugar (not sitio, except a website).
 
 `lib/common.ps1` functions, all used by `main.ps1` and/or per-tool `install.ps1`:
 - `Write-Log` — the standard log line (see below).

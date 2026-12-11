@@ -15,7 +15,7 @@ problema.
 | `<leader>snh` / `<leader>snl` | Historial de mensajes de Noice / solo el último mensaje |
 | `<leader>sna` | Todos los mensajes que ha visto Noice, incluidos los que ocultó |
 | `:messages` | La lista de mensajes propia de Neovim (`:messages clear` para vaciarla) |
-| `:Lazy` | Gestor de plugins: las entradas en rojo fallaron al instalarse o cargarse; pulsa `L` para el log de actualizaciones |
+| `:Lazy` | Gestor de plugins: las entradas en rojo fallaron al instalarse o cargarse; presiona `L` para el log de actualizaciones |
 | `:Mason` | Instalador de herramientas (servidores LSP, formateadores): los paquetes fallidos aparecen con su error |
 
 Copia el primer ERROR que encuentres: los errores posteriores suelen ser
@@ -23,9 +23,9 @@ consecuencia de él.
 
 ## 2. Ejecutar los health checks
 
-| Comando | Comprueba |
+| Comando | Verifica |
 | --- | --- |
-| `:LazyHealth` | Los plugins, más las comprobaciones propias de cada plugin |
+| `:LazyHealth` | Los plugins, más las verificaciones propias de cada plugin |
 | `:checkhealth` | Todo (lento) |
 | `:checkhealth vim.lsp` (`:LspInfo`) | Qué servidores de lenguaje se conectaron al búfer actual, y por qué no |
 | `:checkhealth mason` | Herramientas que Mason necesita en el PATH (`git`, `curl`, `tar`, `unzip`/`7z`, `node`/`npm`, `java`, `python`) |
@@ -74,7 +74,7 @@ este repo en Windows es `~/.local/state/nvim-data`).
 | --- | --- | --- |
 | Mason: fallan `markdownlint-cli2`, `pyright` o `markdown-toc`; no se encuentra `npm` | Estos tres son paquetes de npm, y Mason usa el `npm` del PATH | `pwsh ./main.ps1 -Tool node` (también lo arrastra `-Tool neovim` cuando no encuentra `node`), abre una terminal nueva y vuelve a abrir nvim: Mason reintenta los paquetes que faltan al arrancar, o ejecuta `:MasonInstall <package>` |
 | `tree-sitter-cli not found` / `program not found` (cl.exe) | No hay CLI de tree-sitter ni compilador de C | `pwsh ./main.ps1 -Tool tree-sitter,zig,neovim` (ver "Parsers de Treesitter" en README.es.md) |
-| jdtls nunca arranca en archivos Java | No hay ningún JDK >= 21 instalado con mise | `pwsh ./main.ps1 -Tool java`; compruébalo con `:checkhealth vim.lsp` |
+| jdtls nunca arranca en archivos Java | No hay ningún JDK >= 21 instalado con mise | `pwsh ./main.ps1 -Tool java`; verifícalo con `:checkhealth vim.lsp` |
 | Fallan los pickers de grep/búsqueda de archivos (`<leader>/`) | `rg` (ripgrep) o `fd` no están en el PATH | `pwsh ./main.ps1 -Tool ripgrep,fd` (también los arrastra `-Tool neovim`), después una terminal nueva |
 | Comportamiento antiguo o errores que ya estaban arreglados | Otro `nvim` va antes en el PATH (scoop, winget) | `Get-Command nvim -All` lista todas las copias; desinstala las que no estén bajo mise |
 | Los cambios de config en el repo no hacen nada | Las configs se copian, no se enlazan | Vuelve a ejecutar `pwsh ./main.ps1 -Tool neovim` |
@@ -86,7 +86,7 @@ este repo en Windows es `~/.local/state/nvim-data`).
    `pwsh ./main.ps1 -Tool neovim`. Cada línea tiene marca de tiempo. Una
    etapa fallida termina con `[ERROR] [neovim]` y aparece como `FAILED` en
    el resumen.
-2. Comprueba qué se usa realmente: `nvim --version` y
+2. Verifica qué se usa realmente: `nvim --version` y
    `Get-Command nvim -All`.
 3. Reinicio limpio (conserva tu config, vuelve a descargar los plugins y las
    herramientas de Mason): cierra nvim, renombra las carpetas de datos y de

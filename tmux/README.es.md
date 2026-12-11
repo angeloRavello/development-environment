@@ -39,7 +39,7 @@ siguiente/anterior, `Alt+H` archivos ocultos en los pickers), y ninguno usa
 | `Ctrl+B` `[` | Modo copia (`q` para salir) |
 | `Ctrl+B` `d` | Desconectarse de la sesión (detach) |
 | `Ctrl+B` `I` / `U` | TPM: instalar / actualizar plugins |
-| Ratón | Clic para enfocar, arrastrar bordes para redimensionar, rueda para desplazarse. Mantén `Shift` para seleccionar texto de forma nativa |
+| Mouse | Clic para enfocar, arrastrar bordes para redimensionar, rueda para desplazarse. Mantén `Shift` para seleccionar texto de forma nativa |
 
 ## Comandos para recordar
 

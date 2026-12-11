@@ -20,7 +20,7 @@ directorios, comandos, historial, etc.
 
 ## Teclas
 
-Defaults de fzf, comprobados contra `fzf --man` (fzf 0.75).
+Defaults de fzf, verificados contra `fzf --man` (fzf 0.75).
 
 | Tecla | Acción |
 | --- | --- |
@@ -49,7 +49,7 @@ Los términos separados por espacios se combinan con AND.
 **En `g z` / `Z` de yazi** fzf se ejecuta con `--exact`, así que un término
 simple ya es una subcadena exacta y `'abc` lo vuelve difuso.
 
-## Comprobación rápida
+## Verificación rápida
 
 ```
 fzf --version

@@ -13,7 +13,7 @@ elegir de una lista.
 - Se instala con `mise use --global zoxide` (`install.ps1`, Windows y
   Linux). Volver a ejecutarlo no hace nada salvo que haya una release más
   nueva.
-- **Sin hook de shell.** `zoxide init` no se añade a `$PROFILE` /
+- **Sin hook de shell.** `zoxide init` no se agrega a `$PROFILE` /
   `~/.bashrc`, así que la shell no tiene comandos `z` / `zi` y un `cd` en la
   shell no registra nada.
 - La base de datos se alimenta **solo desde yazi**: `yazi/init.lua` activa
@@ -48,7 +48,7 @@ Los comandos funcionan desde cualquier shell, incluso sin el hook.
 | `zoxide query -i` | Elige un directorio con fzf y lo imprime |
 | `cd (zoxide query -i)` | pwsh: elige y hace `cd` ahí |
 | `cd "$(zoxide query -i)"` | bash: elige y hace `cd` ahí |
-| `zoxide add <path>` | Añade un directorio o sube su puntuación |
+| `zoxide add <path>` | Agrega un directorio o sube su puntuación |
 | `zoxide remove <path>` | Quita un directorio de la base de datos |
 | `zoxide edit` | Edita la base de datos de forma interactiva |
 

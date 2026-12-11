@@ -23,21 +23,20 @@ MAVEN__LOCAL_PATH=C:\developmentApps\apache-maven-3.9.9
 
 - El enlace es una junction (Windows) / symlink (Linux) en
   `~/.local/share/mise/installs/maven/local-<version>`. Solo se vuelve a
-  crear cuando apunta a otro sitio, así que las nuevas ejecuciones no hacen
+  crear cuando apunta a otro lugar, así que las nuevas ejecuciones no hacen
   nada.
 - `mise` nunca modifica ni borra tu directorio de Maven. `mise uninstall` de
   una versión enlazada quita solo el enlace (verificado en una copia
   desechable).
 - Después de cualquier cambio, ejecuta `pwsh ./main.ps1 -Tool maven`. Lo que
-  ya no se quiere se desinstala, después de que la versión deseada esté en
-  su sitio y puesta como default global:
+  ya no se quiere se desinstala, después de que la versión deseada esté instalada y puesta como default global:
 
   | Situación | Se desinstala |
   | --- | --- |
   | ruta vacía | todo Maven instalado por mise excepto el más nuevo, y todo enlace `local-*` que quede de una ruta anterior |
   | ruta definida | todo Maven instalado por mise (la descarga es peso muerto), y todo enlace `local-*` excepto el actual |
 
-  Un fallo en una versión es un `WARN`; el resto continúa. No se usa
+  Una falla en una versión es un `WARN`; el resto continúa. No se usa
   `mise prune maven`.
 - Necesita un JDK para verificar: el último paso ejecuta `mvn -v` y solo da
   un `WARN` si todavía no hay ninguno.
@@ -63,7 +62,7 @@ Verificado contra `mvn --help` de la 3.9.9.
 | `mvn -P<profile> <goal>` | Activa un perfil |
 | `mvn -q <goal>` / `-X <goal>` / `-e <goal>` | Silencioso / depuración / stack traces completos |
 | `mvn -s <file> <goal>` | Usa otro `settings.xml` de usuario (`-gs` para el global) |
-| `mvn dependency:tree` | Árbol de dependencias (añade `-Dincludes=<groupId>:<artifactId>` para filtrar) |
+| `mvn dependency:tree` | Árbol de dependencias (agrega `-Dincludes=<groupId>:<artifactId>` para filtrar) |
 | `mvn versions:display-dependency-updates` | Versiones más nuevas de las dependencias |
 | `mvn versions:display-plugin-updates` | Versiones más nuevas de los plugins |
 | `mvn help:effective-pom` | El pom después de la herencia y los perfiles |

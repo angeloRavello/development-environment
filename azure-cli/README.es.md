@@ -3,7 +3,7 @@
 [English](README.md) · **Español**
 
 Herramienta opcional: no está en el menú ni en `-All`. Instálala con
-`pwsh ./main.ps1 -Tool azure-cli` (añade `,kubectl` para AKS, ver
+`pwsh ./main.ps1 -Tool azure-cli` (agrega `,kubectl` para AKS, ver
 [`kubectl/README.es.md`](../kubectl/README.es.md)). Viene del zip/tarball
 portable de la release de mise, que incluye su propio Python, así que no
 hace falta admin. La telemetría y la encuesta están desactivadas
@@ -40,7 +40,7 @@ privada.
 | `az account show -o table` | Cuenta, tenant y suscripción actuales |
 | `az account list -o table` | Todas las suscripciones que puedes usar |
 | `az account set -s <name-or-id>` | Cambiar la suscripción por defecto |
-| `az account get-access-token` | Comprobar que el login funciona de verdad (imprime un token) |
+| `az account get-access-token` | Verificar que el login funciona de verdad (imprime un token) |
 
 ## Detrás de un proxy corporativo
 
@@ -69,7 +69,7 @@ Causa: el proxy de la empresa inspecciona el HTTPS. Vuelve a firmar cada
 sitio con el certificado raíz propio de la empresa. El navegador confía en
 esa raíz porque usa el almacén de certificados de Windows, donde IT la
 instaló. `az` no: su Python incluido solo confía en su propia lista
-(`certifi/cacert.pem`). Compruébalo en el navegador: en el portal de Azure,
+(`certifi/cacert.pem`). Verifícalo en el navegador: en el portal de Azure,
 candado > certificado > "Emitido por" (o la parte de arriba de la ruta de
 certificación) muestra tu empresa en lugar de DigiCert o Microsoft.
 
