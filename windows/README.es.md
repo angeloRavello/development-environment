@@ -58,7 +58,7 @@ Widgets no está en el script: Windows bloquea las escrituras sin elevar en su v
 
 1. Mide primero: Administrador de tareas > Startup apps y Processes, ordenado por Memoria/CPU/Disco. Arregla los peores, no todo.
 2. Desactiva las apps de inicio que no necesitas: Settings > Apps > Startup (o `optimize.ps1 -DisableStartup`).
-3. Evita que OneDrive, Teams y Edge arranquen solos o se ejecuten en segundo plano (sección 8); sin chat de Teams al lado en Edge, Efficiency mode activado (sección 11).
+3. Evita que OneDrive, Teams y Edge arranquen solos o se ejecuten en segundo plano (sección 8); sin chat de Teams al lado en Edge, Efficiency mode activado en Edge y en Teams (sección 11).
 4. Pon los permisos de segundo plano por app en Never para las apps de las que no necesitas notificaciones.
 5. Pon el Power mode en Best performance cuando esté conectado a la corriente: Settings > System > Power & battery.
 6. Desactiva los efectos de transparencia y de animación: Settings > Accessibility > Visual effects.
@@ -258,6 +258,7 @@ Los links de un chat de Teams se abren en Edge con ese chat de Teams al lado de 
 | Ajuste | Cómo | Por qué |
 | --- | --- | --- |
 | Ciérralo cuando no lo uses | Teams > Settings > General: "Auto-start Teams" Off y "On close, keep the application running" Off (sección 8) | Los nombres varían según la versión. Si no, sigue corriendo en la bandeja |
+| Efficiency mode, siempre | Teams > Settings > General > Efficiency mode: "Always use efficiency mode" | Reduce el uso de CPU y memoria todo el tiempo, no solo cuando Teams detecta un equipo de pocos recursos. Vuelve a revisarlo después de reinstalar Teams o al pasar a una Cloud PC nueva: es un ajuste de Teams por usuario, ningún script puede ponerlo |
 | Reuniones más livianas | Desactiva los efectos de fondo y el video entrante cuando no los necesites | Los efectos de fondo usan CPU y GPU toda la reunión |
 
 **Por qué no hay script:** Edge lee estos ajustes como directivas desde `HKCU\Software\Policies\Microsoft\Edge` (por ejemplo `HubsSidebarEnabled`), una clave reservada para Group Policy/Intune que un usuario estándar normalmente no puede escribir; y los valores del lado del usuario viven en el archivo `Preferences` de Edge y en los archivos de configuración propios de Teams, que las apps reescriben y cuyo formato cambia entre versiones. El Teams nuevo ya no tiene la opción "Disable GPU hardware acceleration"; las ediciones de `desktop-config.json` que circulan en internet son para el Teams clásico.
@@ -293,4 +294,5 @@ Solo desde resultados de búsqueda (secundarias):
 - https://support.microsoft.com/en-us/edge/learn-about-performance-features-in-microsoft-edge (Efficiency mode, sleeping tabs)
 - https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/hubssidebarenabled (`HubsSidebarEnabled` policy)
 - https://learn.microsoft.com/en-us/answers/questions/4417715/how-to-disable-gpu-hardware-acceleration-in-the-ne (no GPU acceleration toggle in new Teams)
+- https://support.microsoft.com/en-us/office/change-settings-in-teams-b506e8f1-1a96-4cf1-8c6b-b6ed4f424bc7 (Teams Efficiency mode: Settings > General)
 - Verificaciones locales en Windows 11 10.0.26300, sin elevar: valores de registro, acceso de escritura a cada clave que toca `optimize.ps1`.

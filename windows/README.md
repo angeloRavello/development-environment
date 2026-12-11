@@ -58,7 +58,7 @@ Widgets is not in the script: Windows blocks non-elevated writes to its registry
 
 1. Measure first: Task Manager > Startup apps and Processes, sorted by Memory/CPU/Disk. Fix the top offenders, not everything.
 2. Disable unneeded startup apps: Settings > Apps > Startup (or `optimize.ps1 -DisableStartup`).
-3. Stop OneDrive, Teams and Edge from auto-starting or running in the background (section 8); no Teams side chat in Edge, Efficiency mode on (section 11).
+3. Stop OneDrive, Teams and Edge from auto-starting or running in the background (section 8); no Teams side chat in Edge, Efficiency mode on in Edge and Teams (section 11).
 4. Set per-app background permissions to Never for apps you do not need notifications from.
 5. Set Power mode to Best performance when plugged in: Settings > System > Power & battery.
 6. Turn off Transparency effects and Animation effects: Settings > Accessibility > Visual effects.
@@ -258,6 +258,7 @@ Links clicked in a Teams chat open in Edge with that Teams chat beside the page 
 | Setting | How | Why |
 | --- | --- | --- |
 | Close it when you are not using it | Teams > Settings > General: "Auto-start Teams" Off and "On close, keep the application running" Off (section 8) | Labels vary by version. Otherwise it keeps running in the tray |
+| Efficiency mode, always | Teams > Settings > General > Efficiency mode: "Always use efficiency mode" | Reduces CPU and memory use all the time, not only when Teams detects a low-resource device. Re-check it after reinstalling Teams or moving to a new Cloud PC: it is a per-user Teams setting, no script can set it |
 | Lighter meetings | Turn off background effects and incoming video when you do not need them | Background effects use CPU and GPU all meeting long |
 
 **Why there is no script:** Edge reads these settings as policies from `HKCU\Software\Policies\Microsoft\Edge` (for example `HubsSidebarEnabled`), a key reserved for Group Policy/Intune that a standard user normally cannot write; and the user-side values live in Edge's `Preferences` file and Teams' own settings files, which the apps rewrite and whose format changes between versions. New Teams no longer has the "Disable GPU hardware acceleration" option; the `desktop-config.json` edits found online are for classic Teams.
@@ -293,4 +294,5 @@ From search results only (secondary):
 - https://support.microsoft.com/en-us/edge/learn-about-performance-features-in-microsoft-edge (Efficiency mode, sleeping tabs)
 - https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/hubssidebarenabled (`HubsSidebarEnabled` policy)
 - https://learn.microsoft.com/en-us/answers/questions/4417715/how-to-disable-gpu-hardware-acceleration-in-the-ne (no GPU acceleration toggle in new Teams)
+- https://support.microsoft.com/en-us/office/change-settings-in-teams-b506e8f1-1a96-4cf1-8c6b-b6ed4f424bc7 (Teams Efficiency mode: Settings > General)
 - Local checks on Windows 11 10.0.26300, non-elevated: registry values, write access to every key `optimize.ps1` touches.
