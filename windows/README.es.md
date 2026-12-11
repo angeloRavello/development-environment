@@ -84,7 +84,7 @@ Widgets no está en el script: Windows bloquea las escrituras sin elevar en su v
 
 ### Lo que el script no puede hacer
 
-Los ajustes dentro de Edge y Teams (modo de eficiencia, el chat lateral de Teams, pestañas suspendidas) no se pueden poner con un script sin admin: ver "Qué puede hacer un script" en [Edge](edge/README.es.md#5-qué-puede-hacer-un-script) y [Teams](teams/README.es.md#5-qué-puede-hacer-un-script). Las entradas de inicio de Edge y OneDrive son entradas `Run` normales, así que `-DisableStartup` las maneja; el Teams nuevo usa una tarea de inicio, que todavía no maneja.
+Los ajustes dentro de Edge y Teams (modo de eficiencia, el chat lateral de Teams, pestañas suspendidas) no se pueden poner con un script sin admin: ver "Qué puede hacer un script" en [Edge](edge/README.es.md#5-qué-puede-hacer-un-script) y [Teams](teams/README.es.md#5-qué-puede-hacer-un-script). Las entradas de inicio de Edge y OneDrive son entradas `Run` normales, así que `-DisableStartup` las maneja; el Teams nuevo usa una tarea de inicio, que no maneja: desactívala a mano.
 
 ## Qué no hacer
 

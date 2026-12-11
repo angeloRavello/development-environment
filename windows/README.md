@@ -84,7 +84,7 @@ Widgets is not in the script: Windows blocks non-elevated writes to its registry
 
 ### What the script cannot do
 
-Settings inside Edge and Teams (efficiency mode, the Teams side chat, sleeping tabs) are not scriptable without admin: see "What a script can do" in [Edge](edge/README.md#5-what-a-script-can-do) and [Teams](teams/README.md#5-what-a-script-can-do). Edge's and OneDrive's sign-in entries are normal `Run` entries, so `-DisableStartup` handles them; new Teams uses a startup task, which it does not handle yet.
+Settings inside Edge and Teams (efficiency mode, the Teams side chat, sleeping tabs) are not scriptable without admin: see "What a script can do" in [Edge](edge/README.md#5-what-a-script-can-do) and [Teams](teams/README.md#5-what-a-script-can-do). Edge's and OneDrive's sign-in entries are normal `Run` entries, so `-DisableStartup` handles them; new Teams uses a startup task, which it does not handle: turn that one off by hand.
 
 ## Do not do
 
