@@ -92,12 +92,20 @@ return {
   --   anti_conceal off     -> the cursor line stays rendered too (default:
   --                           shown raw so it can be edited in place)
   --   preset = "round"     -> rounded borders, easier to read
+  --   win_options          -> raw view shows every character (see below)
   {
     "MeanderingProgrammer/render-markdown.nvim",
     opts = {
       render_modes = true,
       anti_conceal = { enabled = false },
       pipe_table = { preset = "round" },
+      -- Raw view (<leader>um off): conceal off, so the backticks of inline
+      -- code and the ** / _ of bold/italic stay visible and a raw table
+      -- lines up character for character. render-markdown restores this
+      -- "default" when it stops rendering; without it, it restores
+      -- LazyVim's global conceallevel = 2, which hides that markup and
+      -- makes aligned tables look misaligned. Rendered view keeps 3.
+      win_options = { conceallevel = { default = 0, rendered = 3 } },
       -- Headings: icon replacing the "#" markers + a background that spans
       -- the whole window width (the plugin's defaults, pinned here so a
       -- plugin update can't change how headings look).

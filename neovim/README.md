@@ -148,20 +148,23 @@ Defaults live in `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Key          | Action                                                                                                                                                                 |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                                                                                               |
-| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text)                                                                                                          |
-| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                                                                                           |
-| `zl` / `zh`  | Scroll right / left through a wide table                                                                                                                               |
-| `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only                                                                  |
-| `<leader>cT` | Align every table in the file (pipes in one column; nothing else changes). On demand only, never on save. Needs `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); undo with `u` |
+| Key          | Action                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                                                                                                                                                                    |
+| `<leader>um` | Toggle render-markdown. Off = raw text with every character shown (backticks, `**`), so aligned tables line up                                                                                                                              |
+| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                                                                                                                                                                |
+| `zl` / `zh`  | Scroll right / left through a wide table                                                                                                                                                                                                    |
+| `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only                                                                                                                                       |
+| `<leader>cp` | Preview in the web browser (markdown-preview.nvim, from LazyVim's markdown extra), live while you edit; again to stop. Markdown buffers only. Its server is a separate program the plugin downloads on install: if nothing opens, see below |
+| `<leader>cT` | Align every table in the file (pipes in one column; nothing else changes). On demand only, never on save. Needs `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); undo with `u`                                                                      |
 
 Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
 
 Also set there: headings get an icon and a full-width background; code blocks get a thin border plus the language icon and name; checkboxes are rendered as icons (LazyVim's markdown extra turns this off, so it is re-enabled); callouts use the defaults.
 
-Images (`snacks.image`, enabled): WezTerm cannot draw images inline, so the image under the cursor opens in a floating preview (`doc.inline = false`, `doc.float = true`). Non-PNG formats need `magick` (ImageMagick) on PATH; this repo does not install it (`mise registry imagemagick` only lists `aqua:ImageMagick/ImageMagick` and a conda package). `:checkhealth snacks` shows image support and whether `magick` is found.
+Web preview (`<leader>cp`) does nothing or says the server is missing: the plugin's installer downloads `markdown-preview-win.exe` (Linux: `markdown-preview-linux`) from GitHub into `<nvim data>/lazy/markdown-preview.nvim/app/bin`. A proxy, firewall or antivirus can block that download or the program, and the plugin falls back to `node` only if its npm packages were installed. `:checkhealth mkdp` says which one it would use; `:Lazy build markdown-preview.nvim` retries the download. The plugin has not been updated since 2023. Without it, `<leader>cv` (Inlyne) shows the rendered file in its own window.
+
+Images (`snacks.image`) are **off**: this setup is for reading code and text, so nothing loads for images, PDFs, LaTeX or Mermaid. `:checkhealth snacks` still lists missing image tools (kitty/wezterm/ghostty, `magick`, `gs`, `pdflatex`, `mmdc`) under "Snacks.image": ignore them.
 
 ## Maven (`pom.xml`)
 

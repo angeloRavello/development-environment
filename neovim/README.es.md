@@ -149,20 +149,23 @@ Los defaults están en `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Tecla        | Acción                                                                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                                                                                |
-| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano)                                                                                           |
-| `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan)                                                      |
-| `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                                                                            |
-| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown                                                                |
-| `<leader>cT` | Alinear todas las tablas del archivo (los pipes en una columna; nada más cambia). Solo a pedido, nunca al guardar. Necesita `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); deshaz con `u` |
+| Tecla        | Acción                                                                                                                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                                                                                                                                                                       |
+| `<leader>um` | Activar/desactivar render-markdown. Desactivado = texto plano con todos los caracteres visibles (backticks, `**`), así las tablas alineadas se ven alineadas                                                                                                               |
+| `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan)                                                                                                                                             |
+| `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                                                                                                                                                                   |
+| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown                                                                                                                                                       |
+| `<leader>cp` | Vista previa en el navegador web (markdown-preview.nvim, del extra de markdown de LazyVim), en vivo mientras editas; otra vez para detenerla. Solo búferes markdown. Su servidor es un programa aparte que el plugin descarga al instalarse: si no se abre nada, ver abajo |
+| `<leader>cT` | Alinear todas las tablas del archivo (los pipes en una columna; nada más cambia). Solo a pedido, nunca al guardar. Necesita `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); deshaz con `u`                                                                                        |
 
 Renderizado (`plugins/markdown.lua`): las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
 
 También se configura ahí: los encabezados llevan un icono y un fondo de todo el ancho; los bloques de código llevan un borde fino más el icono y el nombre del lenguaje; las casillas se dibujan como iconos (el extra de markdown de LazyVim lo desactiva, así que se vuelve a activar); los callouts usan los defaults.
 
-Imágenes (`snacks.image`, activado): WezTerm no puede dibujar imágenes en línea, así que la imagen bajo el cursor se abre en una vista previa flotante (`doc.inline = false`, `doc.float = true`). Los formatos que no son PNG necesitan `magick` (ImageMagick) en el PATH; este repo no lo instala (`mise registry imagemagick` solo lista `aqua:ImageMagick/ImageMagick` y un paquete de conda). `:checkhealth snacks` muestra el soporte de imágenes y si encuentra `magick`.
+Vista web (`<leader>cp`) no hace nada o dice que falta el servidor: el instalador del plugin descarga `markdown-preview-win.exe` (Linux: `markdown-preview-linux`) desde GitHub a `<nvim data>/lazy/markdown-preview.nvim/app/bin`. Un proxy, un firewall o el antivirus pueden bloquear esa descarga o el programa, y el plugin solo recurre a `node` si sus paquetes npm están instalados. `:checkhealth mkdp` dice cuál usaría; `:Lazy build markdown-preview.nvim` reintenta la descarga. El plugin no se actualiza desde 2023. Sin él, `<leader>cv` (Inlyne) muestra el archivo renderizado en su propia ventana.
+
+Las imágenes (`snacks.image`) están **desactivadas**: esta configuración es para leer código y texto, así que no se carga nada para imágenes, PDF, LaTeX ni Mermaid. `:checkhealth snacks` igual lista herramientas de imagen que faltan (kitty/wezterm/ghostty, `magick`, `gs`, `pdflatex`, `mmdc`) bajo "Snacks.image": ignóralas.
 
 ## Maven (`pom.xml`)
 
