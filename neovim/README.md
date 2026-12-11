@@ -59,6 +59,43 @@ Errors at startup, or a broken install: see [TROUBLESHOOTING.md](TROUBLESHOOTING
 | `gcc` / `gc` | Toggle comment (line / motion or selection) |
 | `<A-j>` / `<A-k>` | Move line or selection down / up |
 
+## Copy and paste
+
+LazyVim links nvim's registers to the Windows clipboard
+(`clipboard = "unnamedplus"`), so `y` copies straight to the clipboard and `p`
+pastes from it. `Ctrl+C` does not copy in nvim: in normal mode it does nothing
+useful, in insert mode it works like `Esc`. In a SSH session the link is off,
+so use the terminal selection below.
+
+| Key | Action |
+| --- | --- |
+| `v` / `V` / `Ctrl+V` | Start a selection: characters / whole lines / a block |
+| Mouse drag | Also starts a `v` selection (mouse support is on) |
+| `y` | Copy the selection to the Windows clipboard |
+| `yy` / `yiw` / `yip` | Copy the line / the word / the paragraph, no selection needed |
+| `p` / `P` | Paste after / before the cursor |
+| `Ctrl+Shift+V` (terminal) | Paste in insert mode, as typed text |
+| `Shift` + mouse drag, then `Ctrl+Shift+C` | Terminal selection, outside nvim: copies the text as shown on screen |
+
+`y` copies the real file content (the markdown source, with `#`, `|` and
+backticks). The terminal selection copies what is drawn, including the
+rendered icons, table borders and wrapped lines, so prefer `y`.
+
+## Updating everything
+
+Each layer is updated on its own; there is no single command for all of them.
+In this order:
+
+| Command | Updates |
+| --- | --- |
+| `pwsh ./main.ps1 -Tool neovim` (in PowerShell) | The `nvim` binary (mise), the LazyVim starter (`git pull`) and this repo's config |
+| `:Lazy sync` (or `S` inside `:Lazy`) | Every plugin, LazyVim itself included: installs missing, updates, removes unused |
+| `:TSUpdate` | Treesitter parsers. `:Lazy sync` already runs it when nvim-treesitter itself is updated |
+| `:MasonUpdate`, then `U` inside `:Mason` | `:MasonUpdate` only refreshes the package list; `U` updates every outdated LSP server, formatter and linter |
+
+After updating, restart nvim and run the final check in
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md#9-final-check-validate-the-whole-install).
+
 ## Windows, terminal and git
 
 | Key | Action |

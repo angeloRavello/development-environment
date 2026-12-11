@@ -59,6 +59,44 @@ Errores al arrancar, o una instalación rota: ver [TROUBLESHOOTING.es.md](TROUBL
 | `gcc` / `gc` | Comentar/descomentar (línea / movimiento o selección) |
 | `<A-j>` / `<A-k>` | Mover la línea o la selección abajo / arriba |
 
+## Copiar y pegar
+
+LazyVim conecta los registros de nvim con el portapapeles de Windows
+(`clipboard = "unnamedplus"`), así que `y` copia directo al portapapeles y `p`
+pega desde él. `Ctrl+C` no copia en nvim: en modo normal no hace nada útil, en
+modo inserción funciona como `Esc`. En una sesión SSH esa conexión está
+apagada, así que usa la selección de la terminal de abajo.
+
+| Tecla | Acción |
+| --- | --- |
+| `v` / `V` / `Ctrl+V` | Iniciar una selección: caracteres / líneas completas / un bloque |
+| Arrastrar con el mouse | También inicia una selección `v` (el soporte de mouse está activado) |
+| `y` | Copiar la selección al portapapeles de Windows |
+| `yy` / `yiw` / `yip` | Copiar la línea / la palabra / el párrafo, sin seleccionar |
+| `p` / `P` | Pegar después / antes del cursor |
+| `Ctrl+Shift+V` (terminal) | Pegar en modo inserción, como texto escrito |
+| `Shift` + arrastrar con el mouse, luego `Ctrl+Shift+C` | Selección de la terminal, fuera de nvim: copia el texto tal como se ve en pantalla |
+
+`y` copia el contenido real del archivo (el markdown fuente, con `#`, `|` y
+backticks). La selección de la terminal copia lo que está dibujado, incluidos
+los iconos renderizados, los bordes de las tablas y las líneas cortadas, así
+que es mejor `y`.
+
+## Actualizar todo
+
+Cada capa se actualiza por separado; no hay un solo comando para todas. En
+este orden:
+
+| Comando | Actualiza |
+| --- | --- |
+| `pwsh ./main.ps1 -Tool neovim` (en PowerShell) | El binario `nvim` (mise), el starter de LazyVim (`git pull`) y la config de este repo |
+| `:Lazy sync` (o `S` dentro de `:Lazy`) | Todos los plugins, incluido LazyVim: instala los que faltan, actualiza y quita los que no se usan |
+| `:TSUpdate` | Los parsers de treesitter. `:Lazy sync` ya lo ejecuta cuando se actualiza el propio nvim-treesitter |
+| `:MasonUpdate`, luego `U` dentro de `:Mason` | `:MasonUpdate` solo refresca la lista de paquetes; `U` actualiza todos los servidores LSP, formateadores y linters desactualizados |
+
+Después de actualizar, reinicia nvim y ejecuta la verificación final de
+[TROUBLESHOOTING.es.md](TROUBLESHOOTING.es.md#9-verificación-final-validar-toda-la-instalación).
+
 ## Ventanas, terminal y git
 
 | Tecla | Acción |
