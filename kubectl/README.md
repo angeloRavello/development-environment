@@ -6,7 +6,8 @@ Optional tool: not in the menu or `-All`. Install it with
 `pwsh ./main.ps1 -Tool kubectl` (for AKS also `azure-cli`:
 `-Tool azure-cli,kubectl`). It installs `kubectl` and Azure `kubelogin`
 (the credential plugin AKS clusters with Microsoft Entra ID need) through
-mise. Neither has telemetry.
+mise. Neither has telemetry. Step-by-step AKS guide (sign-in, certificate,
+diagnosing pods): [`azure/AKS/README.md`](../azure/AKS/README.md).
 
 ## Connect to an AKS cluster
 

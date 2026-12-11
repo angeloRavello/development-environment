@@ -63,6 +63,7 @@ lib/
   README.es.md   - Spanish translation of README.md (required whenever README.md exists)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
 windows/         - not a bootstrap stage: no-admin README.md tuning guide + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
+azure/AKS/       - not a bootstrap stage: README.md (+ .es.md) AKS guide: sign-in, corporate CA, kubectl diagnostics (every kubectl command written as `kubectl -n [namespace] ...`)
 intellij-idea/   - not a bootstrap stage: README.md tuning guide + disable-plugins.ps1 (edits disabled_plugins.txt, -WhatIf/-Restore)
 ```
 
