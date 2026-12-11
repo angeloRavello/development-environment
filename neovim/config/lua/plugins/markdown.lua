@@ -3,16 +3,51 @@
 -- Points both at this repo's base config (deployed by neovim/install.ps1 to
 -- <nvim config>/.markdownlint-cli2.yaml), which turns off line-length (MD013).
 --
--- Lint diagnostics are OFF by default and toggled with <leader>uM
--- (vim.g.markdownlint = true in options.lua to start with them on).
+-- Markdown diagnostics are OFF by default and toggled together with
+-- <leader>uM (vim.g.markdown_diagnostics = true in options.lua to start
+-- with them on). Two sources:
+--   markdownlint-cli2 (nvim-lint)  style rules
+--   marksman (LSP)                 broken links/anchors, duplicate headings;
+--                                  it reports every .md in the project, not
+--                                  just open ones, so the snacks explorer
+--                                  showed warning triangles on files and
+--                                  folders. Its diagnostics are dropped in
+--                                  the handler while off (disabling the
+--                                  namespace is not enough: the explorer
+--                                  reads vim.diagnostic.get(), which also
+--                                  returns disabled namespaces); its other
+--                                  features (link completion, gd on links)
+--                                  keep working.
 -- Formatting (`markdownlint-cli2 --fix` on save / <leader>cf) always runs,
 -- independently of that toggle.
 
 local config_file = vim.fn.stdpath("config") .. "/.markdownlint-cli2.yaml"
 local linter = "markdownlint-cli2"
 
-if vim.g.markdownlint == nil then
-  vim.g.markdownlint = false
+if vim.g.markdown_diagnostics == nil then
+  vim.g.markdown_diagnostics = false
+end
+
+-- Last diagnostics marksman pushed per file (also while off), replayed
+-- when the toggle turns on, so they show without editing anything.
+local marksman_last = {}
+
+local function marksman_publish(err, result, ctx)
+  if result and result.uri then
+    marksman_last[result.uri] = { result = result, client_id = ctx.client_id }
+    if not vim.g.markdown_diagnostics then
+      result = vim.tbl_extend("force", result, { diagnostics = {} })
+    end
+  end
+  return vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx)
+end
+
+local function marksman_replay()
+  for _, last in pairs(marksman_last) do
+    if vim.lsp.get_client_by_id(last.client_id) then
+      marksman_publish(nil, last.result, { method = "textDocument/publishDiagnostics", client_id = last.client_id })
+    end
+  end
 end
 
 return {
@@ -25,7 +60,7 @@ return {
           args = { "--config", config_file, "-" },
           -- LazyVim extension: the linter only runs while this returns true.
           condition = function()
-            return vim.g.markdownlint
+            return vim.g.markdown_diagnostics
           end,
         },
       },
@@ -33,12 +68,12 @@ return {
     init = function()
       LazyVim.on_very_lazy(function()
         Snacks.toggle({
-          name = "Markdown Lint",
+          name = "Markdown Diagnostics",
           get = function()
-            return vim.g.markdownlint
+            return vim.g.markdown_diagnostics
           end,
           set = function(state)
-            vim.g.markdownlint = state
+            vim.g.markdown_diagnostics = state
             local lint = require("lint")
             if state then
               if vim.bo.filetype:match("^markdown") then
@@ -47,10 +82,21 @@ return {
             else
               vim.diagnostic.reset(lint.get_namespace(linter))
             end
+            marksman_replay()
           end,
         }):map("<leader>uM")
       end)
     end,
+  },
+  {
+    "neovim/nvim-lspconfig",
+    opts = {
+      servers = {
+        marksman = {
+          handlers = { ["textDocument/publishDiagnostics"] = marksman_publish },
+        },
+      },
+    },
   },
   {
     "stevearc/conform.nvim",
@@ -83,7 +129,7 @@ return {
       },
     },
   },
-  -- Tables always rendered aligned (render-markdown.nvim, from the markdown
+  -- When rendering is on, tables are always aligned (render-markdown.nvim, from the markdown
   -- extra). Its default pipe_table.cell = "padded" already pads every cell
   -- to its column width; these options remove the cases where a table still
   -- showed raw:
@@ -96,6 +142,9 @@ return {
   {
     "MeanderingProgrammer/render-markdown.nvim",
     opts = {
+      -- Off by default: markdown opens as plain text; <leader>um renders it
+      -- (LazyVim's toggle, which calls render-markdown's set()).
+      enabled = false,
       render_modes = true,
       anti_conceal = { enabled = false },
       pipe_table = { preset = "round" },
@@ -131,6 +180,14 @@ return {
       vim.api.nvim_create_autocmd("FileType", {
         pattern = { "markdown" },
         callback = function(ev)
+          -- Rendering starts off (enabled = false above), and render-markdown
+          -- only applies win_options.conceallevel.default when it stops
+          -- rendering, so a freshly opened file would keep LazyVim's
+          -- conceallevel = 2 (backticks/** hidden). Raw view from the start;
+          -- render-markdown sets 3 itself whenever it renders.
+          if not require("render-markdown").get() then
+            vim.opt_local.conceallevel = 0
+          end
           vim.keymap.set("n", "<leader>cT", function()
             if vim.fn.executable("rumdl") ~= 1 then
               vim.notify("rumdl is not on PATH (run main.ps1 -Tool rumdl)", vim.log.levels.WARN)

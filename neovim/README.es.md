@@ -113,15 +113,15 @@ Después de actualizar, reinicia nvim y ejecuta la verificación final de
 
 ## Interruptores (`<leader>u`)
 
-| Tecla        | Acción                                     |
-| ------------ | ------------------------------------------ |
-| `<leader>uf` | Formatear al guardar                       |
-| `<leader>uw` | Ajuste de línea                            |
-| `<leader>us` | Ortografía                                 |
-| `<leader>ud` | Diagnósticos                               |
-| `<leader>uh` | Inlay hints                                |
-| `<leader>uz` | Modo zen                                   |
-| `<leader>ua` | Animaciones (desplazamiento suave y otras) |
+| Tecla        | Acción                                                                         |
+| ------------ | ------------------------------------------------------------------------------ |
+| `<leader>uf` | Formatear al guardar                                                           |
+| `<leader>uw` | Ajuste de línea                                                                |
+| `<leader>us` | Ortografía (**desactivada por defecto**, también en markdown y commits de git) |
+| `<leader>ud` | Diagnósticos                                                                   |
+| `<leader>uh` | Inlay hints                                                                    |
+| `<leader>uz` | Modo zen                                                                       |
+| `<leader>ua` | Animaciones (desplazamiento suave y otras)                                     |
 
 Sesiones remotas: cuando Neovim arranca dentro de Escritorio remoto / un
 Cloud PC (`SESSIONNAME` empieza por `RDP`) o por SSH (`SSH_CONNECTION`
@@ -151,14 +151,16 @@ Los defaults están en `config/lua/plugins/snacks.lua`.
 
 | Tecla        | Acción                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                                                                                                                                                                                                                                                                                                                                                                     |
-| `<leader>um` | Activar/desactivar render-markdown. Desactivado = texto plano con todos los caracteres visibles (backticks, `**`), así las tablas alineadas se ven alineadas                                                                                                                                                                                                                                                                                                             |
+| `<leader>uM` | Activar/desactivar los diagnósticos de markdown, **desactivados por defecto**: markdownlint (reglas de estilo) y marksman (enlaces y anclas rotos, títulos duplicados). Mientras están desactivados, el explorador no muestra triángulos de advertencia en los `.md`. El formateo siempre se ejecuta                                                                                                                                                                     |
+| `<leader>um` | Activar/desactivar render-markdown, **desactivado por defecto** (los archivos se abren como texto plano con todos los caracteres visibles: backticks, `**`, así las tablas alineadas se ven alineadas)                                                                                                                                                                                                                                                                   |
 | `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan)                                                                                                                                                                                                                                                                                                                                           |
 | `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `<leader>cp` | Vista previa en el navegador web (markdown-preview.nvim, del extra de markdown de LazyVim), en vivo mientras editas; otra vez para detenerla. Solo búferes markdown. Windows: se abre como pestaña nueva en el navegador que ya está abierto (el primero abierto entre Edge, Chrome, Firefox, Brave, Vivaldi, Opera; si no hay ninguno, Edge), lanzado directamente, no a través de `cmd.exe`; la URL también aparece en una notificación. Si no se abre nada, ver abajo |
 | `<leader>cT` | Alinear todas las tablas del archivo (los pipes en una columna; nada más cambia). Solo a pedido, nunca al guardar. Necesita `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); deshaz con `u`                                                                                                                                                                                                                                                                                      |
 
-Renderizado (`plugins/markdown.lua`): las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
+Los tres están desactivados por defecto y se activan para toda la sesión: `<leader>uM` (diagnósticos), `<leader>um` (renderizado), `<leader>us` (ortografía, solo la ventana actual). Para empezar con los diagnósticos activados, agrega `vim.g.markdown_diagnostics = true` en `config/lua/config/options.lua`. La ortografía solo revisa inglés (`spelllang = en`), así que el texto en español aparece como error.
+
+Renderizado (`plugins/markdown.lua`), cuando está activado: las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
 
 También se configura ahí: los encabezados llevan un icono y un fondo de todo el ancho; los bloques de código llevan un borde fino más el icono y el nombre del lenguaje; las casillas se dibujan como iconos (el extra de markdown de LazyVim lo desactiva, así que se vuelve a activar); los callouts usan los defaults.
 

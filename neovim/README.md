@@ -112,15 +112,15 @@ After updating, restart nvim and run the final check in
 
 ## Toggles (`<leader>u`)
 
-| Key          | Action                                   |
-| ------------ | ---------------------------------------- |
-| `<leader>uf` | Auto-format on save                      |
-| `<leader>uw` | Line wrap                                |
-| `<leader>us` | Spelling                                 |
-| `<leader>ud` | Diagnostics                              |
-| `<leader>uh` | Inlay hints                              |
-| `<leader>uz` | Zen mode                                 |
-| `<leader>ua` | Animations (smooth scrolling and others) |
+| Key          | Action                                                          |
+| ------------ | --------------------------------------------------------------- |
+| `<leader>uf` | Auto-format on save                                             |
+| `<leader>uw` | Line wrap                                                       |
+| `<leader>us` | Spelling (**off by default**, also in markdown and git commits) |
+| `<leader>ud` | Diagnostics                                                     |
+| `<leader>uh` | Inlay hints                                                     |
+| `<leader>uz` | Zen mode                                                        |
+| `<leader>ua` | Animations (smooth scrolling and others)                        |
 
 Remote sessions: when Neovim starts inside Remote Desktop / a Cloud PC
 (`SESSIONNAME` starts with `RDP`) or over SSH (`SSH_CONNECTION` set),
@@ -150,14 +150,16 @@ Defaults live in `config/lua/plugins/snacks.lua`.
 
 | Key          | Action                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                                                                                                                                                                                                                                                                                                                                       |
-| `<leader>um` | Toggle render-markdown. Off = raw text with every character shown (backticks, `**`), so aligned tables line up                                                                                                                                                                                                                                                                                                 |
+| `<leader>uM` | Toggle markdown diagnostics, **off by default**: markdownlint (style rules) and marksman (broken links and anchors, duplicate headings). While off, the explorer shows no warning triangles for `.md` files. Formatting always runs                                                                                                                                                                            |
+| `<leader>um` | Toggle render-markdown, **off by default** (files open as raw text with every character shown: backticks, `**`, so aligned tables line up)                                                                                                                                                                                                                                                                     |
 | `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                                                                                                                                                                                                                                                                                                                                   |
 | `zl` / `zh`  | Scroll right / left through a wide table                                                                                                                                                                                                                                                                                                                                                                       |
 | `<leader>cp` | Preview in the web browser (markdown-preview.nvim, from LazyVim's markdown extra), live while you edit; again to stop. Markdown buffers only. Windows: opens as a new tab in the browser that is already open (first running of Edge, Chrome, Firefox, Brave, Vivaldi, Opera; none open = Edge), started directly, not through `cmd.exe`; the URL is also shown in a notification. If nothing opens, see below |
 | `<leader>cT` | Align every table in the file (pipes in one column; nothing else changes). On demand only, never on save. Needs `rumdl` (`pwsh ./main.ps1 -Tool rumdl`); undo with `u`                                                                                                                                                                                                                                         |
 
-Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
+All three are off by default and toggle for the whole session: `<leader>uM` (diagnostics), `<leader>um` (rendering), `<leader>us` (spelling, current window only). To start with diagnostics on, add `vim.g.markdown_diagnostics = true` to `config/lua/config/options.lua`. Spelling checks English only (`spelllang = en`), so Spanish text shows up as errors.
+
+Rendering (`plugins/markdown.lua`), when on: tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
 
 Also set there: headings get an icon and a full-width background; code blocks get a thin border plus the language icon and name; checkboxes are rendered as icons (LazyVim's markdown extra turns this off, so it is re-enabled); callouts use the defaults.
 
