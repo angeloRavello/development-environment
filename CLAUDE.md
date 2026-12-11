@@ -62,12 +62,12 @@ lib/
   README.md      - optional: per-tool usage cheat sheet (see below)
   README.es.md   - Spanish translation of README.md (required whenever README.md exists)
   <config files> - whatever that tool's install.ps1 deploys (e.g. git/gitconfig)
-windows/         - not a bootstrap stage: no-admin README.md tuning guide + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
+windows/         - not a bootstrap stage: README.md index (checklist, optimize.ps1 + its tweak table) + one no-admin guide per area in system/, edge/, teams/, onedrive/, wsl/, cloud-pc/ (each README.md + .es.md) + optimize.ps1 (per-user HKCU tweaks, -WhatIf/-Restore)
 azure/AKS/       - not a bootstrap stage: README.md (+ .es.md) AKS guide: sign-in, corporate CA, kubectl diagnostics (every kubectl command written as `kubectl -n [namespace] ...`)
 intellij-idea/   - not a bootstrap stage: README.md tuning guide + disable-plugins.ps1 (edits disabled_plugins.txt, -WhatIf/-Restore)
 ```
 
-The two folders above are guides plus opt-in scripts. `intellij-idea/disable-plugins.ps1` is only run by hand; `windows/optimize.ps1` also backs two optional `main.ps1` entries (`windows-optimize` = every tweak, `edge-tabs` = `-Tweak EdgeTabsAltTab`, via the catalog's `-Folder`/`-Script`/`-Arguments`), and no-ops with a log line off Windows. Each tweak has a `Key` (the `-Tweak` name and the first column of `windows/README.md`'s tweak table: keep both in sync). Both scripts only touch per-user settings, and they back up every value they change to `BACKUP_DIR` so `-Restore` can undo it. Admin-only steps stay documented, not scripted.
+The two folders above are guides plus opt-in scripts. `intellij-idea/disable-plugins.ps1` is only run by hand; `windows/optimize.ps1` also backs two optional `main.ps1` entries (`windows-optimize` = every tweak, `edge-tabs` = `-Tweak EdgeTabsAltTab`, via the catalog's `-Folder`/`-Script`/`-Arguments`), and no-ops with a log line off Windows. Each tweak has a `Key` (the `-Tweak` name and the first column of `windows/README.md`'s tweak table: keep both in sync). Both scripts only touch per-user settings, and they back up every value they change to `BACKUP_DIR` so `-Restore` can undo it. Admin-only steps stay documented, not scripted. A setting belongs in exactly one `windows/<area>/README.md`; a row that `optimize.ps1` also applies says "**tweak `Key`**" and links to the tweak table instead of repeating it, and the edge/teams guides each end with a "What a script can do" table (Edge settings live in `HKCU\Software\Policies`, read-only for standard users; new Teams' auto-start is a packaged startup task that `-DisableStartup` does not handle).
 
 ### Per-tool usage docs: `<tool>/README.md`
 
