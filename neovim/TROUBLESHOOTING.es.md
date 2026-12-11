@@ -205,3 +205,50 @@ nvim --headless "+lua io.write(vim.fn.stdpath('data') .. '\n' .. vim.fn.stdpath(
 Rename-Item "$HOME\.local\share\nvim-data" "nvim-data.bak"
 Rename-Item "$HOME\.local\state\nvim-data" "nvim-data.bak"
 ```
+
+## 9. Verificación final: validar toda la instalación
+
+Ejecútala después de una primera instalación, o después de arreglar
+cualquier cosa de arriba. Ve en orden; cada fila debe dar el resultado
+esperado.
+
+**En una terminal de PowerShell nueva** (los cambios del PATH solo llegan a
+terminales nuevas):
+
+| Verificación | Esperado |
+| --- | --- |
+| `Get-Command nvim -All` | Un solo `nvim`, bajo mise |
+| `nvim --version` | `NVIM v0.11` o más nuevo |
+| `tree-sitter --version` | Una versión (necesaria para compilar parsers) |
+| `zig version` | Una versión (compilador de C para los parsers, cuando no hay `gcc`/`cl`) |
+| `node --version` | Una versión (paquetes npm de Mason) |
+| `rg --version` / `fd --version` | Una versión cada uno (búsqueda de archivos y de texto) |
+| `git --version` | Una versión (instalación y actualización de plugins) |
+| `curl.exe -fsSI https://github.com` | Cabeceras `HTTP/...`, sin error |
+
+**En nvim:**
+
+1. Abre nvim y espera a que ya no se esté instalando nada: `:Lazy` no tiene
+   plugins en rojo, y `:Mason` no muestra nada en "Installing" ni paquetes
+   fallidos.
+2. `:lua =vim.fn.exepath("tree-sitter")`: la ruta contiene `mise`, no
+   `mason\bin` (paso 6.2).
+3. `:checkhealth nvim-treesitter`: sin `ERROR`, y los parsers aparecen en la
+   lista.
+4. `:checkhealth`: sin `ERROR` fuera de los esperables que lista el paso 2.
+5. Cierra nvim y ábrelo de nuevo, dos veces: no aparece ninguna
+   notificación, y `<leader>n` no tiene errores.
+
+**Úsalo** (cada uno prueba una parte distinta):
+
+| Haz | Esperado |
+| --- | --- |
+| Abre un archivo `.lua` | Sintaxis con colores (treesitter); `:LspInfo` muestra `lua_ls` conectado |
+| `<leader>ff` | El buscador de archivos lista los archivos de la carpeta |
+| `<leader>/` | La búsqueda de texto encuentra coincidencias (ripgrep) |
+| Abre un archivo `.md` | Encabezados, tablas y bloques de código renderizados |
+| `<leader>cf` en un archivo modificado | El archivo se formatea, sin error |
+
+Todas las filas como se espera: la instalación está completa. Una fila que
+falla indica el paso que hay que leer: herramientas en el PATH en el paso 5,
+plugins en los pasos 1 y 3, Mason en los pasos 4 y 5, parsers en el paso 6.

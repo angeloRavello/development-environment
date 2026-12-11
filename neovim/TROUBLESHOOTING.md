@@ -197,3 +197,47 @@ nvim --headless "+lua io.write(vim.fn.stdpath('data') .. '\n' .. vim.fn.stdpath(
 Rename-Item "$HOME\.local\share\nvim-data" "nvim-data.bak"
 Rename-Item "$HOME\.local\state\nvim-data" "nvim-data.bak"
 ```
+
+## 9. Final check: validate the whole install
+
+Run this after a first install, or after fixing anything above. Go in
+order; every row must give the expected result.
+
+**In a new PowerShell terminal** (PATH changes only reach new terminals):
+
+| Check | Expected |
+| --- | --- |
+| `Get-Command nvim -All` | One `nvim`, under mise |
+| `nvim --version` | `NVIM v0.11` or newer |
+| `tree-sitter --version` | A version (needed to compile parsers) |
+| `zig version` | A version (C compiler for parsers, when there is no `gcc`/`cl`) |
+| `node --version` | A version (Mason's npm packages) |
+| `rg --version` / `fd --version` | A version each (file and text search) |
+| `git --version` | A version (plugin installs and updates) |
+| `curl.exe -fsSI https://github.com` | `HTTP/...` headers, no error |
+
+**In nvim:**
+
+1. Open nvim and wait until nothing is installing any more: `:Lazy` has no
+   plugin in red, and `:Mason` shows nothing under "Installing" and no
+   failed package.
+2. `:lua =vim.fn.exepath("tree-sitter")`: the path contains `mise`, not
+   `mason\bin` (step 6.2).
+3. `:checkhealth nvim-treesitter`: no `ERROR`, and the parsers are listed.
+4. `:checkhealth`: no `ERROR` outside the expected ones listed in step 2.
+5. Close nvim and open it again, twice: no notification appears, and
+   `<leader>n` has no error.
+
+**Use it** (each one exercises a different part):
+
+| Do | Expected |
+| --- | --- |
+| Open a `.lua` file | Colored syntax (treesitter); `:LspInfo` shows `lua_ls` attached |
+| `<leader>ff` | File picker lists the files of the folder |
+| `<leader>/` | Text search finds matches (ripgrep) |
+| Open a `.md` file | Headings, tables and code blocks rendered |
+| `<leader>cf` in a changed file | The file is formatted, no error |
+
+All rows as expected: the install is complete. Any row that fails points at
+the step to read: tools on PATH at step 5, plugins at steps 1 and 3, Mason
+at steps 4 and 5, parsers at step 6.
