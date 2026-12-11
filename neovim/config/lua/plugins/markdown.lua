@@ -142,33 +142,47 @@ return {
       })
     end,
   },
-  -- Web preview (<leader>cp, LazyVim's markdown extra): open it in Microsoft
-  -- Edge, started directly. The plugin's own opener (and vim.ui.open) go
-  -- through `cmd.exe /c start`, which some company machines block, so
-  -- nothing opened. msedge.exe is looked up in App Paths (the registry key
-  -- Windows' "start msedge" uses; read with reg.exe, no shell), then in
-  -- Edge's usual install folders; if it is not found, or on Linux, the URL
-  -- goes to vim.ui.open (default browser). The URL is always shown in a
-  -- notification, so it can be opened by hand.
+  -- Web preview (<leader>cp, LazyVim's markdown extra): open it in the
+  -- browser that is already running (a new tab in its window), started
+  -- directly. The plugin's own opener (and vim.ui.open) go through
+  -- `cmd.exe /c start`, which some company machines block, so nothing
+  -- opened. Windows: the running browser comes from `tasklist` (first of
+  -- `browsers` below that has a process); its exe path from App Paths (the
+  -- registry key Windows' "start <name>" uses; read with reg.exe, no
+  -- shell). None running: Edge (App Paths, then its install folders). Not
+  -- found, or Linux: vim.ui.open (default browser). The URL is always shown
+  -- in a notification, so it can be opened by hand.
   {
     "iamcco/markdown-preview.nvim",
     init = function()
-      local function edge_path()
-        local key = [[\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe]]
+      local browsers = { "msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "vivaldi.exe", "opera.exe" }
+
+      local function app_path(exe)
+        local key = [[\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\]] .. exe
         for _, root in ipairs({ "HKCU", "HKLM" }) do
           local out = vim.fn.system({ "reg", "query", root .. key, "/ve" })
           if vim.v.shell_error == 0 then
             -- "    (Default)    REG_SZ    C:\...\msedge.exe" (label is localized)
             local path = out:match("REG_SZ%s+([^\r\n]-)%s*\r?\n")
-            if path and vim.fn.executable(path) == 1 then
-              return path
+            if path then
+              path = path:gsub('^"(.*)"$', "%1")
+              if vim.fn.executable(path) == 1 then
+                return path
+              end
             end
           end
+        end
+      end
+
+      local function edge_path()
+        local path = app_path("msedge.exe")
+        if path then
+          return path
         end
         for _, var in ipairs({ "ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA" }) do
           local base = os.getenv(var)
           if base then
-            local path = vim.fs.joinpath(base, "Microsoft", "Edge", "Application", "msedge.exe")
+            path = vim.fs.joinpath(base, "Microsoft", "Edge", "Application", "msedge.exe")
             if vim.fn.executable(path) == 1 then
               return path
             end
@@ -176,11 +190,40 @@ return {
         end
       end
 
+      -- Lower-cased image names of every running process, from
+      -- `tasklist /fo csv /nh` lines like "msedge.exe","1234","Console",...
+      local function running_images()
+        local out = vim.fn.system({ "tasklist", "/fo", "csv", "/nh" })
+        local seen = {}
+        if vim.v.shell_error == 0 then
+          for line in out:gmatch("[^\r\n]+") do
+            local name = line:match('^"([^"]+)"')
+            if name then
+              seen[name:lower()] = true
+            end
+          end
+        end
+        return seen
+      end
+
+      local function browser_path()
+        local seen = running_images()
+        for _, exe in ipairs(browsers) do
+          if seen[exe] then
+            local path = exe == "msedge.exe" and edge_path() or app_path(exe)
+            if path then
+              return path
+            end
+          end
+        end
+        return edge_path()
+      end
+
       function _G.devenv_mkdp_open(url)
         vim.notify("Markdown preview: " .. url, vim.log.levels.INFO)
-        local edge = vim.fn.has("win32") == 1 and edge_path() or nil
-        if edge then
-          vim.system({ edge, url }, { detach = true })
+        local browser = vim.fn.has("win32") == 1 and browser_path() or nil
+        if browser then
+          vim.system({ browser, url }, { detach = true })
           return
         end
         local _, err = vim.ui.open(url)
