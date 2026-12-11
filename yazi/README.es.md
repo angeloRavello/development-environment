@@ -12,6 +12,17 @@ dos SO.
 | --- | --- |
 | `y` | Abre yazi; al salir, la shell hace `cd` al último directorio en el que estabas |
 | `yazi` | Abre yazi; al salir, la shell se queda donde estaba |
+| `y gz` | Elige un directorio reciente (zoxide + fzf) y abre yazi ahí. `Esc` no abre nada |
+| `y g1` … `y g9` | Abre yazi en tu carpeta 1 … 9 de `YAZI__SHORTCUTS` |
+| `y ge`, `y gw`, `y gC` | Abre yazi en cualquier otro salto `g` de la tabla de abajo (Escritorio, Descargas, una unidad) |
+
+`y <teclas>` acepta todos los saltos del menú `g` de abajo como una sola
+palabra sin espacio: `g z` dentro de yazi es `y gz` en la shell. La lista
+se arma desde el `keymap.toml` desplegado, así que los dos siempre
+coinciden. Importan las mayúsculas (`y gC` es la unidad C:). Solo cuenta un
+único argumento que no sea una ruta existente: si hay una carpeta llamada
+`gz` en el directorio actual, `y gz` abre esa carpeta, y `y <ruta>` sigue
+abriendo yazi en cualquier ruta.
 
 ## Saltar a un directorio (menú `g`)
 
@@ -68,8 +79,8 @@ zoxide no está instalado. La lista se ordena por frecencia (frecuencia más
 lo reciente) y persiste entre sesiones. En Windows la lista de fzf no tiene
 panel de vista previa; esa vista previa solo existe en Unix en el plugin.
 
-Flujo típico desde un panel nuevo: `y` → `g z` → elegir → `q`. La shell ya
-está en ese directorio.
+Flujo típico desde un panel nuevo: `y gz` (o `y` → `g z`) → elegir → `q`.
+La shell ya está en ese directorio.
 
 ## Cambios hechos en esta configuración
 
@@ -97,6 +108,10 @@ está en ese directorio.
 4. **`init.lua`** (nuevo, desplegado en `~/.config/yazi/init.lua`) activa el
    `update_db` de zoxide.
 5. **`keymap.toml`** agrega `g z`, `g e` y `g w`.
+6. **`y` acepta un salto como argumento** (`y gz`, `y g1`, ...).
+   `install.ps1` lee los saltos `g` del keymap desplegado y los escribe en
+   la función `y`, así que vuelve a ejecutar `pwsh ./main.ps1 -Tool yazi`
+   después de cambiar `YAZI__SHORTCUTS` y abre una terminal nueva.
 
 ## Cómo probarlo
 

@@ -129,6 +129,13 @@ function Set-ManagedBlock {
   }
 }
 
+# The `y` wrapper also takes yazi's "g" jumps as an argument (`y gz`, `y g1`,
+# `y ge`, ...). They are read from the keymap just deployed, so the shell
+# and yazi always agree - see Get-YaziJumpTable / New-YaziWrapperLines in
+# lib/common.ps1.
+$yaziJumps = @(Get-YaziJumpTable -KeymapText (Get-Content -Path $keymapSource -Raw))
+Write-Log -Tag "yazi" -Message "y wrapper jumps: $((@($yaziJumps | ForEach-Object { $_.Keys })) -join ', ')"
+
 $beginMarker = "# >>> yazi shell wrapper (managed by development-environment/yazi) >>>"
 $endMarker   = "# <<< yazi shell wrapper (managed by development-environment/yazi) <<<"
 
@@ -140,17 +147,7 @@ if ($IsWindows) {
   # is deliberately not touched: everything past prereq.ps1 assumes pwsh7.
   $allHostsProfile = $PROFILE.CurrentUserAllHosts
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into pwsh profile: $allHostsProfile"
-  $pwshWrapper = @(
-    'function y {',
-    '  $tmp = [System.IO.Path]::GetTempFileName()',
-    '  yazi $args --cwd-file="$tmp"',
-    '  $cwd = Get-Content -Path $tmp -Encoding UTF8',
-    '  if (-not [String]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {',
-    '    Set-Location -LiteralPath $cwd',
-    '  }',
-    '  Remove-Item -Path $tmp -Force',
-    '}'
-  )
+  $pwshWrapper = New-YaziWrapperLines -Shell pwsh -Jumps $yaziJumps
   Set-ManagedBlock -ProfilePath $allHostsProfile -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper
 
   # Migration: earlier versions wrote the block into the console-only
@@ -172,16 +169,7 @@ if ($IsWindows) {
 if ($IsLinux) {
   $bashrc = Join-Path $HOME ".bashrc"
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into $bashrc"
-  $bashWrapper = @(
-    'function y() {',
-    '  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"',
-    '  yazi "$@" --cwd-file="$tmp"',
-    '  if cwd="$(cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then',
-    '    cd -- "$cwd" || exit',
-    '  fi',
-    '  rm -f -- "$tmp"',
-    '}'
-  )
+  $bashWrapper = New-YaziWrapperLines -Shell bash -Jumps $yaziJumps
   Set-ManagedBlock -ProfilePath $bashrc -BeginMarker $beginMarker -EndMarker $endMarker -Content $bashWrapper
 }
 

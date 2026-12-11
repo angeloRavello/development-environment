@@ -257,6 +257,112 @@ function Get-YaziShortcutBlocks {
   return $blocks
 }
 
+# Reads the "g <key>" jumps out of a yazi keymap.toml text (the generated
+# one yazi/install.ps1 deploys), so the `y` shell wrapper can offer the same
+# jumps from the command line (`y gz`, `y g1`, ...) and can never drift from
+# what `g <key>` does inside yazi. Only two-key sequences "g" + one letter or
+# digit are taken, and only two kinds of `run`: "plugin zoxide" (Kind
+# zoxide) and "cd <path>" / "cd \"<path>\"" (Kind cd, "~" expanded to
+# $HomeDir). Anything else is ignored. Returns objects with Keys ("gz"),
+# Kind and Path, in file order; a later duplicate of the same Keys is
+# dropped (prepend_keymap: the first entry wins inside yazi too).
+function Get-YaziJumpTable {
+  param([AllowEmptyString()][string]$KeymapText, [string]$HomeDir = (Get-HomeDir))
+  $jumps = [System.Collections.Generic.List[object]]::new()
+  $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+  foreach ($section in ($KeymapText -split '\[\[mgr\.prepend_keymap\]\]' | Select-Object -Skip 1)) {
+    $on = [regex]::Match($section, '(?m)^\s*on\s*=\s*\[\s*"g"\s*,\s*"([A-Za-z0-9])"\s*\]')
+    $run = [regex]::Match($section, '(?m)^\s*run\s*=\s*"((?:[^"\\]|\\.)*)"')
+    if (-not $on.Success -or -not $run.Success) { continue }
+    $keys = "g" + $on.Groups[1].Value
+    if (-not $seen.Add($keys)) { continue }
+    # TOML basic-string escapes used in these files: \\ and \"
+    $cmd = [regex]::Replace($run.Groups[1].Value, '\\(["\\])', '$1').Trim()
+    if ($cmd -eq "plugin zoxide") {
+      $jumps.Add([pscustomobject]@{ Keys = $keys; Kind = "zoxide"; Path = $null })
+      continue
+    }
+    $cd = [regex]::Match($cmd, '^cd\s+(.+)$')
+    if (-not $cd.Success) { continue }
+    $path = $cd.Groups[1].Value.Trim()
+    if ($path.Length -ge 2 -and $path.StartsWith('"') -and $path.EndsWith('"')) { $path = $path.Substring(1, $path.Length - 2) }
+    if ($path -match '^~([\\/]|$)') { $path = $HomeDir + $path.Substring(1) }
+    $jumps.Add([pscustomobject]@{ Keys = $keys; Kind = "cd"; Path = $path })
+  }
+  return $jumps.ToArray()
+}
+
+# Body lines of the `y` shell wrapper (yazi's official cwd-file wrapper)
+# for "pwsh" or "bash", extended with the jumps from Get-YaziJumpTable:
+# `y gz` picks a recent directory with zoxide + fzf and opens yazi there
+# (Esc = nothing opens), `y g1` / `y ge` / ... opens yazi in that jump's
+# folder. Only a single argument that is not an existing path is treated as
+# a jump (an existing folder named "gz" wins), and matching is
+# case-sensitive (`g C` is a drive, `g c` yazi's ~/.config). Any other
+# arguments are passed to yazi unchanged.
+function New-YaziWrapperLines {
+  param(
+    [Parameter(Mandatory)][ValidateSet("pwsh", "bash")][string]$Shell,
+    [object[]]$Jumps = @()
+  )
+  if ($Shell -eq "pwsh") {
+    $lines = @(
+      'function y {',
+      '  $yaziArgs = @($args)',
+      '  if ($args.Count -eq 1 -and -not (Test-Path -LiteralPath ([string]$args[0]))) {',
+      '    $jump = switch -CaseSensitive -Exact ([string]$args[0]) {'
+    )
+    foreach ($j in $Jumps) {
+      $value = if ($j.Kind -eq "zoxide") { ':zoxide' } else { $j.Path }
+      $lines += "      '$($j.Keys)' { '$($value.Replace("'", "''"))' }"
+    }
+    $lines += @(
+      '    }',
+      "    if (`$jump -eq ':zoxide') {",
+      '      $jump = zoxide query -i',
+      '      if ([string]::IsNullOrEmpty($jump)) { return }',
+      '    }',
+      '    if ($jump) { $yaziArgs = @($jump) }',
+      '  }',
+      '  $tmp = [System.IO.Path]::GetTempFileName()',
+      '  yazi @yaziArgs --cwd-file="$tmp"',
+      '  $cwd = Get-Content -Path $tmp -Encoding UTF8',
+      '  if (-not [String]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {',
+      '    Set-Location -LiteralPath $cwd',
+      '  }',
+      '  Remove-Item -Path $tmp -Force',
+      '}'
+    )
+    return $lines
+  }
+  $lines = @(
+    'function y() {',
+    '  if [ "$#" -eq 1 ] && [ ! -e "$1" ]; then',
+    '    local jump=""',
+    '    case "$1" in'
+  )
+  foreach ($j in $Jumps) {
+    if ($j.Kind -eq "zoxide") {
+      $lines += "      $($j.Keys)) jump=`"`$(zoxide query -i)`" || return ;;"
+    } else {
+      $lines += "      $($j.Keys)) jump='$($j.Path.Replace("'", "'\''"))' ;;"
+    }
+  }
+  $lines += @(
+    '    esac',
+    '    [ -n "$jump" ] && set -- "$jump"',
+    '  fi',
+    '  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"',
+    '  yazi "$@" --cwd-file="$tmp"',
+    '  if cwd="$(cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then',
+    '    cd -- "$cwd" || exit',
+    '  fi',
+    '  rm -f -- "$tmp"',
+    '}'
+  )
+  return $lines
+}
+
 # Reads and validates JAVA__VERSIONS / JAVA__DEFAULT (required) and
 # JAVA__LOCAL_PATHS (optional, may be absent or empty) from application.properties.
 function Get-JavaConfig {
