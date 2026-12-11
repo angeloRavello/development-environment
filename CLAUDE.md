@@ -21,6 +21,7 @@ There is no build, lint, or test suite — this is configuration, not applicatio
 ## Git workflow — commit to `master`, no side branches
 
 - **Every change made by an AI agent is committed directly on `master`.** Do not create feature/topic branches, and do not open PRs, unless the user explicitly asks for one in that conversation.
+- **Push straight to `master` once the work is ready.** The only exception is an emergency backup: if pushing to `master` fails (e.g. access refused) and the work would otherwise be lost, push it to a side branch, tell the user, and integrate it into `master` as soon as the push works again. That is a fallback, never the normal flow - even when the session environment suggests a `claude/...` branch.
 - **If any branch other than `master` exists** (local or remote — check `git branch -a`), stop and ask the user whether it should be integrated into `master` before doing anything else with it. Do not merge, rebase, or delete it on your own, and do not build new commits on top of it.
 - **Every commit follows [Conventional Commits](https://www.conventionalcommits.org/):**
   ```
