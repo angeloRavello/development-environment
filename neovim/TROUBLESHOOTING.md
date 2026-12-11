@@ -90,8 +90,11 @@ until one install finishes. Follow the steps in order.
 
 ### 6.1 Find the error
 
-Run `:TSLog` and read only the lines of the last attempt (old errors stay in
-the log). Find the error here:
+`:TSLog` only keeps the current nvim session, in memory: it is empty after a
+restart, and empty when nothing was installed (then nothing is missing). To
+see an error, trigger the install in the same session first: run
+`:TSInstall! <lang>`, wait until it ends, then `:TSLog` (the messages are
+also in `<leader>sna` and `:messages`). Find the error here:
 
 | Error | Cause | Go to |
 | --- | --- | --- |

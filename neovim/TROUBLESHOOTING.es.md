@@ -95,8 +95,11 @@ pasos en orden.
 
 ### 6.1 Encontrar el error
 
-Ejecuta `:TSLog` y lee solo las líneas del último intento (los errores viejos
-se quedan en el log). Busca el error aquí:
+`:TSLog` solo guarda la sesión actual de nvim, en memoria: está vacío después
+de reiniciar, y vacío cuando no se instaló nada (entonces no falta nada). Para
+ver un error, provoca la instalación en la misma sesión primero: ejecuta
+`:TSInstall! <lang>`, espera a que termine y luego `:TSLog` (los mensajes
+también quedan en `<leader>sna` y `:messages`). Busca el error aquí:
 
 | Error | Causa | Ir a |
 | --- | --- | --- |
