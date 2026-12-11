@@ -28,19 +28,19 @@ The second command must show `!gh auth git-credential` from `~/.gitconfig`.
 
 ## Authentication
 
-| Command | Action |
-| --- | --- |
-| `gh auth login -h github.com -p https -w` | Log in through the browser, git over HTTPS |
-| `gh auth status` | Active account, scopes, where the token is stored |
-| `gh auth refresh -s <scope>` | Add a scope, e.g. `read:packages`, `delete_repo` |
-| `gh auth switch` | Switch the active account (several logged-in accounts) |
-| `gh auth token` | Print the token (for tools that need it, e.g. `GH_TOKEN=$(gh auth token)`) |
-| `gh auth logout` | Remove the stored token |
+| Command                                   | Action                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| `gh auth login -h github.com -p https -w` | Log in through the browser, git over HTTPS                                 |
+| `gh auth status`                          | Active account, scopes, where the token is stored                          |
+| `gh auth refresh -s <scope>`              | Add a scope, e.g. `read:packages`, `delete_repo`                           |
+| `gh auth switch`                          | Switch the active account (several logged-in accounts)                     |
+| `gh auth token`                           | Print the token (for tools that need it, e.g. `GH_TOKEN=$(gh auth token)`) |
+| `gh auth logout`                          | Remove the stored token                                                    |
 
 ## Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| `git push` asks for a username/password | `gh auth status` (log in again); check the helper with the `git config` command above. Re-run `pwsh ./main.ps1 -Tool git` if `~/.gitconfig` is an old copy |
-| `remote: Permission denied` / missing scope | `gh auth refresh -s repo` (or the scope named in the error) |
+| Symptom                                               | Fix                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `git push` asks for a username/password               | `gh auth status` (log in again); check the helper with the `git config` command above. Re-run `pwsh ./main.ps1 -Tool git` if `~/.gitconfig` is an old copy                                                                                                                                 |
+| `remote: Permission denied` / missing scope           | `gh auth refresh -s repo` (or the scope named in the error)                                                                                                                                                                                                                                |
 | `schannel: ... CRYPT_E_NO_REVOCATION_CHECK` (Windows) | Git cannot reach the certificate revocation servers (proxy, firewall, offline). `git/install.ps1` sets `http.schannelCheckRevoke=best-effort` in `~/.gitconfig.local`: revocation is still checked when the servers answer. Check with `git config --show-origin http.schannelCheckRevoke` |

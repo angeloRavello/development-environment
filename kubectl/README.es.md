@@ -14,15 +14,15 @@ certificado, diagnóstico de pods): [`azure/AKS/README.es.md`](../azure/AKS/READ
 Primero inicia sesión en Azure (`az login`, ver
 [`azure-cli/README.es.md`](../azure-cli/README.es.md)).
 
-| Comando | Acción |
-| --- | --- |
-| `az aks get-credentials -g <resource-group> -n <cluster>` | Agrega el clúster a `~/.kube/config` y lo pone como contexto actual |
-| `kubelogin convert-kubeconfig -l azurecli` | Reutiliza tu `az login` para kubectl: sin otra ventana de navegador |
-| `kubelogin convert-kubeconfig -l devicecode` | Inicia sesión con un código de dispositivo (modo por defecto) |
-| `kubelogin convert-kubeconfig -l interactive` | Inicia sesión con el navegador |
+| Comando                                                                                                   | Acción                                                                                                         |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `az aks get-credentials -g <resource-group> -n <cluster>`                                                 | Agrega el clúster a `~/.kube/config` y lo pone como contexto actual                                            |
+| `kubelogin convert-kubeconfig -l azurecli`                                                                | Reutiliza tu `az login` para kubectl: sin otra ventana de navegador                                            |
+| `kubelogin convert-kubeconfig -l devicecode`                                                              | Inicia sesión con un código de dispositivo (modo por defecto)                                                  |
+| `kubelogin convert-kubeconfig -l interactive`                                                             | Inicia sesión con el navegador                                                                                 |
 | `kubelogin convert-kubeconfig -l spn --client-id <app-id> -t <tenant-id> --client-certificate <cert.pfx>` | Service principal con certificado (PFX o PEM; la contraseña del PFX va en `AZURE_CLIENT_CERTIFICATE_PASSWORD`) |
-| `kubelogin remove-cache-dir` | Borra los logins en caché (cuenta equivocada, login caducado) |
-| `az aks get-credentials -g <rg> -n <cluster> --admin` | Credenciales de admin locales, solo si el clúster permite cuentas locales |
+| `kubelogin remove-cache-dir`                                                                              | Borra los logins en caché (cuenta equivocada, login caducado)                                                  |
+| `az aks get-credentials -g <rg> -n <cluster> --admin`                                                     | Credenciales de admin locales, solo si el clúster permite cuentas locales                                      |
 
 Vuelve a ejecutar `kubelogin convert-kubeconfig` después de cada
 `az aks get-credentials`, porque ese comando reescribe la entrada de
@@ -30,19 +30,19 @@ usuario.
 
 ## Comandos del día a día
 
-| Comando | Acción |
-| --- | --- |
-| `kubectl config get-contexts` | Listar clústeres/contextos |
-| `kubectl config use-context <name>` | Cambiar de clúster |
-| `kubectl config set-context --current --namespace=<ns>` | Namespace por defecto del contexto actual |
-| `kubectl get pods -A` | Pods de todos los namespaces |
-| `kubectl get pods -n <ns> -o wide` | Pods con nodo e IP |
-| `kubectl describe pod <pod> -n <ns>` | Eventos: por qué un pod no arranca |
-| `kubectl logs -f <pod> -n <ns>` | Seguir los logs (`-c <container>` para pods con varios contenedores, `--previous` después de un crash) |
-| `kubectl exec -it <pod> -n <ns> -- sh` | Shell dentro de un contenedor |
-| `kubectl port-forward svc/<service> 8080:80 -n <ns>` | Acceder a un servicio en `localhost:8080` |
-| `kubectl rollout restart deploy/<name> -n <ns>` | Reiniciar un deployment |
-| `kubectl auth can-i <verb> <resource> -n <ns>` | Verificar tus permisos |
+| Comando                                                 | Acción                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `kubectl config get-contexts`                           | Listar clústeres/contextos                                                                             |
+| `kubectl config use-context <name>`                     | Cambiar de clúster                                                                                     |
+| `kubectl config set-context --current --namespace=<ns>` | Namespace por defecto del contexto actual                                                              |
+| `kubectl get pods -A`                                   | Pods de todos los namespaces                                                                           |
+| `kubectl get pods -n <ns> -o wide`                      | Pods con nodo e IP                                                                                     |
+| `kubectl describe pod <pod> -n <ns>`                    | Eventos: por qué un pod no arranca                                                                     |
+| `kubectl logs -f <pod> -n <ns>`                         | Seguir los logs (`-c <container>` para pods con varios contenedores, `--previous` después de un crash) |
+| `kubectl exec -it <pod> -n <ns> -- sh`                  | Shell dentro de un contenedor                                                                          |
+| `kubectl port-forward svc/<service> 8080:80 -n <ns>`    | Acceder a un servicio en `localhost:8080`                                                              |
+| `kubectl rollout restart deploy/<name> -n <ns>`         | Reiniciar un deployment                                                                                |
+| `kubectl auth can-i <verb> <resource> -n <ns>`          | Verificar tus permisos                                                                                 |
 
 ## Detrás de un proxy corporativo
 
@@ -67,11 +67,11 @@ kubeconfig (`certificate-authority-data`), y con una CA ahí kubectl confía
 de la empresa vuelve a firmar el certificado del API server (`*.azmk8s.io`)
 con la CA de la empresa, que la CA del clúster no conoce.
 
-| Comando | Acción |
-| --- | --- |
-| `pwsh kubectl/trust-corporate-ca.ps1 -DiagnoseOnly` | Imprime la cadena de certificados del API server (contexto actual) y si la CA del kubeconfig la acepta. No cambia nada |
-| `pwsh kubectl/trust-corporate-ca.ps1` | Lo mismo, y después agrega los certificados de la CA de la empresa (del almacén de Windows, los que confía el navegador) al `certificate-authority-data` de ese clúster. Antes hace una copia del kubeconfig en `<BACKUP_DIR>/<timestamp>/kubeconfig` |
-| `pwsh kubectl/trust-corporate-ca.ps1 -Context <name>` | Otro contexto en lugar del actual |
+| Comando                                               | Acción                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pwsh kubectl/trust-corporate-ca.ps1 -DiagnoseOnly`   | Imprime la cadena de certificados del API server (contexto actual) y si la CA del kubeconfig la acepta. No cambia nada                                                                                                                                |
+| `pwsh kubectl/trust-corporate-ca.ps1`                 | Lo mismo, y después agrega los certificados de la CA de la empresa (del almacén de Windows, los que confía el navegador) al `certificate-authority-data` de ese clúster. Antes hace una copia del kubeconfig en `<BACKUP_DIR>/<timestamp>/kubeconfig` |
+| `pwsh kubectl/trust-corporate-ca.ps1 -Context <name>` | Otro contexto en lugar del actual                                                                                                                                                                                                                     |
 
 Se conecta como lo hace kubectl: directamente, o a través de `HTTPS_PROXY`
 cuando esa variable está definida (kubectl ignora el proxy de
@@ -93,8 +93,8 @@ uses `--insecure-skip-tls-verify`.
 
 ## Solución de problemas
 
-| Comando | Acción |
-| --- | --- |
-| `kubectl version` | Versiones del cliente y del servidor (la parte del servidor necesita un login que funcione) |
-| `kubectl get nodes -v=6` | Muestra cada llamada HTTP: proxy, URL, código de estado |
-| `kubectl config view --minify` | El clúster, usuario y namespace del contexto actual |
+| Comando                        | Acción                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `kubectl version`              | Versiones del cliente y del servidor (la parte del servidor necesita un login que funcione) |
+| `kubectl get nodes -v=6`       | Muestra cada llamada HTTP: proxy, URL, código de estado                                     |
+| `kubectl config view --minify` | El clúster, usuario y namespace del contexto actual                                         |

@@ -4,8 +4,8 @@
 
 Por usuario, sin admin. Volver al [índice de la guía de Windows](../README.es.md).
 
-| Ajuste | Dónde | Notas |
-| --- | --- | --- |
+| Ajuste              | Dónde                                                | Notas                                                                                         |
+| ------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Límites de recursos | `%UserProfile%\.wslconfig`, después `wsl --shutdown` | Valores por defecto: `memory` = 50 % de la RAM, `processors` = todos, `swap` = 25 % de la RAM |
 
 Ejemplo de `.wslconfig` (unidades `GB`/`MB`):

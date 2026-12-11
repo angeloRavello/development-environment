@@ -9,27 +9,27 @@ problema.
 
 ## 1. Leer los mensajes que desaparecieron
 
-| Tecla / comando | Muestra |
-| --- | --- |
-| `<leader>n` | Historial de notificaciones (snacks): cada popup desde el arranque, con nivel y hora |
-| `<leader>snh` / `<leader>snl` | Historial de mensajes de Noice / solo el último mensaje |
-| `<leader>sna` | Todos los mensajes que ha visto Noice, incluidos los que ocultó |
-| `:messages` | La lista de mensajes propia de Neovim (`:messages clear` para vaciarla) |
-| `:Lazy` | Gestor de plugins: las entradas en rojo fallaron al instalarse o cargarse; presiona `L` para el log de actualizaciones |
-| `:Mason` | Instalador de herramientas (servidores LSP, formateadores): los paquetes fallidos aparecen con su error |
+| Tecla / comando               | Muestra                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `<leader>n`                   | Historial de notificaciones (snacks): cada popup desde el arranque, con nivel y hora                                   |
+| `<leader>snh` / `<leader>snl` | Historial de mensajes de Noice / solo el último mensaje                                                                |
+| `<leader>sna`                 | Todos los mensajes que ha visto Noice, incluidos los que ocultó                                                        |
+| `:messages`                   | La lista de mensajes propia de Neovim (`:messages clear` para vaciarla)                                                |
+| `:Lazy`                       | Gestor de plugins: las entradas en rojo fallaron al instalarse o cargarse; presiona `L` para el log de actualizaciones |
+| `:Mason`                      | Instalador de herramientas (servidores LSP, formateadores): los paquetes fallidos aparecen con su error                |
 
 Copia el primer ERROR que encuentres: los errores posteriores suelen ser
 consecuencia de él.
 
 ## 2. Ejecutar los health checks
 
-| Comando | Verifica |
-| --- | --- |
-| `:LazyHealth` | Los plugins, más las verificaciones propias de cada plugin |
-| `:checkhealth` | Todo (lento) |
-| `:checkhealth vim.lsp` (`:LspInfo`) | Qué servidores de lenguaje se conectaron al búfer actual, y por qué no |
-| `:checkhealth mason` | Herramientas que Mason necesita en el PATH (`git`, `curl`, `tar`, `unzip`/`7z`, `node`/`npm`, `java`, `python`) |
-| `:checkhealth nvim-treesitter` | La CLI de `tree-sitter` y el compilador de C (ver el README principal) |
+| Comando                             | Verifica                                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `:LazyHealth`                       | Los plugins, más las verificaciones propias de cada plugin                                                      |
+| `:checkhealth`                      | Todo (lento)                                                                                                    |
+| `:checkhealth vim.lsp` (`:LspInfo`) | Qué servidores de lenguaje se conectaron al búfer actual, y por qué no                                          |
+| `:checkhealth mason`                | Herramientas que Mason necesita en el PATH (`git`, `curl`, `tar`, `unzip`/`7z`, `node`/`npm`, `java`, `python`) |
+| `:checkhealth nvim-treesitter`      | La CLI de `tree-sitter` y el compilador de C (ver el README principal)                                          |
 
 Exporta el informe completo a un archivo, para comparar máquinas o
 compartirlo:
@@ -63,27 +63,27 @@ ejecutar el comando.
 `:lua =vim.fn.stdpath("log")` imprime la carpeta (con las variables XDG de
 este repo en Windows es `~/.local/state/nvim-data`).
 
-| Archivo | Lo escribe | Abrir con |
-| --- | --- | --- |
-| `nvim.log` | El propio Neovim (crashes, errores de RPC) | `:e` con la ruta |
-| `lsp.log` | Los servidores de lenguaje (jdtls, pyright, lua-ls) | `:LspLog` |
-| `mason.log` | Descargas e instalaciones de Mason | `:MasonLog` |
-| `conform.log` | Formateadores (markdownlint-cli2, stylua, ...) | `:ConformInfo` muestra su ruta y las últimas líneas |
+| Archivo       | Lo escribe                                          | Abrir con                                           |
+| ------------- | --------------------------------------------------- | --------------------------------------------------- |
+| `nvim.log`    | El propio Neovim (crashes, errores de RPC)          | `:e` con la ruta                                    |
+| `lsp.log`     | Los servidores de lenguaje (jdtls, pyright, lua-ls) | `:LspLog`                                           |
+| `mason.log`   | Descargas e instalaciones de Mason                  | `:MasonLog`                                         |
+| `conform.log` | Formateadores (markdownlint-cli2, stylua, ...)      | `:ConformInfo` muestra su ruta y las últimas líneas |
 
 ## 5. Causas conocidas en una máquina nueva
 
-| Síntoma | Causa | Solución |
-| --- | --- | --- |
-| Mason: fallan `markdownlint-cli2`, `pyright` o `markdown-toc`; no se encuentra `npm` | Estos tres son paquetes de npm, y Mason usa el `npm` del PATH | `pwsh ./main.ps1 -Tool node` (también lo arrastra `-Tool neovim` cuando no encuentra `node`), abre una terminal nueva y vuelve a abrir nvim: Mason reintenta los paquetes que faltan al arrancar, o ejecuta `:MasonInstall <package>` |
-| `tree-sitter-cli not found` / `program not found` (cl.exe) | No hay CLI de tree-sitter ni compilador de C | `pwsh ./main.ps1 -Tool tree-sitter,zig,neovim` (ver "Parsers de Treesitter" en README.es.md) |
-| jdtls nunca arranca en archivos Java | No hay ningún JDK >= 21 instalado con mise | `pwsh ./main.ps1 -Tool java`; verifícalo con `:checkhealth vim.lsp` |
-| Fallan los pickers de grep/búsqueda de archivos (`<leader>/`) | `rg` (ripgrep) o `fd` no están en el PATH | `pwsh ./main.ps1 -Tool ripgrep,fd` (también los arrastra `-Tool neovim`), después una terminal nueva |
-| Comportamiento antiguo o errores que ya estaban arreglados | Otro `nvim` va antes en el PATH (scoop, winget) | `Get-Command nvim -All` lista todas las copias; desinstala las que no estén bajo mise |
-| Los cambios de config en el repo no hacen nada | Las configs se copian, no se enlazan | Vuelve a ejecutar `pwsh ./main.ps1 -Tool neovim` |
-| Plugins a medio instalar después de un corte de red | Clon de git interrumpido | Paso 3 |
-| Mason: `failed to spawn process` `cmd="wget"` `ENOENT` | No es el error real: Mason prueba `curl`, después `wget` (no existe en Windows), después `Invoke-WebRequest` de PowerShell, y muestra la última falla | `:MasonLog`: el error de `curl` justo antes es el real (normalmente la fila de `.curlrc` de abajo) |
-| `Error during download` en `treesitter/install` (Windows), `CRYPT_E_NO_REVOCATION_CHECK` | El `curl.exe` de Windows no llega al servidor de revocación de certificados (proxy, inspección SSL) | `pwsh ./main.ps1 -Tool neovim` (la etapa de variables de entorno escribe `ssl-revoke-best-effort` en `%USERPROFILE%\.curlrc`), después `:TSUpdate` |
-| Otros errores de treesitter (`Could not rename temp: EPERM`, `Lock file ... appears stale`) | Ver el paso 6 | Paso 6 |
+| Síntoma                                                                                     | Causa                                                                                                                                                 | Solución                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mason: fallan `markdownlint-cli2`, `pyright` o `markdown-toc`; no se encuentra `npm`        | Estos tres son paquetes de npm, y Mason usa el `npm` del PATH                                                                                         | `pwsh ./main.ps1 -Tool node` (también lo arrastra `-Tool neovim` cuando no encuentra `node`), abre una terminal nueva y vuelve a abrir nvim: Mason reintenta los paquetes que faltan al arrancar, o ejecuta `:MasonInstall <package>` |
+| `tree-sitter-cli not found` / `program not found` (cl.exe)                                  | No hay CLI de tree-sitter ni compilador de C                                                                                                          | `pwsh ./main.ps1 -Tool tree-sitter,zig,neovim` (ver "Parsers de Treesitter" en README.es.md)                                                                                                                                          |
+| jdtls nunca arranca en archivos Java                                                        | No hay ningún JDK >= 21 instalado con mise                                                                                                            | `pwsh ./main.ps1 -Tool java`; verifícalo con `:checkhealth vim.lsp`                                                                                                                                                                   |
+| Fallan los pickers de grep/búsqueda de archivos (`<leader>/`)                               | `rg` (ripgrep) o `fd` no están en el PATH                                                                                                             | `pwsh ./main.ps1 -Tool ripgrep,fd` (también los arrastra `-Tool neovim`), después una terminal nueva                                                                                                                                  |
+| Comportamiento antiguo o errores que ya estaban arreglados                                  | Otro `nvim` va antes en el PATH (scoop, winget)                                                                                                       | `Get-Command nvim -All` lista todas las copias; desinstala las que no estén bajo mise                                                                                                                                                 |
+| Los cambios de config en el repo no hacen nada                                              | Las configs se copian, no se enlazan                                                                                                                  | Vuelve a ejecutar `pwsh ./main.ps1 -Tool neovim`                                                                                                                                                                                      |
+| Plugins a medio instalar después de un corte de red                                         | Clon de git interrumpido                                                                                                                              | Paso 3                                                                                                                                                                                                                                |
+| Mason: `failed to spawn process` `cmd="wget"` `ENOENT`                                      | No es el error real: Mason prueba `curl`, después `wget` (no existe en Windows), después `Invoke-WebRequest` de PowerShell, y muestra la última falla | `:MasonLog`: el error de `curl` justo antes es el real (normalmente la fila de `.curlrc` de abajo)                                                                                                                                    |
+| `Error during download` en `treesitter/install` (Windows), `CRYPT_E_NO_REVOCATION_CHECK`    | El `curl.exe` de Windows no llega al servidor de revocación de certificados (proxy, inspección SSL)                                                   | `pwsh ./main.ps1 -Tool neovim` (la etapa de variables de entorno escribe `ssl-revoke-best-effort` en `%USERPROFILE%\.curlrc`), después `:TSUpdate`                                                                                    |
+| Otros errores de treesitter (`Could not rename temp: EPERM`, `Lock file ... appears stale`) | Ver el paso 6                                                                                                                                         | Paso 6                                                                                                                                                                                                                                |
 
 ## 6. Parsers de treesitter: diagnosticar y arreglar
 
@@ -101,14 +101,14 @@ ver un error, provoca la instalación en la misma sesión primero: ejecuta
 `:TSInstall! <lang>`, espera a que termine y luego `:TSLog` (los mensajes
 también quedan en `<leader>sna` y `:messages`). Busca el error aquí:
 
-| Error | Causa | Ir a |
-| --- | --- | --- |
-| `Error during download` (`CRYPT_E_NO_REVOCATION_CHECK`, `SSL certificate problem`) | El `curl.exe` de Windows detrás de un proxy o de inspección SSL | Fila de `.curlrc` en el paso 5, después 6.4 |
-| `Error during tarball extraction` | Descarga incompleta, o el antivirus bloqueó `tar` | 6.3, 6.4 |
-| `Could not rename temp: EPERM: operation not permitted` | El antivirus todavía tiene abiertos los archivos extraídos, o quedó una carpeta de un intento fallido | 6.3, 6.4 |
-| `Error during "tree-sitter build"` ... `Lock file '...' appears stale` | Una compilación anterior murió a la mitad y dejó su archivo de bloqueo | 6.2, 6.3, 6.4 |
-| `Error during "tree-sitter build"` ... `program not found` / errores del compilador | No hay compilador de C, o el antivirus bloquea `zig cc` | Fila de `tree-sitter-cli not found` en el paso 5 |
-| `Error during parser installation` | Otro nvim está usando el parser anterior | Cierra todos los nvim, después 6.4 |
+| Error                                                                               | Causa                                                                                                 | Ir a                                             |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `Error during download` (`CRYPT_E_NO_REVOCATION_CHECK`, `SSL certificate problem`)  | El `curl.exe` de Windows detrás de un proxy o de inspección SSL                                       | Fila de `.curlrc` en el paso 5, después 6.4      |
+| `Error during tarball extraction`                                                   | Descarga incompleta, o el antivirus bloqueó `tar`                                                     | 6.3, 6.4                                         |
+| `Could not rename temp: EPERM: operation not permitted`                             | El antivirus todavía tiene abiertos los archivos extraídos, o quedó una carpeta de un intento fallido | 6.3, 6.4                                         |
+| `Error during "tree-sitter build"` ... `Lock file '...' appears stale`              | Una compilación anterior murió a la mitad y dejó su archivo de bloqueo                                | 6.2, 6.3, 6.4                                    |
+| `Error during "tree-sitter build"` ... `program not found` / errores del compilador | No hay compilador de C, o el antivirus bloquea `zig cc`                                               | Fila de `tree-sitter-cli not found` en el paso 5 |
+| `Error during parser installation`                                                  | Otro nvim está usando el parser anterior                                                              | Cierra todos los nvim, después 6.4               |
 
 ### 6.2 Verificar qué `tree-sitter` usa nvim
 
@@ -178,13 +178,13 @@ antivirus (CrowdStrike): pide a TI el evento de bloqueo de `tree-sitter.exe`,
 Los logs y los historiales guardan los errores viejos, así que un error ahí
 no significa que el problema siga. Verifica el estado actual:
 
-| Área | Verificación | Resuelto cuando |
-| --- | --- | --- |
-| Todo | `:checkhealth` (se calcula en el momento, no se lee de un log) | No hay `ERROR` fuera de los esperables que lista el paso 2 |
-| Treesitter | `:TSInstall! <lang>`, luego `:checkhealth nvim-treesitter` | `Language installed` y el parser aparece en la lista |
-| Mason | En `:Mason`, `X` (desinstalar) y luego `i` (instalar) sobre un paquete | Aparece como instalado; `:MasonLog` no tiene errores nuevos con la hora actual |
-| curl | `curl.exe -fsSI https://github.com` en PowerShell | Imprime cabeceras `HTTP/...`, sin error |
-| Arranque | Reinicia nvim, luego `<leader>n` | No hay notificaciones de error nuevas |
+| Área       | Verificación                                                           | Resuelto cuando                                                                |
+| ---------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Todo       | `:checkhealth` (se calcula en el momento, no se lee de un log)         | No hay `ERROR` fuera de los esperables que lista el paso 2                     |
+| Treesitter | `:TSInstall! <lang>`, luego `:checkhealth nvim-treesitter`             | `Language installed` y el parser aparece en la lista                           |
+| Mason      | En `:Mason`, `X` (desinstalar) y luego `i` (instalar) sobre un paquete | Aparece como instalado; `:MasonLog` no tiene errores nuevos con la hora actual |
+| curl       | `curl.exe -fsSI https://github.com` en PowerShell                      | Imprime cabeceras `HTTP/...`, sin error                                        |
+| Arranque   | Reinicia nvim, luego `<leader>n`                                       | No hay notificaciones de error nuevas                                          |
 
 ## 8. Lado de la instalación y reinicio limpio
 
@@ -215,16 +215,16 @@ esperado.
 **En una terminal de PowerShell nueva** (los cambios del PATH solo llegan a
 terminales nuevas):
 
-| Verificación | Esperado |
-| --- | --- |
-| `Get-Command nvim -All` | Un solo `nvim`, bajo mise |
-| `nvim --version` | `NVIM v0.11.2` o más nuevo (requisito de LazyVim) |
-| `tree-sitter --version` | Una versión (necesaria para compilar parsers) |
-| `zig version` | Una versión (compilador de C para los parsers, cuando no hay `gcc`/`cl`) |
-| `node --version` | Una versión (paquetes npm de Mason) |
-| `rg --version` / `fd --version` | Una versión cada uno (búsqueda de archivos y de texto) |
-| `git --version` | Una versión (instalación y actualización de plugins) |
-| `curl.exe -fsSI https://github.com` | Cabeceras `HTTP/...`, sin error |
+| Verificación                        | Esperado                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `Get-Command nvim -All`             | Un solo `nvim`, bajo mise                                                |
+| `nvim --version`                    | `NVIM v0.11.2` o más nuevo (requisito de LazyVim)                        |
+| `tree-sitter --version`             | Una versión (necesaria para compilar parsers)                            |
+| `zig version`                       | Una versión (compilador de C para los parsers, cuando no hay `gcc`/`cl`) |
+| `node --version`                    | Una versión (paquetes npm de Mason)                                      |
+| `rg --version` / `fd --version`     | Una versión cada uno (búsqueda de archivos y de texto)                   |
+| `git --version`                     | Una versión (instalación y actualización de plugins)                     |
+| `curl.exe -fsSI https://github.com` | Cabeceras `HTTP/...`, sin error                                          |
 
 **En nvim:**
 
@@ -241,13 +241,13 @@ terminales nuevas):
 
 **Úsalo** (cada uno prueba una parte distinta):
 
-| Haz | Esperado |
-| --- | --- |
-| Abre un archivo `.lua` | Sintaxis con colores (treesitter); `:LspInfo` muestra `lua_ls` conectado |
-| `<leader>ff` | El buscador de archivos lista los archivos de la carpeta |
-| `<leader>/` | La búsqueda de texto encuentra coincidencias (ripgrep) |
-| Abre un archivo `.md` | Encabezados, tablas y bloques de código renderizados |
-| `<leader>cf` en un archivo modificado | El archivo se formatea, sin error |
+| Haz                                   | Esperado                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| Abre un archivo `.lua`                | Sintaxis con colores (treesitter); `:LspInfo` muestra `lua_ls` conectado |
+| `<leader>ff`                          | El buscador de archivos lista los archivos de la carpeta                 |
+| `<leader>/`                           | La búsqueda de texto encuentra coincidencias (ripgrep)                   |
+| Abre un archivo `.md`                 | Encabezados, tablas y bloques de código renderizados                     |
+| `<leader>cf` en un archivo modificado | El archivo se formatea, sin error                                        |
 
 Todas las filas como se espera: la instalación está completa. Una fila que
 falla indica el paso que hay que leer: herramientas en el PATH en el paso 5,

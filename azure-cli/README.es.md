@@ -12,16 +12,16 @@ Actualízala volviendo a ejecutar la etapa, nunca con `az upgrade`.
 
 ## Iniciar sesión
 
-| Comando | Cuándo |
-| --- | --- |
-| `az login` | Login interactivo. En Windows se abre un selector de cuentas de Windows (broker WAM); en Linux se abre tu navegador |
-| `az config set core.enable_broker_on_windows=false` y después `az login` | Windows: usar el navegador en lugar del selector de cuentas |
-| `az login --use-device-code` | No hay navegador utilizable (SSH, WSL, un navegador bloqueado): abre la URL impresa en cualquier dispositivo y escribe el código |
-| `az login --tenant <tenant-id-or-domain>` | Tu cuenta está en varios tenants, o un tenant concreto exige MFA |
-| `az login --allow-no-subscriptions` | La cuenta no tiene suscripción (solo trabajo a nivel de tenant, p. ej. `az ad`) |
-| `az login --service-principal -u <app-id> --certificate <cert.pem> --tenant <tenant-id>` | Automatización con certificado. El PEM debe contener la clave privada y el certificado (ver abajo) |
-| `az login --service-principal -u <app-id> -p <secret> --tenant <tenant-id>` | Automatización con un client secret. `-p` ya no acepta un certificado |
-| `az logout` / `az account clear` | Cierra la sesión de la cuenta actual / de todas las cuentas |
+| Comando                                                                                  | Cuándo                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `az login`                                                                               | Login interactivo. En Windows se abre un selector de cuentas de Windows (broker WAM); en Linux se abre tu navegador              |
+| `az config set core.enable_broker_on_windows=false` y después `az login`                 | Windows: usar el navegador en lugar del selector de cuentas                                                                      |
+| `az login --use-device-code`                                                             | No hay navegador utilizable (SSH, WSL, un navegador bloqueado): abre la URL impresa en cualquier dispositivo y escribe el código |
+| `az login --tenant <tenant-id-or-domain>`                                                | Tu cuenta está en varios tenants, o un tenant concreto exige MFA                                                                 |
+| `az login --allow-no-subscriptions`                                                      | La cuenta no tiene suscripción (solo trabajo a nivel de tenant, p. ej. `az ad`)                                                  |
+| `az login --service-principal -u <app-id> --certificate <cert.pem> --tenant <tenant-id>` | Automatización con certificado. El PEM debe contener la clave privada y el certificado (ver abajo)                               |
+| `az login --service-principal -u <app-id> -p <secret> --tenant <tenant-id>`              | Automatización con un client secret. `-p` ya no acepta un certificado                                                            |
+| `az logout` / `az account clear`                                                         | Cierra la sesión de la cuenta actual / de todas las cuentas                                                                      |
 
 Un certificado `.pfx` hay que convertirlo antes a PEM (clave + certificado
 en un solo archivo):
@@ -35,12 +35,12 @@ privada.
 
 ## Cuentas y suscripciones
 
-| Comando | Acción |
-| --- | --- |
-| `az account show -o table` | Cuenta, tenant y suscripción actuales |
-| `az account list -o table` | Todas las suscripciones que puedes usar |
-| `az account set -s <name-or-id>` | Cambiar la suscripción por defecto |
-| `az account get-access-token` | Verificar que el login funciona de verdad (imprime un token) |
+| Comando                          | Acción                                                       |
+| -------------------------------- | ------------------------------------------------------------ |
+| `az account show -o table`       | Cuenta, tenant y suscripción actuales                        |
+| `az account list -o table`       | Todas las suscripciones que puedes usar                      |
+| `az account set -s <name-or-id>` | Cambiar la suscripción por defecto                           |
+| `az account get-access-token`    | Verificar que el login funciona de verdad (imprime un token) |
 
 ## Detrás de un proxy corporativo
 
@@ -75,19 +75,19 @@ certificación) muestra tu empresa en lugar de DigiCert o Microsoft.
 
 **Solución (sin admin): un script.**
 
-| Comando | Acción |
-| --- | --- |
-| `pwsh azure-cli/trust-corporate-ca.ps1 -DiagnoseOnly` | Muestra la cadena de certificados de `login.microsoftonline.com`, `management.azure.com` y `graph.microsoft.com` (el sitio primero, la raíz al final) y dice, por sitio, si `az` confía en ella. No cambia nada |
-| `pwsh azure-cli/trust-corporate-ca.ps1` | El mismo diagnóstico y después la solución: guarda los certificados de la empresa en `~/.config/azure-cli/corporate-ca.pem`, escribe `~/.config/azure-cli/ca-bundle.pem` (la lista de az + esos certificados) y define la variable de usuario `REQUESTS_CA_BUNDLE` apuntando a él. Abre una terminal NUEVA y después `az login` |
-| `pwsh azure-cli/trust-corporate-ca.ps1 -Refresh` | Reconstruye el bundle a partir de los certificados guardados, sin conexión. `pwsh ./main.ps1 -Tool azure-cli` lo ejecuta después de cada actualización |
+| Comando                                               | Acción                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -DiagnoseOnly` | Muestra la cadena de certificados de `login.microsoftonline.com`, `management.azure.com` y `graph.microsoft.com` (el sitio primero, la raíz al final) y dice, por sitio, si `az` confía en ella. No cambia nada                                                                                                                 |
+| `pwsh azure-cli/trust-corporate-ca.ps1`               | El mismo diagnóstico y después la solución: guarda los certificados de la empresa en `~/.config/azure-cli/corporate-ca.pem`, escribe `~/.config/azure-cli/ca-bundle.pem` (la lista de az + esos certificados) y define la variable de usuario `REQUESTS_CA_BUNDLE` apuntando a él. Abre una terminal NUEVA y después `az login` |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -Refresh`      | Reconstruye el bundle a partir de los certificados guardados, sin conexión. `pwsh ./main.ps1 -Tool azure-cli` lo ejecuta después de cada actualización                                                                                                                                                                          |
 
 Cómo leer el diagnóstico:
 
-| Salida | Significado |
-| --- | --- |
+| Salida                                                       | Significado                                                                                     |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `OK - the root is already trusted by az` en todos los sitios | No hay inspección SSL: el problema es otro. Ejecuta `az login --debug` y busca la URL que falla |
-| `root NOT trusted by az - SSL inspection by: CN=<company>` | El proxy de la empresa: la ejecución normal lo soluciona |
-| `could not connect` | Problema de red o de proxy antes de TLS: ver "Detrás de un proxy corporativo" |
+| `root NOT trusted by az - SSL inspection by: CN=<company>`   | El proxy de la empresa: la ejecución normal lo soluciona                                        |
+| `could not connect`                                          | Problema de red o de proxy antes de TLS: ver "Detrás de un proxy corporativo"                   |
 
 El script solo lee el almacén de certificados de Windows, a través de la
 misma configuración de proxy del sistema que usa el navegador. El bundle
@@ -106,9 +106,9 @@ apuntando a `corporate-ca.pem`).
 
 ## Solución de problemas
 
-| Comando | Acción |
-| --- | --- |
-| `az version` | Versiones instaladas de la CLI y de las extensiones |
+| Comando                | Acción                                                          |
+| ---------------------- | --------------------------------------------------------------- |
+| `az version`           | Versiones instaladas de la CLI y de las extensiones             |
 | `az <command> --debug` | Traza HTTP completa: muestra el proxy, la URL y el error de TLS |
-| `mise where azure-cli` | Carpeta de la CLI instalada |
-| `az config get` | Ajustes guardados en `~/.azure/config` |
+| `mise where azure-cli` | Carpeta de la CLI instalada                                     |
+| `az config get`        | Ajustes guardados en `~/.azure/config`                          |

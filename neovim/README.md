@@ -8,56 +8,56 @@ Errors at startup, or a broken install: see [TROUBLESHOOTING.md](TROUBLESHOOTING
 
 ## Commands to remember
 
-| Command | Action |
-| --- | --- |
-| `:Lazy` (`<leader>l`) | Plugin manager: update, sync, profile |
-| `:LazyExtras` | Enable/disable LazyVim extras |
-| `:Mason` (`<leader>cm`) | Install/update LSP servers, formatters, linters |
-| `:LazyHealth` / `:checkhealth` | Diagnose a broken setup |
-| `:LazyFormatInfo` | Which formatter runs for the current buffer |
-| `:LazyRoot` | Show the detected project root |
+| Command                        | Action                                          |
+| ------------------------------ | ----------------------------------------------- |
+| `:Lazy` (`<leader>l`)          | Plugin manager: update, sync, profile           |
+| `:LazyExtras`                  | Enable/disable LazyVim extras                   |
+| `:Mason` (`<leader>cm`)        | Install/update LSP servers, formatters, linters |
+| `:LazyHealth` / `:checkhealth` | Diagnose a broken setup                         |
+| `:LazyFormatInfo`              | Which formatter runs for the current buffer     |
+| `:LazyRoot`                    | Show the detected project root                  |
 
 ## Files, buffers and search
 
-| Key | Action |
-| --- | --- |
-| `<leader><space>` / `<leader>ff` | Find files (project root) |
-| `<leader>fF` | Find files (cwd) |
-| `<leader>fr` | Recent files |
-| `<leader>,` | Open buffers |
-| `<leader>/` / `<leader>sg` | Grep (project root) |
-| `<leader>sw` | Grep word under cursor / selection |
-| `<leader>sr` | Search and replace across files (grug-far) |
-| `<leader>sk` | Search keymaps |
-| `<leader>sR` | Resume last picker |
-| `<leader>:` | Command history |
-| `<S-h>` / `<S-l>` | Previous / next buffer |
-| ``<leader>` `` | Switch to the other (alternate) buffer |
-| `<leader>bd` / `<leader>bo` | Delete buffer / delete all other buffers |
+| Key                              | Action                                     |
+| -------------------------------- | ------------------------------------------ |
+| `<leader><space>` / `<leader>ff` | Find files (project root)                  |
+| `<leader>fF`                     | Find files (cwd)                           |
+| `<leader>fr`                     | Recent files                               |
+| `<leader>,`                      | Open buffers                               |
+| `<leader>/` / `<leader>sg`       | Grep (project root)                        |
+| `<leader>sw`                     | Grep word under cursor / selection         |
+| `<leader>sr`                     | Search and replace across files (grug-far) |
+| `<leader>sk`                     | Search keymaps                             |
+| `<leader>sR`                     | Resume last picker                         |
+| `<leader>:`                      | Command history                            |
+| `<S-h>` / `<S-l>`                | Previous / next buffer                     |
+| ``<leader>` ``                   | Switch to the other (alternate) buffer     |
+| `<leader>bd` / `<leader>bo`      | Delete buffer / delete all other buffers   |
 
 ## Code (LSP)
 
-| Key | Action |
-| --- | --- |
-| `gd` / `gr` | Go to definition / references |
+| Key                | Action                                               |
+| ------------------ | ---------------------------------------------------- |
+| `gd` / `gr`        | Go to definition / references                        |
 | `gI` / `gy` / `gD` | Go to implementation / type definition / declaration |
-| `K` / `gK` | Hover docs / signature help |
-| `<leader>ca` | Code action |
-| `<leader>cr` | Rename symbol |
-| `<leader>cf` | Format buffer or selection |
-| `<leader>cd` | Line diagnostics |
-| `]d` / `[d` | Next / previous diagnostic |
-| `<leader>xx` | Diagnostics list (Trouble) |
-| `<leader>ss` | Symbols in file |
-| `<leader>cl` | LSP info |
+| `K` / `gK`         | Hover docs / signature help                          |
+| `<leader>ca`       | Code action                                          |
+| `<leader>cr`       | Rename symbol                                        |
+| `<leader>cf`       | Format buffer or selection                           |
+| `<leader>cd`       | Line diagnostics                                     |
+| `]d` / `[d`        | Next / previous diagnostic                           |
+| `<leader>xx`       | Diagnostics list (Trouble)                           |
+| `<leader>ss`       | Symbols in file                                      |
+| `<leader>cl`       | LSP info                                             |
 
 ## Editing
 
-| Key | Action |
-| --- | --- |
-| `s` / `S` | Flash jump / Flash treesitter selection |
-| `gcc` / `gc` | Toggle comment (line / motion or selection) |
-| `<A-j>` / `<A-k>` | Move line or selection down / up |
+| Key               | Action                                      |
+| ----------------- | ------------------------------------------- |
+| `s` / `S`         | Flash jump / Flash treesitter selection     |
+| `gcc` / `gc`      | Toggle comment (line / motion or selection) |
+| `<A-j>` / `<A-k>` | Move line or selection down / up            |
 
 ## Copy and paste
 
@@ -67,14 +67,14 @@ pastes from it. `Ctrl+C` does not copy in nvim: in normal mode it does nothing
 useful, in insert mode it works like `Esc`. In a SSH session the link is off,
 so use the terminal selection below.
 
-| Key | Action |
-| --- | --- |
-| `v` / `V` / `Ctrl+V` | Start a selection: characters / whole lines / a block |
-| Mouse drag | Also starts a `v` selection (mouse support is on) |
-| `y` | Copy the selection to the Windows clipboard |
-| `yy` / `yiw` / `yip` | Copy the line / the word / the paragraph, no selection needed |
-| `p` / `P` | Paste after / before the cursor |
-| `Ctrl+Shift+V` (terminal) | Paste in insert mode, as typed text |
+| Key                                       | Action                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `v` / `V` / `Ctrl+V`                      | Start a selection: characters / whole lines / a block                |
+| Mouse drag                                | Also starts a `v` selection (mouse support is on)                    |
+| `y`                                       | Copy the selection to the Windows clipboard                          |
+| `yy` / `yiw` / `yip`                      | Copy the line / the word / the paragraph, no selection needed        |
+| `p` / `P`                                 | Paste after / before the cursor                                      |
+| `Ctrl+Shift+V` (terminal)                 | Paste in insert mode, as typed text                                  |
 | `Shift` + mouse drag, then `Ctrl+Shift+C` | Terminal selection, outside nvim: copies the text as shown on screen |
 
 `y` copies the real file content (the markdown source, with `#`, `|` and
@@ -86,40 +86,40 @@ rendered icons, table borders and wrapped lines, so prefer `y`.
 Each layer is updated on its own; there is no single command for all of them.
 In this order:
 
-| Command | Updates |
-| --- | --- |
-| `pwsh ./main.ps1 -Tool neovim` (in PowerShell) | The `nvim` binary (mise), the LazyVim starter (`git pull`) and this repo's config |
-| `:Lazy sync` (or `S` inside `:Lazy`) | Every plugin, LazyVim itself included: installs missing, updates, removes unused |
-| `:TSUpdate` | Treesitter parsers. `:Lazy sync` already runs it when nvim-treesitter itself is updated |
-| `:MasonUpdate`, then `U` inside `:Mason` | `:MasonUpdate` only refreshes the package list; `U` updates every outdated LSP server, formatter and linter |
+| Command                                        | Updates                                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pwsh ./main.ps1 -Tool neovim` (in PowerShell) | The `nvim` binary (mise), the LazyVim starter (`git pull`) and this repo's config                           |
+| `:Lazy sync` (or `S` inside `:Lazy`)           | Every plugin, LazyVim itself included: installs missing, updates, removes unused                            |
+| `:TSUpdate`                                    | Treesitter parsers. `:Lazy sync` already runs it when nvim-treesitter itself is updated                     |
+| `:MasonUpdate`, then `U` inside `:Mason`       | `:MasonUpdate` only refreshes the package list; `U` updates every outdated LSP server, formatter and linter |
 
 After updating, restart nvim and run the final check in
 [TROUBLESHOOTING.md](TROUBLESHOOTING.md#9-final-check-validate-the-whole-install).
 
 ## Windows, terminal and git
 
-| Key | Action |
-| --- | --- |
-| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Move between windows |
-| `<leader>-` / `<leader>\|` | Split window below / right |
-| `<leader>wd` | Close window |
-| `<leader>wm` | Zoom window (toggle) |
-| `<c-/>` | Toggle floating terminal (project root) |
-| `<leader>gg` | Lazygit |
-| `<leader>gb` | Git blame current line |
-| `<leader>qs` | Restore session for this directory |
-| `<leader>qq` | Quit all |
+| Key                                   | Action                                  |
+| ------------------------------------- | --------------------------------------- |
+| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Move between windows                    |
+| `<leader>-` / `<leader>\|`            | Split window below / right              |
+| `<leader>wd`                          | Close window                            |
+| `<leader>wm`                          | Zoom window (toggle)                    |
+| `<c-/>`                               | Toggle floating terminal (project root) |
+| `<leader>gg`                          | Lazygit                                 |
+| `<leader>gb`                          | Git blame current line                  |
+| `<leader>qs`                          | Restore session for this directory      |
+| `<leader>qq`                          | Quit all                                |
 
 ## Toggles (`<leader>u`)
 
-| Key | Action |
-| --- | --- |
-| `<leader>uf` | Auto-format on save |
-| `<leader>uw` | Line wrap |
-| `<leader>us` | Spelling |
-| `<leader>ud` | Diagnostics |
-| `<leader>uh` | Inlay hints |
-| `<leader>uz` | Zen mode |
+| Key          | Action                                   |
+| ------------ | ---------------------------------------- |
+| `<leader>uf` | Auto-format on save                      |
+| `<leader>uw` | Line wrap                                |
+| `<leader>us` | Spelling                                 |
+| `<leader>ud` | Diagnostics                              |
+| `<leader>uh` | Inlay hints                              |
+| `<leader>uz` | Zen mode                                 |
 | `<leader>ua` | Animations (smooth scrolling and others) |
 
 Remote sessions: when Neovim starts inside Remote Desktop / a Cloud PC
@@ -130,30 +130,30 @@ turns them back on for that session.
 
 ## File explorer (`<leader>e`)
 
-| Key | Action |
-| --- | --- |
-| `<leader>e` | Open explorer at project root |
-| `<leader>E` | Open explorer at current working directory |
-| `H` | Toggle hidden files (dotfiles) — **shown by default** |
-| `I` | Toggle gitignored files (`application.properties`, `node_modules`, `target`, ...) — **shown by default** |
+| Key         | Action                                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| `<leader>e` | Open explorer at project root                                                                            |
+| `<leader>E` | Open explorer at current working directory                                                               |
+| `H`         | Toggle hidden files (dotfiles) — **shown by default**                                                    |
+| `I`         | Toggle gitignored files (`application.properties`, `node_modules`, `target`, ...) — **shown by default** |
 
 ## Pickers (find files / grep)
 
-| Key | Action |
-| --- | --- |
-| `<a-h>` | Toggle hidden files inside the picker — **shown by default** |
+| Key     | Action                                                                                              |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| `<a-h>` | Toggle hidden files inside the picker — **shown by default**                                        |
 | `<a-i>` | Toggle gitignored files inside the picker — **shown by default** (`.git` itself is always left out) |
 
 Defaults live in `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Key | Action |
-| --- | --- |
-| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs) |
-| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text) |
-| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break) |
-| `zl` / `zh` | Scroll right / left through a wide table |
+| Key          | Action                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `<leader>uM` | Toggle markdownlint diagnostics (formatting always runs)                                              |
+| `<leader>um` | Toggle render-markdown (rendered tables/headings vs raw text)                                         |
+| `<leader>uw` | Toggle wrap (markdown buffers start with wrap off so table rows don't break)                          |
+| `zl` / `zh`  | Scroll right / left through a wide table                                                              |
 | `<leader>cv` | Open the current file in Inlyne (GPU viewer, detached; live-reloads on write) - markdown buffers only |
 
 Rendering (`plugins/markdown.lua`): tables are drawn with rounded borders and stay rendered in every mode, including the cursor line (render-markdown `render_modes = true`, anti-conceal off).
@@ -164,8 +164,8 @@ Images (`snacks.image`, enabled): WezTerm cannot draw images inline, so the imag
 
 ## Maven (`pom.xml`)
 
-| Key | Action |
-| --- | --- |
+| Key         | Action                                                                       |
+| ----------- | ---------------------------------------------------------------------------- |
 | `gd` / `gf` | Jump to the `<module>`, `<parent>` or dependency/plugin pom under the cursor |
 
 ## Treesitter parsers
@@ -175,12 +175,12 @@ compiles it locally. Requirements (checked by `:checkhealth nvim-treesitter`):
 `tar`, `curl`, `tree-sitter-cli` >= 0.26.1 (installed by this repo's
 `tree-sitter` stage, not npm) and a C compiler.
 
-| Command | Action |
-| --- | --- |
-| `:checkhealth nvim-treesitter` | Verify the requirements above |
-| `:TSInstall <lang>` | Compile and install a parser |
-| `:TSUpdate` | Update installed parsers |
-| `:TSUninstall <lang>` | Remove a parser (fails on Windows if it is loaded; restart first) |
+| Command                        | Action                                                            |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `:checkhealth nvim-treesitter` | Verify the requirements above                                     |
+| `:TSInstall <lang>`            | Compile and install a parser                                      |
+| `:TSUpdate`                    | Update installed parsers                                          |
+| `:TSUninstall <lang>`          | Remove a parser (fails on Windows if it is loaded; restart first) |
 
 How the C compiler is chosen (`lua/config/options.lua`): if `CC` is set, it
 wins. Otherwise, if `cl`, `gcc`, `cc` or `clang` is on PATH, nothing is

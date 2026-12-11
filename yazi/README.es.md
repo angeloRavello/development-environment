@@ -8,12 +8,12 @@ dos SO.
 
 ## Shell
 
-| Comando | Acción |
-| --- | --- |
-| `y` | Abre yazi; al salir, la shell hace `cd` al último directorio en el que estabas |
-| `yazi` | Abre yazi; al salir, la shell se queda donde estaba |
-| `y gz` | Elige un directorio reciente (zoxide + fzf) y abre yazi ahí. `Esc` no abre nada |
-| `y g1` … `y g9` | Abre yazi en tu carpeta 1 … 9 de `YAZI__SHORTCUTS` |
+| Comando                | Acción                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `y`                    | Abre yazi; al salir, la shell hace `cd` al último directorio en el que estabas                 |
+| `yazi`                 | Abre yazi; al salir, la shell se queda donde estaba                                            |
+| `y gz`                 | Elige un directorio reciente (zoxide + fzf) y abre yazi ahí. `Esc` no abre nada                |
+| `y g1` … `y g9`        | Abre yazi en tu carpeta 1 … 9 de `YAZI__SHORTCUTS`                                             |
 | `y ge`, `y gw`, `y gC` | Abre yazi en cualquier otro salto `g` de la tabla de abajo (Escritorio, Descargas, una unidad) |
 
 `y <teclas>` acepta todos los saltos del menú `g` de abajo como una sola
@@ -30,20 +30,20 @@ Presiona `g` y espera para ver el menú completo. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` y `g g` son defaults de yazi. El resto vienen de este
 repo.
 
-| Tecla | Acción |
-| --- | --- |
-| `g z` | Directorios recientes (zoxide + fzf): escribe para filtrar, `Enter` para saltar, `Esc` para cancelar |
-| `Z` | Igual que `g z` (default de yazi) |
-| `z` | fzf sobre los archivos y carpetas bajo el directorio actual (default de yazi) |
-| `g e` | `~/Desktop` |
-| `g w` | `~/Downloads` |
-| `g h` | `~` (default) |
-| `g c` | `~/.config` (default) |
-| `g d` | `~/Downloads` (default) |
-| `g <Space>` | Escribe una ruta a la que hacer `cd` (default) |
-| `g C`, `g D`, ... | Solo Windows: raíz de cada unidad fija (letra mayúscula, generado al instalar) |
-| `g 1` .. `g 9` | Las carpetas listadas en `YAZI__SHORTCUTS` (`application.properties`), en orden; la etiqueta es `Go to <nombre de carpeta>` |
-| `H` / `L` | Atrás / adelante en el historial de directorios de esta sesión (default) |
+| Tecla             | Acción                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `g z`             | Directorios recientes (zoxide + fzf): escribe para filtrar, `Enter` para saltar, `Esc` para cancelar                        |
+| `Z`               | Igual que `g z` (default de yazi)                                                                                           |
+| `z`               | fzf sobre los archivos y carpetas bajo el directorio actual (default de yazi)                                               |
+| `g e`             | `~/Desktop`                                                                                                                 |
+| `g w`             | `~/Downloads`                                                                                                               |
+| `g h`             | `~` (default)                                                                                                               |
+| `g c`             | `~/.config` (default)                                                                                                       |
+| `g d`             | `~/Downloads` (default)                                                                                                     |
+| `g <Space>`       | Escribe una ruta a la que hacer `cd` (default)                                                                              |
+| `g C`, `g D`, ... | Solo Windows: raíz de cada unidad fija (letra mayúscula, generado al instalar)                                              |
+| `g 1` .. `g 9`    | Las carpetas listadas en `YAZI__SHORTCUTS` (`application.properties`), en orden; la etiqueta es `Go to <nombre de carpeta>` |
+| `H` / `L`         | Atrás / adelante en el historial de directorios de esta sesión (default)                                                    |
 
 ### Atajos de carpetas propios: `YAZI__SHORTCUTS`
 

@@ -8,56 +8,56 @@ Errores al arrancar, o una instalación rota: ver [TROUBLESHOOTING.es.md](TROUBL
 
 ## Comandos para recordar
 
-| Comando | Acción |
-| --- | --- |
-| `:Lazy` (`<leader>l`) | Gestor de plugins: actualizar, sincronizar, perfilar |
-| `:LazyExtras` | Activar/desactivar los extras de LazyVim |
-| `:Mason` (`<leader>cm`) | Instalar/actualizar servidores LSP, formateadores, linters |
-| `:LazyHealth` / `:checkhealth` | Diagnosticar una configuración rota |
-| `:LazyFormatInfo` | Qué formateador se ejecuta para el búfer actual |
-| `:LazyRoot` | Muestra la raíz de proyecto detectada |
+| Comando                        | Acción                                                     |
+| ------------------------------ | ---------------------------------------------------------- |
+| `:Lazy` (`<leader>l`)          | Gestor de plugins: actualizar, sincronizar, perfilar       |
+| `:LazyExtras`                  | Activar/desactivar los extras de LazyVim                   |
+| `:Mason` (`<leader>cm`)        | Instalar/actualizar servidores LSP, formateadores, linters |
+| `:LazyHealth` / `:checkhealth` | Diagnosticar una configuración rota                        |
+| `:LazyFormatInfo`              | Qué formateador se ejecuta para el búfer actual            |
+| `:LazyRoot`                    | Muestra la raíz de proyecto detectada                      |
 
 ## Archivos, búferes y búsqueda
 
-| Tecla | Acción |
-| --- | --- |
-| `<leader><space>` / `<leader>ff` | Buscar archivos (raíz del proyecto) |
-| `<leader>fF` | Buscar archivos (cwd) |
-| `<leader>fr` | Archivos recientes |
-| `<leader>,` | Búferes abiertos |
-| `<leader>/` / `<leader>sg` | Grep (raíz del proyecto) |
-| `<leader>sw` | Grep de la palabra bajo el cursor / la selección |
-| `<leader>sr` | Buscar y reemplazar en varios archivos (grug-far) |
-| `<leader>sk` | Buscar atajos de teclado |
-| `<leader>sR` | Reanudar el último picker |
-| `<leader>:` | Historial de comandos |
-| `<S-h>` / `<S-l>` | Búfer anterior / siguiente |
-| ``<leader>` `` | Cambiar al otro búfer (el alternativo) |
-| `<leader>bd` / `<leader>bo` | Cerrar el búfer / cerrar todos los demás búferes |
+| Tecla                            | Acción                                            |
+| -------------------------------- | ------------------------------------------------- |
+| `<leader><space>` / `<leader>ff` | Buscar archivos (raíz del proyecto)               |
+| `<leader>fF`                     | Buscar archivos (cwd)                             |
+| `<leader>fr`                     | Archivos recientes                                |
+| `<leader>,`                      | Búferes abiertos                                  |
+| `<leader>/` / `<leader>sg`       | Grep (raíz del proyecto)                          |
+| `<leader>sw`                     | Grep de la palabra bajo el cursor / la selección  |
+| `<leader>sr`                     | Buscar y reemplazar en varios archivos (grug-far) |
+| `<leader>sk`                     | Buscar atajos de teclado                          |
+| `<leader>sR`                     | Reanudar el último picker                         |
+| `<leader>:`                      | Historial de comandos                             |
+| `<S-h>` / `<S-l>`                | Búfer anterior / siguiente                        |
+| ``<leader>` ``                   | Cambiar al otro búfer (el alternativo)            |
+| `<leader>bd` / `<leader>bo`      | Cerrar el búfer / cerrar todos los demás búferes  |
 
 ## Código (LSP)
 
-| Tecla | Acción |
-| --- | --- |
-| `gd` / `gr` | Ir a la definición / referencias |
+| Tecla              | Acción                                                    |
+| ------------------ | --------------------------------------------------------- |
+| `gd` / `gr`        | Ir a la definición / referencias                          |
 | `gI` / `gy` / `gD` | Ir a la implementación / definición de tipo / declaración |
-| `K` / `gK` | Documentación al pasar / ayuda de firma |
-| `<leader>ca` | Acción de código |
-| `<leader>cr` | Renombrar símbolo |
-| `<leader>cf` | Formatear el búfer o la selección |
-| `<leader>cd` | Diagnósticos de la línea |
-| `]d` / `[d` | Diagnóstico siguiente / anterior |
-| `<leader>xx` | Lista de diagnósticos (Trouble) |
-| `<leader>ss` | Símbolos del archivo |
-| `<leader>cl` | Información del LSP |
+| `K` / `gK`         | Documentación al pasar / ayuda de firma                   |
+| `<leader>ca`       | Acción de código                                          |
+| `<leader>cr`       | Renombrar símbolo                                         |
+| `<leader>cf`       | Formatear el búfer o la selección                         |
+| `<leader>cd`       | Diagnósticos de la línea                                  |
+| `]d` / `[d`        | Diagnóstico siguiente / anterior                          |
+| `<leader>xx`       | Lista de diagnósticos (Trouble)                           |
+| `<leader>ss`       | Símbolos del archivo                                      |
+| `<leader>cl`       | Información del LSP                                       |
 
 ## Edición
 
-| Tecla | Acción |
-| --- | --- |
-| `s` / `S` | Salto de Flash / selección treesitter de Flash |
-| `gcc` / `gc` | Comentar/descomentar (línea / movimiento o selección) |
-| `<A-j>` / `<A-k>` | Mover la línea o la selección abajo / arriba |
+| Tecla             | Acción                                                |
+| ----------------- | ----------------------------------------------------- |
+| `s` / `S`         | Salto de Flash / selección treesitter de Flash        |
+| `gcc` / `gc`      | Comentar/descomentar (línea / movimiento o selección) |
+| `<A-j>` / `<A-k>` | Mover la línea o la selección abajo / arriba          |
 
 ## Copiar y pegar
 
@@ -67,14 +67,14 @@ pega desde él. `Ctrl+C` no copia en nvim: en modo normal no hace nada útil, en
 modo inserción funciona como `Esc`. En una sesión SSH esa conexión está
 apagada, así que usa la selección de la terminal de abajo.
 
-| Tecla | Acción |
-| --- | --- |
-| `v` / `V` / `Ctrl+V` | Iniciar una selección: caracteres / líneas completas / un bloque |
-| Arrastrar con el mouse | También inicia una selección `v` (el soporte de mouse está activado) |
-| `y` | Copiar la selección al portapapeles de Windows |
-| `yy` / `yiw` / `yip` | Copiar la línea / la palabra / el párrafo, sin seleccionar |
-| `p` / `P` | Pegar después / antes del cursor |
-| `Ctrl+Shift+V` (terminal) | Pegar en modo inserción, como texto escrito |
+| Tecla                                                  | Acción                                                                             |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `v` / `V` / `Ctrl+V`                                   | Iniciar una selección: caracteres / líneas completas / un bloque                   |
+| Arrastrar con el mouse                                 | También inicia una selección `v` (el soporte de mouse está activado)               |
+| `y`                                                    | Copiar la selección al portapapeles de Windows                                     |
+| `yy` / `yiw` / `yip`                                   | Copiar la línea / la palabra / el párrafo, sin seleccionar                         |
+| `p` / `P`                                              | Pegar después / antes del cursor                                                   |
+| `Ctrl+Shift+V` (terminal)                              | Pegar en modo inserción, como texto escrito                                        |
 | `Shift` + arrastrar con el mouse, luego `Ctrl+Shift+C` | Selección de la terminal, fuera de nvim: copia el texto tal como se ve en pantalla |
 
 `y` copia el contenido real del archivo (el markdown fuente, con `#`, `|` y
@@ -87,40 +87,40 @@ que es mejor `y`.
 Cada capa se actualiza por separado; no hay un solo comando para todas. En
 este orden:
 
-| Comando | Actualiza |
-| --- | --- |
-| `pwsh ./main.ps1 -Tool neovim` (en PowerShell) | El binario `nvim` (mise), el starter de LazyVim (`git pull`) y la config de este repo |
-| `:Lazy sync` (o `S` dentro de `:Lazy`) | Todos los plugins, incluido LazyVim: instala los que faltan, actualiza y quita los que no se usan |
-| `:TSUpdate` | Los parsers de treesitter. `:Lazy sync` ya lo ejecuta cuando se actualiza el propio nvim-treesitter |
-| `:MasonUpdate`, luego `U` dentro de `:Mason` | `:MasonUpdate` solo refresca la lista de paquetes; `U` actualiza todos los servidores LSP, formateadores y linters desactualizados |
+| Comando                                        | Actualiza                                                                                                                          |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pwsh ./main.ps1 -Tool neovim` (en PowerShell) | El binario `nvim` (mise), el starter de LazyVim (`git pull`) y la config de este repo                                              |
+| `:Lazy sync` (o `S` dentro de `:Lazy`)         | Todos los plugins, incluido LazyVim: instala los que faltan, actualiza y quita los que no se usan                                  |
+| `:TSUpdate`                                    | Los parsers de treesitter. `:Lazy sync` ya lo ejecuta cuando se actualiza el propio nvim-treesitter                                |
+| `:MasonUpdate`, luego `U` dentro de `:Mason`   | `:MasonUpdate` solo refresca la lista de paquetes; `U` actualiza todos los servidores LSP, formateadores y linters desactualizados |
 
 Después de actualizar, reinicia nvim y ejecuta la verificación final de
 [TROUBLESHOOTING.es.md](TROUBLESHOOTING.es.md#9-verificación-final-validar-toda-la-instalación).
 
 ## Ventanas, terminal y git
 
-| Tecla | Acción |
-| --- | --- |
-| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Moverse entre ventanas |
-| `<leader>-` / `<leader>\|` | Dividir la ventana abajo / a la derecha |
-| `<leader>wd` | Cerrar la ventana |
-| `<leader>wm` | Zoom de la ventana (alternar) |
-| `<c-/>` | Mostrar/ocultar la terminal flotante (raíz del proyecto) |
-| `<leader>gg` | Lazygit |
-| `<leader>gb` | Git blame de la línea actual |
-| `<leader>qs` | Restaurar la sesión de este directorio |
-| `<leader>qq` | Salir de todo |
+| Tecla                                 | Acción                                                   |
+| ------------------------------------- | -------------------------------------------------------- |
+| `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` | Moverse entre ventanas                                   |
+| `<leader>-` / `<leader>\|`            | Dividir la ventana abajo / a la derecha                  |
+| `<leader>wd`                          | Cerrar la ventana                                        |
+| `<leader>wm`                          | Zoom de la ventana (alternar)                            |
+| `<c-/>`                               | Mostrar/ocultar la terminal flotante (raíz del proyecto) |
+| `<leader>gg`                          | Lazygit                                                  |
+| `<leader>gb`                          | Git blame de la línea actual                             |
+| `<leader>qs`                          | Restaurar la sesión de este directorio                   |
+| `<leader>qq`                          | Salir de todo                                            |
 
 ## Interruptores (`<leader>u`)
 
-| Tecla | Acción |
-| --- | --- |
-| `<leader>uf` | Formatear al guardar |
-| `<leader>uw` | Ajuste de línea |
-| `<leader>us` | Ortografía |
-| `<leader>ud` | Diagnósticos |
-| `<leader>uh` | Inlay hints |
-| `<leader>uz` | Modo zen |
+| Tecla        | Acción                                     |
+| ------------ | ------------------------------------------ |
+| `<leader>uf` | Formatear al guardar                       |
+| `<leader>uw` | Ajuste de línea                            |
+| `<leader>us` | Ortografía                                 |
+| `<leader>ud` | Diagnósticos                               |
+| `<leader>uh` | Inlay hints                                |
+| `<leader>uz` | Modo zen                                   |
 | `<leader>ua` | Animaciones (desplazamiento suave y otras) |
 
 Sesiones remotas: cuando Neovim arranca dentro de Escritorio remoto / un
@@ -131,31 +131,31 @@ enviar cada cuadro. `<leader>ua` las vuelve a activar para esa sesión.
 
 ## Explorador de archivos (`<leader>e`)
 
-| Tecla | Acción |
-| --- | --- |
-| `<leader>e` | Abre el explorador en la raíz del proyecto |
-| `<leader>E` | Abre el explorador en el directorio de trabajo actual |
-| `H` | Mostrar/ocultar archivos ocultos (dotfiles): **visibles por defecto** |
-| `I` | Mostrar/ocultar archivos ignorados por git (`application.properties`, `node_modules`, `target`, ...): **visibles por defecto** |
+| Tecla       | Acción                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `<leader>e` | Abre el explorador en la raíz del proyecto                                                                                     |
+| `<leader>E` | Abre el explorador en el directorio de trabajo actual                                                                          |
+| `H`         | Mostrar/ocultar archivos ocultos (dotfiles): **visibles por defecto**                                                          |
+| `I`         | Mostrar/ocultar archivos ignorados por git (`application.properties`, `node_modules`, `target`, ...): **visibles por defecto** |
 
 ## Pickers (buscar archivos / grep)
 
-| Tecla | Acción |
-| --- | --- |
-| `<a-h>` | Mostrar/ocultar archivos ocultos dentro del picker: **visibles por defecto** |
+| Tecla   | Acción                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `<a-h>` | Mostrar/ocultar archivos ocultos dentro del picker: **visibles por defecto**                                                   |
 | `<a-i>` | Mostrar/ocultar archivos ignorados por git dentro del picker: **visibles por defecto** (la carpeta `.git` siempre queda fuera) |
 
 Los defaults están en `config/lua/plugins/snacks.lua`.
 
 ## Markdown
 
-| Tecla | Acción |
-| --- | --- |
-| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta) |
-| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano) |
+| Tecla        | Acción                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `<leader>uM` | Activar/desactivar los diagnósticos de markdownlint (el formateo siempre se ejecuta)                                           |
+| `<leader>um` | Activar/desactivar render-markdown (tablas/encabezados renderizados frente a texto plano)                                      |
 | `<leader>uw` | Activar/desactivar el ajuste de línea (los búferes markdown empiezan sin ajuste para que las filas de las tablas no se partan) |
-| `zl` / `zh` | Desplazarse a la derecha / izquierda por una tabla ancha |
-| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown |
+| `zl` / `zh`  | Desplazarse a la derecha / izquierda por una tabla ancha                                                                       |
+| `<leader>cv` | Abrir el archivo actual en Inlyne (visor por GPU, desacoplado; se recarga en vivo al guardar); solo búferes markdown           |
 
 Renderizado (`plugins/markdown.lua`): las tablas se dibujan con bordes redondeados y siguen renderizadas en todos los modos, incluida la línea del cursor (render-markdown `render_modes = true`, anti-conceal desactivado).
 
@@ -165,8 +165,8 @@ Imágenes (`snacks.image`, activado): WezTerm no puede dibujar imágenes en lín
 
 ## Maven (`pom.xml`)
 
-| Tecla | Acción |
-| --- | --- |
+| Tecla       | Acción                                                                            |
+| ----------- | --------------------------------------------------------------------------------- |
 | `gd` / `gf` | Salta al pom del `<module>`, el `<parent>` o la dependencia/plugin bajo el cursor |
 
 ## Parsers de Treesitter
@@ -176,12 +176,12 @@ compila en local. Requisitos (los verifica `:checkhealth nvim-treesitter`):
 `tar`, `curl`, `tree-sitter-cli` >= 0.26.1 (lo instala la etapa
 `tree-sitter` de este repo, no npm) y un compilador de C.
 
-| Comando | Acción |
-| --- | --- |
-| `:checkhealth nvim-treesitter` | Verifica los requisitos de arriba |
-| `:TSInstall <lang>` | Compila e instala un parser |
-| `:TSUpdate` | Actualiza los parsers instalados |
-| `:TSUninstall <lang>` | Quita un parser (en Windows falla si está cargado; reinicia primero) |
+| Comando                        | Acción                                                               |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `:checkhealth nvim-treesitter` | Verifica los requisitos de arriba                                    |
+| `:TSInstall <lang>`            | Compila e instala un parser                                          |
+| `:TSUpdate`                    | Actualiza los parsers instalados                                     |
+| `:TSUninstall <lang>`          | Quita un parser (en Windows falla si está cargado; reinicia primero) |
 
 Cómo se elige el compilador de C (`lua/config/options.lua`): si `CC` está
 definida, gana. Si no, si `cl`, `gcc`, `cc` o `clang` están en el PATH, no

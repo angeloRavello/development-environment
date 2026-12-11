@@ -85,10 +85,10 @@ están instalados/enlazados, el default está puesto y `JAVA_HOME` está
 escrito, desinstala (`mise uninstall java@<exact version>`, registrado por
 versión):
 
-| Qué | Por qué |
-| --- | --- |
-| todo `temurin-<N>.*` cuya versión mayor no está en `JAVA__VERSIONS` | eliminado de la lista |
-| todo `temurin-<N>.*` de una versión mayor cubierta por una ruta de `JAVA__LOCAL_PATHS` | reemplazado: elegiste el JDK local |
+| Qué                                                                                                            | Por qué                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| todo `temurin-<N>.*` cuya versión mayor no está en `JAVA__VERSIONS`                                            | eliminado de la lista                                       |
+| todo `temurin-<N>.*` de una versión mayor cubierta por una ruta de `JAVA__LOCAL_PATHS`                         | reemplazado: elegiste el JDK local                          |
 | todo enlace `local-<N>` cuya versión mayor salió de `JAVA__VERSIONS`, o cuya ruta salió de `JAVA__LOCAL_PATHS` | enlace obsoleto (solo se va el enlace, nunca tu directorio) |
 
 Protecciones:
@@ -106,13 +106,13 @@ Protecciones:
 El plan es la función pura `Get-JavaUninstallPlan` en `install.ps1`.
 ## Versiones
 
-| Comando | Acción |
-| --- | --- |
-| `java -version` | Default global (`JAVA__DEFAULT`) |
-| `mise ls java` | Todos los JDKs instalados |
-| `mise where java@temurin-17` | Ruta de instalación del Temurin 17 más nuevo |
-| `mise use java@temurin-17` | Fija Temurin 17 para el proyecto actual (escribe `mise.toml`) |
-| `mise exec java@temurin-11 -- java -version` | Ejecuta un comando con otro JDK |
+| Comando                                      | Acción                                                        |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `java -version`                              | Default global (`JAVA__DEFAULT`)                              |
+| `mise ls java`                               | Todos los JDKs instalados                                     |
+| `mise where java@temurin-17`                 | Ruta de instalación del Temurin 17 más nuevo                  |
+| `mise use java@temurin-17`                   | Fija Temurin 17 para el proyecto actual (escribe `mise.toml`) |
+| `mise exec java@temurin-11 -- java -version` | Ejecuta un comando con otro JDK                               |
 
 ### Actualizaciones: dos parches por versión mayor
 
@@ -138,10 +138,10 @@ versión").
 
 Para proxies corporativos o CAs internas en las que Java debe confiar.
 
-| Paso | Acción |
-| --- | --- |
-| 1 | Copia el/los certificado(s) en `~/.config/java/certs` (Windows: `%USERPROFILE%\.config\java\certs`) |
-| 2 | Ejecuta `pwsh java/install.ps1` (o el bootstrap completo) |
+| Paso | Acción                                                                                              |
+| ---- | --------------------------------------------------------------------------------------------------- |
+| 1    | Copia el/los certificado(s) en `~/.config/java/certs` (Windows: `%USERPROFILE%\.config\java\certs`) |
+| 2    | Ejecuta `pwsh java/install.ps1` (o el bootstrap completo)                                           |
 
 - Se aceptan: `.crt`, `.cer`, `.pem`, `.der`, en PEM (texto) o DER
   (binario). Un archivo PEM con varios certificados (raíz + intermedio)
@@ -153,12 +153,12 @@ Para proxies corporativos o CAs internas en las que Java debe confiar.
   `-1`, `-2`, ... para archivos con varios certificados).
 - Sincroniza, no solo importa:
 
-  | Situación | Qué pasa |
-  | --- | --- |
-  | Archivo nuevo | Se agrega |
-  | Cambió el contenido del archivo | Se reemplaza |
-  | Archivo borrado | Se quita de todos los JDKs |
-  | Sin cambios | Se omite |
+  | Situación                       | Qué pasa                   |
+  | ------------------------------- | -------------------------- |
+  | Archivo nuevo                   | Se agrega                  |
+  | Cambió el contenido del archivo | Se reemplaza               |
+  | Archivo borrado                 | Se quita de todos los JDKs |
+  | Sin cambios                     | Se omite                   |
 
 - Solo se tocan las entradas `devenv-*`. Los certificados que trae el JDK
   nunca se modifican.

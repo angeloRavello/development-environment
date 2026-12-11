@@ -76,10 +76,10 @@ JAVA__LOCAL_PATHS=C:\developmentApps\jdk-21.0.2;C:\developmentApps\jdk-8u402
 default is set and `JAVA_HOME` is written, it uninstalls (`mise uninstall
 java@<exact version>`, logged per version):
 
-| What | Why |
-| --- | --- |
-| every `temurin-<N>.*` whose major is not in `JAVA__VERSIONS` | dropped |
-| every `temurin-<N>.*` of a major covered by a `JAVA__LOCAL_PATHS` path | superseded: you chose the local JDK |
+| What                                                                                             | Why                                                   |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| every `temurin-<N>.*` whose major is not in `JAVA__VERSIONS`                                     | dropped                                               |
+| every `temurin-<N>.*` of a major covered by a `JAVA__LOCAL_PATHS` path                           | superseded: you chose the local JDK                   |
 | every `local-<N>` link whose major left `JAVA__VERSIONS`, or whose path left `JAVA__LOCAL_PATHS` | stale link (only the link goes, never your directory) |
 
 Safety rails:
@@ -95,13 +95,13 @@ Safety rails:
 The plan is the pure function `Get-JavaUninstallPlan` in `install.ps1`.
 ## Versions
 
-| Command | Action |
-| --- | --- |
-| `java -version` | Global default (`JAVA__DEFAULT`) |
-| `mise ls java` | Every installed JDK |
-| `mise where java@temurin-17` | Install path of the newest Temurin 17 |
-| `mise use java@temurin-17` | Pin Temurin 17 for the current project (writes `mise.toml`) |
-| `mise exec java@temurin-11 -- java -version` | Run one command with another JDK |
+| Command                                      | Action                                                      |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `java -version`                              | Global default (`JAVA__DEFAULT`)                            |
+| `mise ls java`                               | Every installed JDK                                         |
+| `mise where java@temurin-17`                 | Install path of the newest Temurin 17                       |
+| `mise use java@temurin-17`                   | Pin Temurin 17 for the current project (writes `mise.toml`) |
+| `mise exec java@temurin-11 -- java -version` | Run one command with another JDK                            |
 
 ### Updates: two patches per major
 
@@ -124,10 +124,10 @@ targeted uninstalls instead (see "Dropping a version").
 
 For corporate proxies or internal CAs that Java must trust.
 
-| Step | Action |
-| --- | --- |
-| 1 | Copy the certificate(s) into `~/.config/java/certs` (Windows: `%USERPROFILE%\.config\java\certs`) |
-| 2 | Run `pwsh java/install.ps1` (or the full bootstrap) |
+| Step | Action                                                                                            |
+| ---- | ------------------------------------------------------------------------------------------------- |
+| 1    | Copy the certificate(s) into `~/.config/java/certs` (Windows: `%USERPROFILE%\.config\java\certs`) |
+| 2    | Run `pwsh java/install.ps1` (or the full bootstrap)                                               |
 
 - Accepted: `.crt`, `.cer`, `.pem`, `.der`, PEM (text) or DER (binary).
   A PEM file with several certificates (root + intermediate) imports each
@@ -139,12 +139,12 @@ For corporate proxies or internal CAs that Java must trust.
   `-2`, ... for multi-cert files).
 - Sync, not just import:
 
-  | Situation | What happens |
-  | --- | --- |
-  | New file | Added |
-  | File content changed | Replaced |
-  | File deleted | Removed from every JDK |
-  | Unchanged | Skipped |
+  | Situation            | What happens           |
+  | -------------------- | ---------------------- |
+  | New file             | Added                  |
+  | File content changed | Replaced               |
+  | File deleted         | Removed from every JDK |
+  | Unchanged            | Skipped                |
 
 - Only `devenv-*` entries are touched. The certificates the JDK ships with
   are never modified.

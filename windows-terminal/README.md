@@ -6,42 +6,42 @@ Keybindings applied by `install.ps1` (merged into WT's `settings.json`).
 They follow one layered scheme shared with WezTerm and tmux: same letters,
 different modifier.
 
-| Layer | Modifier |
-| --- | --- |
-| Terminal (Windows Terminal, WezTerm) | `Ctrl+Shift+<letter>` |
-| tmux (`tmux/README.md`) | `Alt+Shift+<letter>`, no prefix |
+| Layer                                | Modifier                        |
+| ------------------------------------ | ------------------------------- |
+| Terminal (Windows Terminal, WezTerm) | `Ctrl+Shift+<letter>`           |
+| tmux (`tmux/README.md`)              | `Alt+Shift+<letter>`, no prefix |
 
 ## Panes
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+Shift+D` | Split right |
-| `Ctrl+Shift+S` | Split down |
-| `Ctrl+Shift+H` / `Ctrl+Shift+L` | Previous / next pane, in order (wraps around) |
-| `Ctrl+Shift+J` / `Ctrl+Shift+K` | Pane below / above |
-| `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane |
-| `Ctrl+Shift+Z` | Zoom pane (toggle) |
-| `Ctrl+Shift+W` | Close pane |
+| Key                              | Action                                        |
+| -------------------------------- | --------------------------------------------- |
+| `Ctrl+Shift+D`                   | Split right                                   |
+| `Ctrl+Shift+S`                   | Split down                                    |
+| `Ctrl+Shift+H` / `Ctrl+Shift+L`  | Previous / next pane, in order (wraps around) |
+| `Ctrl+Shift+J` / `Ctrl+Shift+K`  | Pane below / above                            |
+| `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane                                   |
+| `Ctrl+Shift+Z`                   | Zoom pane (toggle)                            |
+| `Ctrl+Shift+W`                   | Close pane                                    |
 
 ## Tabs
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+Shift+T` | New tab (default profile: PowerShell 7) |
-| `Ctrl+Shift+O` | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab |
-| `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab (extra) |
+| Key                             | Action                                                  |
+| ------------------------------- | ------------------------------------------------------- |
+| `Ctrl+Shift+T`                  | New tab (default profile: PowerShell 7)                 |
+| `Ctrl+Shift+O`                  | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab |
+| `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab                            |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Next / previous tab (extra)                             |
 
 ## Other
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+Shift+P` | Command palette |
-| `Ctrl+Shift+F` | Find in the scrollback (case-insensitive by default) |
-| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste (`Ctrl+C` also copies while text is selected) |
-| `Ctrl+V` | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode |
-| `Ctrl+Shift+PgUp` / `PgDn` | Scroll one page (WT default) |
-| `Ctrl+,` | Settings (WT default) |
+| Key                             | Action                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Ctrl+Shift+P`                  | Command palette                                                                                |
+| `Ctrl+Shift+F`                  | Find in the scrollback (case-insensitive by default)                                           |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste (`Ctrl+C` also copies while text is selected)                                     |
+| `Ctrl+V`                        | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode |
+| `Ctrl+Shift+PgUp` / `PgDn`      | Scroll one page (WT default)                                                                   |
+| `Ctrl+,`                        | Settings (WT default)                                                                          |
 
 ## Overridden and unbound defaults
 

@@ -4,8 +4,8 @@
 
 Per-user, no admin. Back to the [Windows guide index](../README.md).
 
-| Setting | Where | Notes |
-| --- | --- | --- |
+| Setting       | Where                                             | Notes                                                                    |
+| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
 | Resource caps | `%UserProfile%\.wslconfig`, then `wsl --shutdown` | Defaults: `memory` = 50% of RAM, `processors` = all, `swap` = 25% of RAM |
 
 `.wslconfig` example (units `GB`/`MB`):

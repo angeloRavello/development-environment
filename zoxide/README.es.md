@@ -27,11 +27,11 @@ elegir de una lista.
 La lista se abre en fzf con coincidencia `--exact`. Las teclas están en
 [`../fzf/README.es.md`](../fzf/README.es.md).
 
-| Tecla | Acción |
-| --- | --- |
-| escribir texto | Filtra la lista (subcadena exacta, no difusa) |
-| `Enter` | Salta al directorio seleccionado |
-| `Esc` / `Ctrl+C` | Cancelar |
+| Tecla            | Acción                                        |
+| ---------------- | --------------------------------------------- |
+| escribir texto   | Filtra la lista (subcadena exacta, no difusa) |
+| `Enter`          | Salta al directorio seleccionado              |
+| `Esc` / `Ctrl+C` | Cancelar                                      |
 
 Con la base de datos vacía, yazi muestra "No directory history found".
 Navega primero por algunas carpetas en yazi.
@@ -40,25 +40,25 @@ Navega primero por algunas carpetas en yazi.
 
 Los comandos funcionan desde cualquier shell, incluso sin el hook.
 
-| Comando | Acción |
-| --- | --- |
-| `zoxide query -l` | Lista todos los directorios registrados, el mejor primero |
-| `zoxide query -ls` | Lo mismo, con puntuaciones |
-| `zoxide query <words>` | Imprime la mejor coincidencia para esas palabras |
-| `zoxide query -i` | Elige un directorio con fzf y lo imprime |
-| `cd (zoxide query -i)` | pwsh: elige y hace `cd` ahí |
-| `cd "$(zoxide query -i)"` | bash: elige y hace `cd` ahí |
-| `zoxide add <path>` | Agrega un directorio o sube su puntuación |
-| `zoxide remove <path>` | Quita un directorio de la base de datos |
-| `zoxide edit` | Edita la base de datos de forma interactiva |
+| Comando                   | Acción                                                    |
+| ------------------------- | --------------------------------------------------------- |
+| `zoxide query -l`         | Lista todos los directorios registrados, el mejor primero |
+| `zoxide query -ls`        | Lo mismo, con puntuaciones                                |
+| `zoxide query <words>`    | Imprime la mejor coincidencia para esas palabras          |
+| `zoxide query -i`         | Elige un directorio con fzf y lo imprime                  |
+| `cd (zoxide query -i)`    | pwsh: elige y hace `cd` ahí                               |
+| `cd "$(zoxide query -i)"` | bash: elige y hace `cd` ahí                               |
+| `zoxide add <path>`       | Agrega un directorio o sube su puntuación                 |
+| `zoxide remove <path>`    | Quita un directorio de la base de datos                   |
+| `zoxide edit`             | Edita la base de datos de forma interactiva               |
 
 ## Variables de entorno útiles
 
 De `zoxide --help`. Este repo no define ninguna.
 
-| Variable | Efecto |
-| --- | --- |
-| `_ZO_DATA_DIR` | Dónde se guarda la base de datos |
-| `_ZO_EXCLUDE_DIRS` | Patrones glob de directorios que nunca se registran |
-| `_ZO_MAXAGE` | Edad total a partir de la cual se empiezan a borrar las entradas antiguas |
-| `_ZO_FZF_OPTS` | Flags para fzf (el plugin de yazi pone los suyos) |
+| Variable           | Efecto                                                                    |
+| ------------------ | ------------------------------------------------------------------------- |
+| `_ZO_DATA_DIR`     | Dónde se guarda la base de datos                                          |
+| `_ZO_EXCLUDE_DIRS` | Patrones glob de directorios que nunca se registran                       |
+| `_ZO_MAXAGE`       | Edad total a partir de la cual se empiezan a borrar las entradas antiguas |
+| `_ZO_FZF_OPTS`     | Flags para fzf (el plugin de yazi pone los suyos)                         |

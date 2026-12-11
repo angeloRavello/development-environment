@@ -12,14 +12,14 @@ Convenciones:
 
 ## Guías
 
-| Guía | Cubre |
-| --- | --- |
-| [Ajustes de Windows](system/README.es.md) | Apps de inicio y en segundo plano, energía, efectos visuales, privacidad, Inicio/barra de tareas/búsqueda, almacenamiento, ajustes de desarrollo, medir |
-| [Microsoft Edge](edge/README.es.md) | Startup boost, apps en segundo plano, modo de eficiencia, el chat lateral de Teams, pestañas de Edge en Alt+Tab |
-| [Microsoft Teams](teams/README.es.md) | Arranque automático, efficiency mode, apertura de links, reuniones más livianas |
-| [OneDrive](onedrive/README.es.md) | Evitar que arranque al iniciar sesión |
-| [WSL2](wsl/README.es.md) | Limitar memoria y CPU con `.wslconfig` |
-| [Cloud PC / Escritorio remoto](cloud-pc/README.es.md) | Reducir el retraso de una sesión remota |
+| Guía                                                  | Cubre                                                                                                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Ajustes de Windows](system/README.es.md)             | Apps de inicio y en segundo plano, energía, efectos visuales, privacidad, Inicio/barra de tareas/búsqueda, almacenamiento, ajustes de desarrollo, medir |
+| [Microsoft Edge](edge/README.es.md)                   | Startup boost, apps en segundo plano, modo de eficiencia, el chat lateral de Teams, pestañas de Edge en Alt+Tab                                         |
+| [Microsoft Teams](teams/README.es.md)                 | Arranque automático, efficiency mode, apertura de links, reuniones más livianas                                                                         |
+| [OneDrive](onedrive/README.es.md)                     | Evitar que arranque al iniciar sesión                                                                                                                   |
+| [WSL2](wsl/README.es.md)                              | Limitar memoria y CPU con `.wslconfig`                                                                                                                  |
+| [Cloud PC / Escritorio remoto](cloud-pc/README.es.md) | Reducir el retraso de una sesión remota                                                                                                                 |
 
 ## Lista rápida (ordenada por impacto)
 
@@ -42,41 +42,41 @@ Convenciones:
 
 Aplica los ajustes de registro por usuario de abajo, de forma idempotente. Solo escribe bajo `HKCU` (cada clave verificada como escribible sin elevación). Se ejecuta por sí solo, o desde `main.ps1` como dos entradas opcionales de "Other installs" (nunca forman parte de `-All` ni de la `A` del menú):
 
-| Entrada de main.ps1 | Ejecuta |
-| --- | --- |
-| `windows-optimize` (`pwsh ./main.ps1 -Tool windows-optimize`) | `optimize.ps1`: todos los ajustes de la tabla de abajo |
-| `edge-tabs` (`pwsh ./main.ps1 -Tool edge-tabs`) | `optimize.ps1 -Tweak EdgeTabsAltTab`: solo el ajuste de Edge |
+| Entrada de main.ps1                                           | Ejecuta                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `windows-optimize` (`pwsh ./main.ps1 -Tool windows-optimize`) | `optimize.ps1`: todos los ajustes de la tabla de abajo       |
+| `edge-tabs` (`pwsh ./main.ps1 -Tool edge-tabs`)               | `optimize.ps1 -Tweak EdgeTabsAltTab`: solo el ajuste de Edge |
 
  Cada valor que cambia se guarda antes en `<WINDOWS__BACKUP_DIR>/<timestamp>/windows-optimize.json` (el directorio de respaldos de `application.properties`).
 
-| Comando | Acción |
-| --- | --- |
-| `pwsh windows/optimize.ps1 -WhatIf` | Vista previa, no cambia nada |
-| `pwsh windows/optimize.ps1` | Aplica los ajustes |
-| `pwsh windows/optimize.ps1 -Tweak EdgeTabsAltTab,FileExtensions` | Aplica solo estos ajustes (nombres de la columna Ajuste de abajo) |
-| `pwsh windows/optimize.ps1 -ListStartup` | Lista las entradas de inicio de sesión y su estado |
-| `pwsh windows/optimize.ps1 -DisableStartup OneDrive,Steam` | Desactiva entradas de inicio, el mismo interruptor que Settings > Apps > Startup |
-| `pwsh windows/optimize.ps1 -Restore <file>.json` | Restaura exactamente los valores anteriores |
+| Comando                                                          | Acción                                                                           |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `pwsh windows/optimize.ps1 -WhatIf`                              | Vista previa, no cambia nada                                                     |
+| `pwsh windows/optimize.ps1`                                      | Aplica los ajustes                                                               |
+| `pwsh windows/optimize.ps1 -Tweak EdgeTabsAltTab,FileExtensions` | Aplica solo estos ajustes (nombres de la columna Ajuste de abajo)                |
+| `pwsh windows/optimize.ps1 -ListStartup`                         | Lista las entradas de inicio de sesión y su estado                               |
+| `pwsh windows/optimize.ps1 -DisableStartup OneDrive,Steam`       | Desactiva entradas de inicio, el mismo interruptor que Settings > Apps > Startup |
+| `pwsh windows/optimize.ps1 -Restore <file>.json`                 | Restaura exactamente los valores anteriores                                      |
 
 ### Qué hace cada ajuste
 
 Todos los valores viven bajo `HKCU\Software\Microsoft\Windows\CurrentVersion` (abreviado `CV`). Cada uno es la forma en el registro de un interruptor de Configuración, así que también puedes verificarlo o deshacerlo ahí. Cierra sesión y vuelve a entrar después (o reinicia el Explorador) para que se apliquen los cambios de Inicio y del Explorador.
 
-| Ajuste | Valor de registro (se pone a) | Qué hace | Cómo ayuda |
-| --- | --- | --- | --- |
-| `AdvertisingId` | `CV\AdvertisingInfo` `Enabled` (0) | Desactiva el identificador de publicidad (Settings > Privacy & security > General) | Las apps ya no pueden construir un perfil publicitario tuyo entre apps |
-| `TailoredExperiences` | `CV\Privacy` `TailoredExperiencesWithDiagnosticDataEnabled` (0) | Sin consejos, anuncios ni ofertas personalizados a partir de tus datos de diagnóstico | Menos contenido promocional y menos uso de tus datos |
-| `Transparency` | `CV\Themes\Personalize` `EnableTransparency` (0) | Desactiva los efectos de transparencia acrílico/desenfoque | Menos trabajo de composición de GPU/CPU; la interfaz se nota algo más ágil, sobre todo en laptops y GPUs integradas |
-| `RecentFiles` | `CV\Explorer\Advanced` `Start_TrackDocs` (0) | Sin archivos abiertos recientemente en Inicio, en la página principal del Explorador ni en las jump lists | Menos rastreo y desorden; ya no se muestran rutas de archivos antiguas |
-| `StartRecommendations` | `CV\Explorer\Advanced` `Start_IrisRecommendations` (0) | Sin consejos, accesos directos ni apps nuevas en la zona "Recommended" de Inicio | Menú Inicio más limpio, menos promociones |
-| `AccountNotifications` | `CV\Explorer\Advanced` `Start_AccountNotifications` (0) | Sin avisos de la cuenta Microsoft (respaldo, inicio de sesión) en el menú de perfil de Inicio | Menos interrupciones |
-| `FileExtensions` | `CV\Explorer\Advanced` `HideFileExt` (0) | El Explorador muestra las extensiones de archivo (`.ps1`, `.exe`, `.json`) | Siempre ves el tipo real del archivo: más seguro, e imprescindible para desarrollar |
-| `HiddenFiles` | `CV\Explorer\Advanced` `Hidden` (1) | El Explorador muestra archivos y carpetas ocultos (`.git`, `.config`, `AppData`) | Los dotfiles y carpetas de config se ven sin cambiar de vista |
-| `EdgeTabsAltTab` | `CV\Explorer\Advanced` `MultiTaskingAltTabFilter` (3) | Alt+Tab y Snap Assist listan solo las ventanas abiertas, no cada pestaña de Edge (Settings > System > Multitasking: "Don't show tabs") | Alt+Tab se mantiene corto y cambia de app, no de pestaña del navegador |
-| `MinimizeAnimation` | `HKCU\Control Panel\Desktop\WindowMetrics` `MinAnimate` ("0", valor de texto) | Sin animación al minimizar o maximizar una ventana; se aplica después de cerrar sesión y volver a entrar | Cambios de estado de ventana instantáneos. Por Escritorio remoto cada cuadro animado se codifica y se envía, así que esto también reduce tráfico y retraso visible |
-| `TaskbarAnimations` | `CV\Explorer\Advanced` `TaskbarAnimations` (0) | Sin animaciones de la barra de tareas (botones que entran deslizándose, miniaturas que aparecen con fundido) | Barra de tareas más ágil; menos cuadros que enviar en una sesión remota |
-| `TipsNotifications` | `CV\ContentDeliveryManager` `SubscribedContent-338389Enabled` (0) | Sin notificaciones de "consejos y sugerencias" | Menos interrupciones y popups promocionales |
-| `StartSuggestions` | `CV\ContentDeliveryManager` `SystemPaneSuggestionsEnabled` (0) | Sin sugerencias de apps (apps promocionadas) en Inicio | Menú Inicio más limpio, sin anuncios |
+| Ajuste                 | Valor de registro (se pone a)                                                 | Qué hace                                                                                                                               | Cómo ayuda                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AdvertisingId`        | `CV\AdvertisingInfo` `Enabled` (0)                                            | Desactiva el identificador de publicidad (Settings > Privacy & security > General)                                                     | Las apps ya no pueden construir un perfil publicitario tuyo entre apps                                                                                             |
+| `TailoredExperiences`  | `CV\Privacy` `TailoredExperiencesWithDiagnosticDataEnabled` (0)               | Sin consejos, anuncios ni ofertas personalizados a partir de tus datos de diagnóstico                                                  | Menos contenido promocional y menos uso de tus datos                                                                                                               |
+| `Transparency`         | `CV\Themes\Personalize` `EnableTransparency` (0)                              | Desactiva los efectos de transparencia acrílico/desenfoque                                                                             | Menos trabajo de composición de GPU/CPU; la interfaz se nota algo más ágil, sobre todo en laptops y GPUs integradas                                                |
+| `RecentFiles`          | `CV\Explorer\Advanced` `Start_TrackDocs` (0)                                  | Sin archivos abiertos recientemente en Inicio, en la página principal del Explorador ni en las jump lists                              | Menos rastreo y desorden; ya no se muestran rutas de archivos antiguas                                                                                             |
+| `StartRecommendations` | `CV\Explorer\Advanced` `Start_IrisRecommendations` (0)                        | Sin consejos, accesos directos ni apps nuevas en la zona "Recommended" de Inicio                                                       | Menú Inicio más limpio, menos promociones                                                                                                                          |
+| `AccountNotifications` | `CV\Explorer\Advanced` `Start_AccountNotifications` (0)                       | Sin avisos de la cuenta Microsoft (respaldo, inicio de sesión) en el menú de perfil de Inicio                                          | Menos interrupciones                                                                                                                                               |
+| `FileExtensions`       | `CV\Explorer\Advanced` `HideFileExt` (0)                                      | El Explorador muestra las extensiones de archivo (`.ps1`, `.exe`, `.json`)                                                             | Siempre ves el tipo real del archivo: más seguro, e imprescindible para desarrollar                                                                                |
+| `HiddenFiles`          | `CV\Explorer\Advanced` `Hidden` (1)                                           | El Explorador muestra archivos y carpetas ocultos (`.git`, `.config`, `AppData`)                                                       | Los dotfiles y carpetas de config se ven sin cambiar de vista                                                                                                      |
+| `EdgeTabsAltTab`       | `CV\Explorer\Advanced` `MultiTaskingAltTabFilter` (3)                         | Alt+Tab y Snap Assist listan solo las ventanas abiertas, no cada pestaña de Edge (Settings > System > Multitasking: "Don't show tabs") | Alt+Tab se mantiene corto y cambia de app, no de pestaña del navegador                                                                                             |
+| `MinimizeAnimation`    | `HKCU\Control Panel\Desktop\WindowMetrics` `MinAnimate` ("0", valor de texto) | Sin animación al minimizar o maximizar una ventana; se aplica después de cerrar sesión y volver a entrar                               | Cambios de estado de ventana instantáneos. Por Escritorio remoto cada cuadro animado se codifica y se envía, así que esto también reduce tráfico y retraso visible |
+| `TaskbarAnimations`    | `CV\Explorer\Advanced` `TaskbarAnimations` (0)                                | Sin animaciones de la barra de tareas (botones que entran deslizándose, miniaturas que aparecen con fundido)                           | Barra de tareas más ágil; menos cuadros que enviar en una sesión remota                                                                                            |
+| `TipsNotifications`    | `CV\ContentDeliveryManager` `SubscribedContent-338389Enabled` (0)             | Sin notificaciones de "consejos y sugerencias"                                                                                         | Menos interrupciones y popups promocionales                                                                                                                        |
+| `StartSuggestions`     | `CV\ContentDeliveryManager` `SystemPaneSuggestionsEnabled` (0)                | Sin sugerencias de apps (apps promocionadas) en Inicio                                                                                 | Menú Inicio más limpio, sin anuncios                                                                                                                               |
 
 `EdgeTabsAltTab`: el significado de `3` viene de documentación de la comunidad (Winaero, ElevenForum), no de Microsoft. Después de aplicarlo, verifica que Settings > System > Multitasking muestra "Don't show tabs".
 

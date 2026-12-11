@@ -32,25 +32,25 @@ Keys below are the defaults from the upstream README at the installed tag
 
 From `lazysql --help`.
 
-| Command | Action |
-| --- | --- |
-| `lazysql` | Open the connection picker |
-| `lazysql <connection_url>` | Connect directly |
-| `lazysql -read-only <connection_url>` | Connect in read-only mode |
-| `lazysql -no-telemetry` | Disable telemetry and its prompt |
-| `lazysql -config <file>` | Use another config file |
-| `lazysql -version` | Show version |
+| Command                               | Action                           |
+| ------------------------------------- | -------------------------------- |
+| `lazysql`                             | Open the connection picker       |
+| `lazysql <connection_url>`            | Connect directly                 |
+| `lazysql -read-only <connection_url>` | Connect in read-only mode        |
+| `lazysql -no-telemetry`               | Disable telemetry and its prompt |
+| `lazysql -config <file>`              | Use another config file          |
+| `lazysql -version`                    | Show version                     |
 
 ## Connections
 
-| Key | Action |
-| --- | --- |
-| `n` | New connection |
-| `Enter` / `c` | Connect |
-| `e` | Edit connection |
-| `d` | Delete connection |
-| `Backspace` | Back to the connection list (from inside a database) |
-| `q` | Quit |
+| Key           | Action                                               |
+| ------------- | ---------------------------------------------------- |
+| `n`           | New connection                                       |
+| `Enter` / `c` | Connect                                              |
+| `e`           | Edit connection                                      |
+| `d`           | Delete connection                                    |
+| `Backspace`   | Back to the connection list (from inside a database) |
+| `q`           | Quit                                                 |
 
 Connection URL examples:
 
@@ -69,75 +69,75 @@ Keep passwords out of `config.toml` with environment variables:
 
 ## Global
 
-| Key | Action |
-| --- | --- |
+| Key       | Action                   |
+| --------- | ------------------------ |
 | `H` / `L` | Focus tree / focus table |
-| `T` | Toggle the tree |
-| `Ctrl+E` | Open the SQL editor |
-| `Ctrl+S` | Execute pending changes |
-| `Ctrl+P` | Global search |
-| `Ctrl+_` | Query history |
-| `?` | Help |
-| `q` | Quit |
+| `T`       | Toggle the tree          |
+| `Ctrl+E`  | Open the SQL editor      |
+| `Ctrl+S`  | Execute pending changes  |
+| `Ctrl+P`  | Global search            |
+| `Ctrl+_`  | Query history            |
+| `?`       | Help                     |
+| `q`       | Quit                     |
 
 ## Tree (databases and tables)
 
-| Key | Action |
-| --- | --- |
-| `j` / `k` | Down / up |
-| `g` / `G` | Top / bottom |
-| `Ctrl+D` / `Ctrl+U` | Page down / up |
-| `Enter` | Open table |
-| `/` | Search; `n` / `N` next / previous match |
-| `e` / `c` | Expand all / collapse all |
-| `R` | Refresh |
+| Key                 | Action                                  |
+| ------------------- | --------------------------------------- |
+| `j` / `k`           | Down / up                               |
+| `g` / `G`           | Top / bottom                            |
+| `Ctrl+D` / `Ctrl+U` | Page down / up                          |
+| `Enter`             | Open table                              |
+| `/`                 | Search; `n` / `N` next / previous match |
+| `e` / `c`           | Expand all / collapse all               |
+| `R`                 | Refresh                                 |
 
 ## Table
 
-| Key | Action |
-| --- | --- |
+| Key                 | Action                                                   |
+| ------------------- | -------------------------------------------------------- |
 | `1` `2` `3` `4` `5` | Records / columns / constraints / foreign keys / indexes |
-| `w` / `b` | Next / previous cell |
-| `0` / `$` | First / last cell |
-| `>` / `<` | Next / previous page |
-| `[` / `]` | Previous / next tab |
-| `{` / `}` | First / last tab |
-| `X` | Close tab |
-| `/` | Filter rows (SQL `WHERE` expression) |
-| `K` / `J` | Sort ascending / descending |
-| `R` | Refresh |
-| `#` | Exact record count (or cancel it) |
-| `Enter` | Follow the foreign key under the cursor (records tab) |
-| `f` | Open a table that references the current row |
-| `c` | Edit cell |
-| `C` | Set cell to NULL / EMPTY / DEFAULT |
-| `o` / `O` | Append new row / duplicate row |
-| `d` | Delete row |
-| `v` / `Space` | Select a row range / toggle row selection |
-| `y` | Copy cell (or marked rows) |
-| `Y` | Copy rows as SQL, Markdown, JSON or CSV |
-| `E` | Export to CSV |
-| `z` / `Z` | JSON viewer for cell / row (`w` wrap, `y` copy) |
-| `s` / `S` | Focus / toggle the row sidebar |
+| `w` / `b`           | Next / previous cell                                     |
+| `0` / `$`           | First / last cell                                        |
+| `>` / `<`           | Next / previous page                                     |
+| `[` / `]`           | Previous / next tab                                      |
+| `{` / `}`           | First / last tab                                         |
+| `X`                 | Close tab                                                |
+| `/`                 | Filter rows (SQL `WHERE` expression)                     |
+| `K` / `J`           | Sort ascending / descending                              |
+| `R`                 | Refresh                                                  |
+| `#`                 | Exact record count (or cancel it)                        |
+| `Enter`             | Follow the foreign key under the cursor (records tab)    |
+| `f`                 | Open a table that references the current row             |
+| `c`                 | Edit cell                                                |
+| `C`                 | Set cell to NULL / EMPTY / DEFAULT                       |
+| `o` / `O`           | Append new row / duplicate row                           |
+| `d`                 | Delete row                                               |
+| `v` / `Space`       | Select a row range / toggle row selection                |
+| `y`                 | Copy cell (or marked rows)                               |
+| `Y`                 | Copy rows as SQL, Markdown, JSON or CSV                  |
+| `E`                 | Export to CSV                                            |
+| `z` / `Z`           | JSON viewer for cell / row (`w` wrap, `y` copy)          |
+| `s` / `S`           | Focus / toggle the row sidebar                           |
 
 Edits, inserts and deletes are only staged. `Ctrl+S` shows them and runs
 them.
 
 ## SQL editor
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+R` | Run the query |
-| `Esc` | Cancel the running query |
+| Key          | Action                                         |
+| ------------ | ---------------------------------------------- |
+| `Ctrl+R`     | Run the query                                  |
+| `Esc`        | Cancel the running query                       |
 | `Ctrl+Space` | Open in external editor (Linux and macOS only) |
 
 ## Query history (`Ctrl+_`)
 
-| Key | Action |
-| --- | --- |
-| `/` | Search |
-| `s` | Save query |
-| `y` | Copy |
-| `d` | Delete |
+| Key       | Action              |
+| --------- | ------------------- |
+| `/`       | Search              |
+| `s`       | Save query          |
+| `y`       | Copy                |
+| `d`       | Delete              |
 | `[` / `]` | Previous / next tab |
-| `q` | Close |
+| `q`       | Close               |

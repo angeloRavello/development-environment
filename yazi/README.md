@@ -7,12 +7,12 @@ how to verify the setup. Config lives in `~/.config/yazi` on both OSes.
 
 ## Shell
 
-| Command | Action |
-| --- | --- |
-| `y` | Open yazi; on quit, the shell `cd`s to the last directory you were in |
-| `yazi` | Open yazi; on quit, the shell stays where it was |
-| `y gz` | Pick a recent directory (zoxide + fzf) and open yazi there. `Esc` opens nothing |
-| `y g1` … `y g9` | Open yazi in your `YAZI__SHORTCUTS` folder 1 … 9 |
+| Command                | Action                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `y`                    | Open yazi; on quit, the shell `cd`s to the last directory you were in            |
+| `yazi`                 | Open yazi; on quit, the shell stays where it was                                 |
+| `y gz`                 | Pick a recent directory (zoxide + fzf) and open yazi there. `Esc` opens nothing  |
+| `y g1` … `y g9`        | Open yazi in your `YAZI__SHORTCUTS` folder 1 … 9                                 |
 | `y ge`, `y gw`, `y gC` | Open yazi in any other `g` jump of the table below (Desktop, Downloads, a drive) |
 
 `y <keys>` accepts every jump of the `g` menu below as one word without the
@@ -28,20 +28,20 @@ Press `g` and wait to see the full menu. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` and `g g` are yazi defaults. The rest come from this
 repo.
 
-| Key | Action |
-| --- | --- |
-| `g z` | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel |
-| `Z` | Same as `g z` (yazi default) |
-| `z` | fzf over files and folders under the current directory (yazi default) |
-| `g e` | `~/Desktop` |
-| `g w` | `~/Downloads` |
-| `g h` | `~` (default) |
-| `g c` | `~/.config` (default) |
-| `g d` | `~/Downloads` (default) |
-| `g <Space>` | Type a path to `cd` into (default) |
-| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time) |
-| `g 1` .. `g 9` | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
-| `H` / `L` | Back / forward in this session's directory history (default) |
+| Key               | Action                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `g z`             | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel                              |
+| `Z`               | Same as `g z` (yazi default)                                                                                     |
+| `z`               | fzf over files and folders under the current directory (yazi default)                                            |
+| `g e`             | `~/Desktop`                                                                                                      |
+| `g w`             | `~/Downloads`                                                                                                    |
+| `g h`             | `~` (default)                                                                                                    |
+| `g c`             | `~/.config` (default)                                                                                            |
+| `g d`             | `~/Downloads` (default)                                                                                          |
+| `g <Space>`       | Type a path to `cd` into (default)                                                                               |
+| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time)                             |
+| `g 1` .. `g 9`    | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
+| `H` / `L`         | Back / forward in this session's directory history (default)                                                     |
 
 ### Custom folder shortcuts: `YAZI__SHORTCUTS`
 

@@ -12,16 +12,16 @@ never with `az upgrade`.
 
 ## Log in
 
-| Command | When |
-| --- | --- |
-| `az login` | Interactive login. On Windows a Windows account picker opens (WAM broker); on Linux your browser opens |
-| `az config set core.enable_broker_on_windows=false` then `az login` | Windows: use the browser instead of the account picker |
-| `az login --use-device-code` | No usable browser (SSH, WSL, a locked-down browser): open the printed URL on any device and type the code |
-| `az login --tenant <tenant-id-or-domain>` | Your account is in several tenants, or MFA is required by a specific tenant |
-| `az login --allow-no-subscriptions` | The account has no subscription (tenant-level work only, e.g. `az ad`) |
-| `az login --service-principal -u <app-id> --certificate <cert.pem> --tenant <tenant-id>` | Automation with a certificate. The PEM must hold the private key and the certificate (see below) |
-| `az login --service-principal -u <app-id> -p <secret> --tenant <tenant-id>` | Automation with a client secret. `-p` no longer accepts a certificate |
-| `az logout` / `az account clear` | Log out the current account / every account |
+| Command                                                                                  | When                                                                                                      |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `az login`                                                                               | Interactive login. On Windows a Windows account picker opens (WAM broker); on Linux your browser opens    |
+| `az config set core.enable_broker_on_windows=false` then `az login`                      | Windows: use the browser instead of the account picker                                                    |
+| `az login --use-device-code`                                                             | No usable browser (SSH, WSL, a locked-down browser): open the printed URL on any device and type the code |
+| `az login --tenant <tenant-id-or-domain>`                                                | Your account is in several tenants, or MFA is required by a specific tenant                               |
+| `az login --allow-no-subscriptions`                                                      | The account has no subscription (tenant-level work only, e.g. `az ad`)                                    |
+| `az login --service-principal -u <app-id> --certificate <cert.pem> --tenant <tenant-id>` | Automation with a certificate. The PEM must hold the private key and the certificate (see below)          |
+| `az login --service-principal -u <app-id> -p <secret> --tenant <tenant-id>`              | Automation with a client secret. `-p` no longer accepts a certificate                                     |
+| `az logout` / `az account clear`                                                         | Log out the current account / every account                                                               |
 
 A `.pfx` certificate must be converted to PEM (key + certificate in one file) first:
 
@@ -33,12 +33,12 @@ Keep `cert.pem` outside any git repository: it contains the private key.
 
 ## Accounts and subscriptions
 
-| Command | Action |
-| --- | --- |
-| `az account show -o table` | Current account, tenant and subscription |
-| `az account list -o table` | Every subscription you can use |
-| `az account set -s <name-or-id>` | Switch the default subscription |
-| `az account get-access-token` | Check the login actually works (prints a token) |
+| Command                          | Action                                          |
+| -------------------------------- | ----------------------------------------------- |
+| `az account show -o table`       | Current account, tenant and subscription        |
+| `az account list -o table`       | Every subscription you can use                  |
+| `az account set -s <name-or-id>` | Switch the default subscription                 |
+| `az account get-access-token`    | Check the login actually works (prints a token) |
 
 ## Behind a corporate proxy
 
@@ -71,19 +71,19 @@ Microsoft.
 
 **Fix (no admin): one script.**
 
-| Command | Action |
-| --- | --- |
-| `pwsh azure-cli/trust-corporate-ca.ps1 -DiagnoseOnly` | Shows the certificate chain of `login.microsoftonline.com`, `management.azure.com` and `graph.microsoft.com` (site first, root last) and says, per site, whether `az` trusts it. Changes nothing |
-| `pwsh azure-cli/trust-corporate-ca.ps1` | Same diagnosis, then the fix: saves the company certificates to `~/.config/azure-cli/corporate-ca.pem`, writes `~/.config/azure-cli/ca-bundle.pem` (az's list + those certificates) and sets the user variable `REQUESTS_CA_BUNDLE` to it. Open a NEW terminal, then `az login` |
-| `pwsh azure-cli/trust-corporate-ca.ps1 -Refresh` | Rebuilds the bundle from the saved certificates, offline. `pwsh ./main.ps1 -Tool azure-cli` runs it after every upgrade |
+| Command                                               | Action                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -DiagnoseOnly` | Shows the certificate chain of `login.microsoftonline.com`, `management.azure.com` and `graph.microsoft.com` (site first, root last) and says, per site, whether `az` trusts it. Changes nothing                                                                                |
+| `pwsh azure-cli/trust-corporate-ca.ps1`               | Same diagnosis, then the fix: saves the company certificates to `~/.config/azure-cli/corporate-ca.pem`, writes `~/.config/azure-cli/ca-bundle.pem` (az's list + those certificates) and sets the user variable `REQUESTS_CA_BUNDLE` to it. Open a NEW terminal, then `az login` |
+| `pwsh azure-cli/trust-corporate-ca.ps1 -Refresh`      | Rebuilds the bundle from the saved certificates, offline. `pwsh ./main.ps1 -Tool azure-cli` runs it after every upgrade                                                                                                                                                         |
 
 How to read the diagnosis:
 
-| Output | Meaning |
-| --- | --- |
-| `OK - the root is already trusted by az` on every site | No SSL inspection: the problem is something else. Run `az login --debug` and look for the URL that fails |
-| `root NOT trusted by az - SSL inspection by: CN=<company>` | The company proxy: the normal run fixes it |
-| `could not connect` | Network or proxy problem before TLS: see "Behind a corporate proxy" |
+| Output                                                     | Meaning                                                                                                  |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `OK - the root is already trusted by az` on every site     | No SSL inspection: the problem is something else. Run `az login --debug` and look for the URL that fails |
+| `root NOT trusted by az - SSL inspection by: CN=<company>` | The company proxy: the normal run fixes it                                                               |
+| `could not connect`                                        | Network or proxy problem before TLS: see "Behind a corporate proxy"                                      |
 
 The script only reads the Windows certificate store, through the same
 system proxy settings the browser uses. The bundle keeps every public root
@@ -101,9 +101,9 @@ Java/Maven (copy `corporate-ca.pem` into `~/.config/java/certs`, then
 
 ## Troubleshooting
 
-| Command | Action |
-| --- | --- |
-| `az version` | Installed CLI and extension versions |
+| Command                | Action                                                      |
+| ---------------------- | ----------------------------------------------------------- |
+| `az version`           | Installed CLI and extension versions                        |
 | `az <command> --debug` | Full HTTP trace: shows the proxy, the URL and the TLS error |
-| `mise where azure-cli` | Folder of the installed CLI |
-| `az config get` | Settings stored in `~/.azure/config` |
+| `mise where azure-cli` | Folder of the installed CLI                                 |
+| `az config get`        | Settings stored in `~/.azure/config`                        |

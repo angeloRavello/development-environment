@@ -22,29 +22,29 @@ directorios, comandos, historial, etc.
 
 Defaults de fzf, verificados contra `fzf --man` (fzf 0.75).
 
-| Tecla | Acción |
-| --- | --- |
-| `Ctrl+J` / `Down` | Bajar |
-| `Ctrl+K` / `Up` | Subir |
-| `Ctrl+N` / `Ctrl+P` | Coincidencia siguiente / anterior |
-| `Enter` | Aceptar |
-| `Esc` / `Ctrl+C` / `Ctrl+G` / `Ctrl+Q` | Cancelar |
-| `Tab` / `Shift+Tab` | Marcar y bajar / subir (solo con selección múltiple activada) |
-| `Ctrl+U` | Borrar la búsqueda |
-| `Ctrl+W` | Borrar la palabra anterior |
+| Tecla                                  | Acción                                                        |
+| -------------------------------------- | ------------------------------------------------------------- |
+| `Ctrl+J` / `Down`                      | Bajar                                                         |
+| `Ctrl+K` / `Up`                        | Subir                                                         |
+| `Ctrl+N` / `Ctrl+P`                    | Coincidencia siguiente / anterior                             |
+| `Enter`                                | Aceptar                                                       |
+| `Esc` / `Ctrl+C` / `Ctrl+G` / `Ctrl+Q` | Cancelar                                                      |
+| `Tab` / `Shift+Tab`                    | Marcar y bajar / subir (solo con selección múltiple activada) |
+| `Ctrl+U`                               | Borrar la búsqueda                                            |
+| `Ctrl+W`                               | Borrar la palabra anterior                                    |
 
 ## Sintaxis de búsqueda
 
 Los términos separados por espacios se combinan con AND.
 
-| Búsqueda | Coincide con |
-| --- | --- |
-| `abc` | Difusa: `a`, `b`, `c` en ese orden |
-| `'abc` | Subcadena exacta `abc` |
-| `^abc` | Empieza por `abc` |
-| `abc$` | Termina en `abc` |
-| `!abc` | No contiene `abc` |
-| `a$ \| b$` | Termina en `a` O termina en `b` |
+| Búsqueda   | Coincide con                       |
+| ---------- | ---------------------------------- |
+| `abc`      | Difusa: `a`, `b`, `c` en ese orden |
+| `'abc`     | Subcadena exacta `abc`             |
+| `^abc`     | Empieza por `abc`                  |
+| `abc$`     | Termina en `abc`                   |
+| `!abc`     | No contiene `abc`                  |
+| `a$ \| b$` | Termina en `a` O termina en `b`    |
 
 **En `g z` / `Z` de yazi** fzf se ejecuta con `--exact`, así que un término
 simple ya es una subcadena exacta y `'abc` lo vuelve difuso.

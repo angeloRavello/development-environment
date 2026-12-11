@@ -28,19 +28,19 @@ El segundo comando debe mostrar `!gh auth git-credential` procedente de `~/.gitc
 
 ## Autenticación
 
-| Comando | Acción |
-| --- | --- |
-| `gh auth login -h github.com -p https -w` | Inicia sesión con el navegador, git por HTTPS |
-| `gh auth status` | Cuenta activa, scopes, dónde se guarda el token |
-| `gh auth refresh -s <scope>` | Agrega un scope, p. ej. `read:packages`, `delete_repo` |
-| `gh auth switch` | Cambia la cuenta activa (varias cuentas con sesión iniciada) |
-| `gh auth token` | Imprime el token (para herramientas que lo necesitan, p. ej. `GH_TOKEN=$(gh auth token)`) |
-| `gh auth logout` | Borra el token guardado |
+| Comando                                   | Acción                                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `gh auth login -h github.com -p https -w` | Inicia sesión con el navegador, git por HTTPS                                             |
+| `gh auth status`                          | Cuenta activa, scopes, dónde se guarda el token                                           |
+| `gh auth refresh -s <scope>`              | Agrega un scope, p. ej. `read:packages`, `delete_repo`                                    |
+| `gh auth switch`                          | Cambia la cuenta activa (varias cuentas con sesión iniciada)                              |
+| `gh auth token`                           | Imprime el token (para herramientas que lo necesitan, p. ej. `GH_TOKEN=$(gh auth token)`) |
+| `gh auth logout`                          | Borra el token guardado                                                                   |
 
 ## Solución de problemas
 
-| Síntoma | Solución |
-| --- | --- |
-| `git push` pide usuario/contraseña | `gh auth status` (vuelve a iniciar sesión); verifica el helper con el comando `git config` de arriba. Vuelve a ejecutar `pwsh ./main.ps1 -Tool git` si `~/.gitconfig` es una copia antigua |
-| `remote: Permission denied` / falta un scope | `gh auth refresh -s repo` (o el scope que indique el error) |
+| Síntoma                                               | Solución                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git push` pide usuario/contraseña                    | `gh auth status` (vuelve a iniciar sesión); verifica el helper con el comando `git config` de arriba. Vuelve a ejecutar `pwsh ./main.ps1 -Tool git` si `~/.gitconfig` es una copia antigua                                                                                                                            |
+| `remote: Permission denied` / falta un scope          | `gh auth refresh -s repo` (o el scope que indique el error)                                                                                                                                                                                                                                                           |
 | `schannel: ... CRYPT_E_NO_REVOCATION_CHECK` (Windows) | Git no llega a los servidores de revocación de certificados (proxy, firewall, sin red). `git/install.ps1` pone `http.schannelCheckRevoke=best-effort` en `~/.gitconfig.local`: la revocación se sigue verificando cuando los servidores responden. Verifícalo con `git config --show-origin http.schannelCheckRevoke` |

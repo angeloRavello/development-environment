@@ -22,16 +22,16 @@ los parsers en local con `tree-sitter build` y requiere `tree-sitter-cli`
 
 ## Comandos
 
-| Comando | Acción |
-| --- | --- |
-| `tree-sitter --version` | Muestra la versión instalada |
+| Comando                                       | Acción                                                 |
+| --------------------------------------------- | ------------------------------------------------------ |
+| `tree-sitter --version`                       | Muestra la versión instalada                           |
 | `tree-sitter build -o <out.so> <grammar dir>` | Compila una gramática (lo que ejecuta nvim-treesitter) |
-| `tree-sitter parse <file>` | Analiza un archivo (necesita gramáticas configuradas) |
+| `tree-sitter parse <file>`                    | Analiza un archivo (necesita gramáticas configuradas)  |
 
 ## Solución de problemas (dentro de Neovim)
 
-| Comando | Acción |
-| --- | --- |
+| Comando                        | Acción                                                            |
+| ------------------------------ | ----------------------------------------------------------------- |
 | `:checkhealth nvim-treesitter` | Muestra si faltan `tree-sitter-cli`, el compilador, `tar`, `curl` |
-| `:TSInstall <lang>` | Compila e instala un parser |
-| `:TSUpdate` | Actualiza todos los parsers instalados |
+| `:TSInstall <lang>`            | Compila e instala un parser                                       |
+| `:TSUpdate`                    | Actualiza todos los parsers instalados                            |
