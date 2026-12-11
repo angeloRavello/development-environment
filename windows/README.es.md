@@ -58,7 +58,7 @@ Widgets no está en el script: Windows bloquea las escrituras sin elevar en su v
 
 1. Mide primero: Administrador de tareas > Startup apps y Processes, ordenado por Memoria/CPU/Disco. Arregla los peores, no todo.
 2. Desactiva las apps de inicio que no necesitas: Settings > Apps > Startup (o `optimize.ps1 -DisableStartup`).
-3. Evita que OneDrive, Teams y Edge arranquen solos o se ejecuten en segundo plano (sección 8).
+3. Evita que OneDrive, Teams y Edge arranquen solos o se ejecuten en segundo plano (sección 8); sin chat de Teams al lado en Edge, Efficiency mode activado (sección 11).
 4. Pon los permisos de segundo plano por app en Never para las apps de las que no necesitas notificaciones.
 5. Pon el Power mode en Best performance cuando esté conectado a la corriente: Settings > System > Power & battery.
 6. Desactiva los efectos de transparencia y de animación: Settings > Accessibility > Visual effects.
@@ -230,6 +230,38 @@ Por Escritorio remoto (Windows 365 Cloud PC, Azure Virtual Desktop) la pantalla 
 | Neovim | Desactiva por sí solo sus animaciones (desplazamiento suave) en una sesión RDP o SSH: ver `neovim/README.es.md` |
 | WezTerm | Ejecuta sus animaciones a 1 fps en una sesión RDP: ver `wezterm/README.es.md` |
 
+## 11. Teams y Edge: más livianos en una computadora de pocos recursos
+
+Los links de un chat de Teams se abren en Edge con ese chat de Teams al lado de la página, en la barra lateral de Edge: una segunda copia de la conversación, con su propia memoria. Desactiva eso y después aligera Edge. Todo por usuario, sin admin.
+
+**Links desde Teams (el chat lateral):**
+
+| Ajuste | Cómo | Efecto |
+| --- | --- | --- |
+| Sin chat de Teams al lado del link | `edge://settings/sidebar` > App and notification settings > Teams > "Automatically open Teams chat context in the side pane" Off | Los links se siguen abriendo en Edge, sin el chat lateral. El interruptor de Outlook en la misma página es aparte |
+| Abrir links en tu navegador predeterminado | Teams > Settings > Files and links > "Link open preference": tu navegador predeterminado | También cambia Outlook: la elección se comparte entre las dos apps. (managed) |
+| Quitar Teams de la barra lateral | Clic derecho en su ícono en la barra lateral de Edge > Hide from sidebar | Solo oculta el ícono |
+
+**Edge:**
+
+| Ajuste | Cómo | Efecto |
+| --- | --- | --- |
+| Modo de eficiencia | `edge://settings/system` > Performance > Efficiency mode On | Duerme antes las pestañas inactivas y reduce el trabajo en segundo plano |
+| Pestañas suspendidas | `edge://settings/system` > Performance > "Save resources with sleeping tabs" On, el tiempo más corto | El predeterminado es 2 horas. Con Efficiency mode activado, Edge usa su propio tiempo, más corto |
+| Startup boost, apps en segundo plano | Sección 8 | Sin ellos, nada de Edge queda en memoria después de cerrarlo |
+| Barra lateral y Copilot | `edge://settings/sidebar`: desactiva "Always show sidebar" y las apps que no uses | Los nombres cambian entre versiones de Edge. (managed) |
+| Extensiones | `edge://extensions`: quita las que no uses | Cada una corre en su propio proceso |
+| Medir | Shift+Esc en Edge (Browser task manager) | Muestra qué pestaña o extensión usa la memoria |
+
+**Teams:**
+
+| Ajuste | Cómo | Por qué |
+| --- | --- | --- |
+| Ciérralo cuando no lo uses | Teams > Settings > General: "Auto-start Teams" Off y "On close, keep the application running" Off (sección 8) | Los nombres varían según la versión. Si no, sigue corriendo en la bandeja |
+| Reuniones más livianas | Desactiva los efectos de fondo y el video entrante cuando no los necesites | Los efectos de fondo usan CPU y GPU toda la reunión |
+
+**Por qué no hay script:** Edge lee estos ajustes como directivas desde `HKCU\Software\Policies\Microsoft\Edge` (por ejemplo `HubsSidebarEnabled`), una clave reservada para Group Policy/Intune que un usuario estándar normalmente no puede escribir; y los valores del lado del usuario viven en el archivo `Preferences` de Edge y en los archivos de configuración propios de Teams, que las apps reescriben y cuyo formato cambia entre versiones. El Teams nuevo ya no tiene la opción "Disable GPU hardware acceleration"; las ediciones de `desktop-config.json` que circulan en internet son para el Teams clásico.
+
 ## Qué no hacer
 
 - **No ejecutes scripts de "debloat" o "tweak"** que quitan apps en masa, editan decenas de claves de registro o bloquean los hosts de telemetría. Rompen Windows Update, la Store o Defender, y las actualizaciones suelen revertirlos.
@@ -257,4 +289,8 @@ Leídas completas (descargadas):
 Solo desde resultados de búsqueda (secundarias):
 
 - https://support.microsoft.com/en-au/windows/power-settings-in-windows-11-0d6a2b6b-2e87-4611-9980-ac9ea2175734 (Power mode)
+- https://support.microsoft.com/en-us/topic/b0e1a1c1-bd62-462c-9ed5-5938b9c649f0 (Web links from Outlook emails and Teams chats open in Microsoft Edge)
+- https://support.microsoft.com/en-us/edge/learn-about-performance-features-in-microsoft-edge (Efficiency mode, sleeping tabs)
+- https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/hubssidebarenabled (`HubsSidebarEnabled` policy)
+- https://learn.microsoft.com/en-us/answers/questions/4417715/how-to-disable-gpu-hardware-acceleration-in-the-ne (no GPU acceleration toggle in new Teams)
 - Verificaciones locales en Windows 11 10.0.26300, sin elevar: valores de registro, acceso de escritura a cada clave que toca `optimize.ps1`.

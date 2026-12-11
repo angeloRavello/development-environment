@@ -58,7 +58,7 @@ Widgets is not in the script: Windows blocks non-elevated writes to its registry
 
 1. Measure first: Task Manager > Startup apps and Processes, sorted by Memory/CPU/Disk. Fix the top offenders, not everything.
 2. Disable unneeded startup apps: Settings > Apps > Startup (or `optimize.ps1 -DisableStartup`).
-3. Stop OneDrive, Teams and Edge from auto-starting or running in the background (section 8).
+3. Stop OneDrive, Teams and Edge from auto-starting or running in the background (section 8); no Teams side chat in Edge, Efficiency mode on (section 11).
 4. Set per-app background permissions to Never for apps you do not need notifications from.
 5. Set Power mode to Best performance when plugged in: Settings > System > Power & battery.
 6. Turn off Transparency effects and Animation effects: Settings > Accessibility > Visual effects.
@@ -230,6 +230,38 @@ Over Remote Desktop (Windows 365 Cloud PC, Azure Virtual Desktop) the screen is 
 | Neovim | Turns its animations (smooth scrolling) off by itself in an RDP or SSH session: see `neovim/README.md` |
 | WezTerm | Runs its animations at 1 fps in an RDP session: see `wezterm/README.md` |
 
+## 11. Teams and Edge: lighter on a low-resource PC
+
+Links clicked in a Teams chat open in Edge with that Teams chat beside the page in Edge's sidebar: a second copy of the conversation, with its own memory. Turn that off, then trim Edge. All per user, no admin.
+
+**Links from Teams (the side chat):**
+
+| Setting | How | Effect |
+| --- | --- | --- |
+| No Teams chat beside the link | `edge://settings/sidebar` > App and notification settings > Teams > "Automatically open Teams chat context in the side pane" Off | Links still open in Edge, without the side chat. The Outlook toggle on the same page is separate |
+| Open links in your default browser | Teams > Settings > Files and links > "Link open preference": your default browser | Also changes Outlook: the choice is shared between both apps. (managed) |
+| Remove Teams from the sidebar | Right-click its icon in Edge's sidebar > Hide from sidebar | Only hides the icon |
+
+**Edge:**
+
+| Setting | How | Effect |
+| --- | --- | --- |
+| Efficiency mode | `edge://settings/system` > Performance > Efficiency mode On | Sleeps inactive tabs sooner and reduces background work |
+| Sleeping tabs | `edge://settings/system` > Performance > "Save resources with sleeping tabs" On, shortest timeout | Default is 2 hours. With Efficiency mode on, Edge uses its own shorter timeout |
+| Startup boost, background apps | Section 8 | Without them, nothing of Edge stays in memory after you close it |
+| Sidebar and Copilot | `edge://settings/sidebar`: turn off "Always show sidebar" and the apps you do not use | Labels change between Edge versions. (managed) |
+| Extensions | `edge://extensions`: remove what you do not use | Each one runs its own process |
+| Measure | Shift+Esc in Edge (Browser task manager) | Shows which tab or extension uses the memory |
+
+**Teams:**
+
+| Setting | How | Why |
+| --- | --- | --- |
+| Close it when you are not using it | Teams > Settings > General: "Auto-start Teams" Off and "On close, keep the application running" Off (section 8) | Labels vary by version. Otherwise it keeps running in the tray |
+| Lighter meetings | Turn off background effects and incoming video when you do not need them | Background effects use CPU and GPU all meeting long |
+
+**Why there is no script:** Edge reads these settings as policies from `HKCU\Software\Policies\Microsoft\Edge` (for example `HubsSidebarEnabled`), a key reserved for Group Policy/Intune that a standard user normally cannot write; and the user-side values live in Edge's `Preferences` file and Teams' own settings files, which the apps rewrite and whose format changes between versions. New Teams no longer has the "Disable GPU hardware acceleration" option; the `desktop-config.json` edits found online are for classic Teams.
+
 ## Do not do
 
 - **Do not run "debloat" or "tweak" scripts** that mass-remove apps, edit dozens of registry keys or block telemetry hosts. They break Windows Update, Store or Defender and are often reverted by updates.
@@ -257,4 +289,8 @@ Read in full (fetched):
 From search results only (secondary):
 
 - https://support.microsoft.com/en-au/windows/power-settings-in-windows-11-0d6a2b6b-2e87-4611-9980-ac9ea2175734 (Power mode)
+- https://support.microsoft.com/en-us/topic/b0e1a1c1-bd62-462c-9ed5-5938b9c649f0 (Web links from Outlook emails and Teams chats open in Microsoft Edge)
+- https://support.microsoft.com/en-us/edge/learn-about-performance-features-in-microsoft-edge (Efficiency mode, sleeping tabs)
+- https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/hubssidebarenabled (`HubsSidebarEnabled` policy)
+- https://learn.microsoft.com/en-us/answers/questions/4417715/how-to-disable-gpu-hardware-acceleration-in-the-ne (no GPU acceleration toggle in new Teams)
 - Local checks on Windows 11 10.0.26300, non-elevated: registry values, write access to every key `optimize.ps1` touches.
