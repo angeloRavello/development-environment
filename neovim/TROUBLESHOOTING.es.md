@@ -218,7 +218,7 @@ terminales nuevas):
 | Verificación | Esperado |
 | --- | --- |
 | `Get-Command nvim -All` | Un solo `nvim`, bajo mise |
-| `nvim --version` | `NVIM v0.11` o más nuevo |
+| `nvim --version` | `NVIM v0.11.2` o más nuevo (requisito de LazyVim) |
 | `tree-sitter --version` | Una versión (necesaria para compilar parsers) |
 | `zig version` | Una versión (compilador de C para los parsers, cuando no hay `gcc`/`cl`) |
 | `node --version` | Una versión (paquetes npm de Mason) |

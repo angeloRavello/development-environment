@@ -208,7 +208,7 @@ order; every row must give the expected result.
 | Check | Expected |
 | --- | --- |
 | `Get-Command nvim -All` | One `nvim`, under mise |
-| `nvim --version` | `NVIM v0.11` or newer |
+| `nvim --version` | `NVIM v0.11.2` or newer (LazyVim requirement) |
 | `tree-sitter --version` | A version (needed to compile parsers) |
 | `zig version` | A version (C compiler for parsers, when there is no `gcc`/`cl`) |
 | `node --version` | A version (Mason's npm packages) |
