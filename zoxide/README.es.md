@@ -13,11 +13,16 @@ elegir de una lista.
 - Se instala con `mise use --global zoxide` (`install.ps1`, Windows y
   Linux). Volver a ejecutarlo no hace nada salvo que haya una release más
   nueva.
-- **Sin hook de shell.** `zoxide init` no se agrega a `$PROFILE` /
-  `~/.bashrc`, así que la shell no tiene comandos `z` / `zi` y un `cd` en la
-  shell no registra nada.
-- La base de datos se alimenta **solo desde yazi**: `yazi/init.lua` activa
-  el `update_db` del plugin zoxide, que ejecuta `zoxide add <dir>` en cada
+- **Windows: hook de shell con la etapa `nav`.** PowerShell 7 ejecuta el
+  `zoxide init powershell` oficial (desde `~/.config/nav/nav.ps1`, que carga
+  `$PROFILE`), así que existen `z` / `zi` y se registra cada cambio de
+  carpeta. cmd no tiene init de zoxide: en su lugar, `z.cmd` / `zi.cmd` y el
+  `cd` de doskey de nav llaman a `zoxide add`. Ver
+  [`../nav/README.es.md`](../nav/README.es.md).
+- **Linux: sin hook de shell.** `~/.bashrc` no recibe `zoxide init`, así que
+  bash no tiene `z` / `zi` y un `cd` no registra nada.
+- yazi también alimenta la base de datos: `yazi/init.lua` activa el
+  `update_db` del plugin zoxide, que ejecuta `zoxide add <dir>` en cada
   directorio al que entras dentro de yazi.
 - Salta desde yazi con `g z` o `Z`. Ver
   [`../yazi/README.es.md`](../yazi/README.es.md).
@@ -38,7 +43,8 @@ Navega primero por algunas carpetas en yazi.
 
 ## Línea de comandos
 
-Los comandos funcionan desde cualquier shell, incluso sin el hook.
+Los comandos funcionan desde cualquier shell, incluso sin el hook (`z` / `zi`:
+Windows, ver nav).
 
 | Comando                   | Acción                                                    |
 | ------------------------- | --------------------------------------------------------- |

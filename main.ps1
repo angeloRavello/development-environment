@@ -102,6 +102,7 @@ $Catalog = @(
   New-CatalogEntry -Name "fzf"              -Needs @("mise") -Description "Fuzzy finder"
   New-CatalogEntry -Name "zoxide"           -Needs @("mise") -Description "Smarter cd (recent directories)"
   New-CatalogEntry -Name "yazi"             -Needs @("mise") -Description "Terminal file manager + config"
+  New-CatalogEntry -Name "nav"              -Needs @("mise", "fzf", "zoxide") -Platform "windows" -Description "Folder navigator t + cmd/pwsh helpers (z, zi, recents, pw5/pw7)"
   New-CatalogEntry -Name "tmux"             -Needs @("mise", "git") -Platform "linux" -Description "tmux + config + plugins"
   New-CatalogEntry -Name "lazygit"          -Needs @("mise") -Description "Git TUI (used by LazyVim)"
   New-CatalogEntry -Name "lazysql"          -Needs @("mise") -Description "Terminal SQL client"
