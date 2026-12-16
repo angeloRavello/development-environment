@@ -28,6 +28,33 @@ Vuelve a ejecutar `kubelogin convert-kubeconfig` después de cada
 `az aks get-credentials`, porque ese comando reescribe la entrada de
 usuario.
 
+## Después de detener e iniciar el clúster
+
+Iniciar o detener un clúster AKS no cambia tu kubeconfig, así que NO
+ejecutes `az aks get-credentials` por reflejo: reescribe las entradas de
+clúster y de usuario, y elimina tanto el login `azurecli` como la CA
+corporativa (ver "Certificado TLS corporativo" más abajo).
+
+1. Verifica que esté activo: `az aks show -g <rg> -n <cluster> --query "{power:powerState.code, state:provisioningState}" -o table`
+   debe mostrar `Running` y `Succeeded`. Si dice `Stopped`: `az aks start -g <rg> -n <cluster>`
+   y espera a que diga `Succeeded` (cuesta dinero; avisa a los demás si el clúster es compartido).
+2. Pruébalo tal como está: `kubectl get nodes`. Si funciona, listo.
+3. Si falla, el error indica qué hacer:
+
+| Error                                           | Solución                                                                |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `x509: certificate signed by unknown authority` | `pwsh kubectl/trust-corporate-ca.ps1`                                   |
+| Token caducado, `401`, un pedido de login       | `az login`; si persiste, `kubelogin remove-cache-dir`                   |
+| `no such host`, `timeout`, `connection refused` | Todavía está iniciando (vuelve al paso 1), o hay un problema de red/VPN |
+
+Solo para un clúster nuevo o un kubeconfig dañado, ejecuta los tres, en este orden:
+
+```powershell
+az aks get-credentials -g <rg> -n <cluster> --overwrite-existing
+kubelogin convert-kubeconfig -l azurecli
+pwsh kubectl/trust-corporate-ca.ps1
+```
+
 ## Comandos del día a día
 
 | Comando                                                 | Acción                                                                                                 |

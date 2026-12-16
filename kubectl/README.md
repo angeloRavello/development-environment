@@ -39,10 +39,10 @@ entries and drops both the `azurecli` login and the corporate CA (see
 2. Try it as is: `kubectl get nodes`. Works = done.
 3. If it fails, the error says what to do:
 
-| Error | Fix |
-| --- | --- |
-| `x509: certificate signed by unknown authority` | `pwsh kubectl/trust-corporate-ca.ps1` |
-| Expired token, `401`, a login prompt | `az login`; if it persists `kubelogin remove-cache-dir` |
+| Error                                           | Fix                                                       |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `x509: certificate signed by unknown authority` | `pwsh kubectl/trust-corporate-ca.ps1`                     |
+| Expired token, `401`, a login prompt            | `az login`; if it persists `kubelogin remove-cache-dir`   |
 | `no such host`, `timeout`, `connection refused` | Still starting (back to step 1), or a network/VPN problem |
 
 Only for a new cluster or a broken kubeconfig, run all three, in this order:
