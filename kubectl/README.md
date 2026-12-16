@@ -26,6 +26,33 @@ Log in to Azure first (`az login`, see [`azure-cli/README.md`](../azure-cli/READ
 Run `kubelogin convert-kubeconfig` again after every `az aks get-credentials`,
 since that command rewrites the user entry.
 
+## After the cluster is stopped and started
+
+Starting or stopping an AKS cluster does not change your kubeconfig, so do
+NOT run `az aks get-credentials` by reflex: it rewrites the cluster and user
+entries and drops both the `azurecli` login and the corporate CA (see
+"Corporate TLS certificate" below).
+
+1. Check it is up: `az aks show -g <rg> -n <cluster> --query "{power:powerState.code, state:provisioningState}" -o table`
+   must show `Running` and `Succeeded`. If `Stopped`: `az aks start -g <rg> -n <cluster>`
+   and wait for `Succeeded` (costs money; warn others on a shared cluster).
+2. Try it as is: `kubectl get nodes`. Works = done.
+3. If it fails, the error says what to do:
+
+| Error                                           | Fix                                                       |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `x509: certificate signed by unknown authority` | `pwsh kubectl/trust-corporate-ca.ps1`                     |
+| Expired token, `401`, a login prompt            | `az login`; if it persists `kubelogin remove-cache-dir`   |
+| `no such host`, `timeout`, `connection refused` | Still starting (back to step 1), or a network/VPN problem |
+
+Only for a new cluster or a broken kubeconfig, run all three, in this order:
+
+```powershell
+az aks get-credentials -g <rg> -n <cluster> --overwrite-existing
+kubelogin convert-kubeconfig -l azurecli
+pwsh kubectl/trust-corporate-ca.ps1
+```
+
 ## Everyday commands
 
 | Command                                                 | Action                                                                              |
