@@ -123,6 +123,7 @@ English-only.
 - `Get-LatestGithubAsset`, `Install-PortableZip`, `Install-PortableTarGz` — GitHub release download helpers.
 - `Add-UserPath`, `Set-UserEnvVar` — persist PATH/env vars, branching on `$IsWindows`/`$IsLinux` (registry vs. `~/.profile`/`~/.bashrc`).
 - `Test-DotLinkUpToDate`, `Sync-DotLink` — config deployment (see "Deploying dotfiles" below).
+- `Set-ManagedBlock` — writes/updates a marker-delimited block in a shell profile (`$PROFILE`, `~/.bashrc`), no-op when identical, backs the file up to `BackupDir` before changing it (used by yazi's `y` and nav).
 - `Invoke-ExternalCommand` — runs a real external program (mise, git, apt-get, ...) with `STARTING`/`FINISHED` log boundaries around its untouched output.
 
 ## Bootstrap flow — one ordered tool table in `main.ps1`

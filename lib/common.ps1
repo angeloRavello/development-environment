@@ -332,6 +332,68 @@ function Get-YaziJumpTable {
   return $jumps.ToArray()
 }
 
+# Idempotently writes $Content between two marker comment lines in
+# $ProfilePath (a shell profile: $PROFILE.CurrentUserAllHosts, ~/.bashrc):
+# if the markers are already there (from a previous run), everything between
+# them is replaced in place - so re-running a stage after its block changes
+# updates it instead of piling up duplicate definitions. If the markers
+# aren't there yet, the whole block is appended. Everything outside the
+# markers is left alone. Used by yazi (the `y` wrapper) and nav (t, zoxide,
+# recent folders).
+# An existing profile is copied to <BackupDir>/<timestamp>/ before it is
+# changed; nothing is written (and nothing backed up) when the block is
+# already identical.
+function Set-ManagedBlock {
+  param(
+    [Parameter(Mandatory)][string]$ProfilePath,
+    [Parameter(Mandatory)][string]$BeginMarker,
+    [Parameter(Mandatory)][string]$EndMarker,
+    [Parameter(Mandatory)][string[]]$Content,
+    [Parameter(Mandatory)][string]$BackupDir,
+    [string]$Tag = "common"
+  )
+
+  $parent = Split-Path -Parent $ProfilePath
+  if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+  if (-not (Test-Path $ProfilePath)) { New-Item -ItemType File -Path $ProfilePath -Force | Out-Null }
+
+  # @() is load-bearing: Get-Content of an empty file (a brand new profile,
+  # created just above) returns $null, and [array]::IndexOf($null, ...)
+  # throws - which failed the whole yazi stage on fresh machines, so `y`
+  # was never installed there.
+  $existing = @(Get-Content -Path $ProfilePath)
+  $beginIdx = [array]::IndexOf($existing, $BeginMarker)
+  $endIdx = [array]::IndexOf($existing, $EndMarker)
+  $block = @($BeginMarker) + $Content + @($EndMarker)
+
+  if ($beginIdx -ge 0 -and $endIdx -gt $beginIdx) {
+    $current = @($existing[$beginIdx..$endIdx])
+    if (($current -join "`n") -ceq ($block -join "`n")) {
+      Write-Log -Tag $Tag -Message "OK: managed block in $ProfilePath is up to date"
+      return
+    }
+  }
+
+  if ($existing.Count -gt 0) {
+    $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $backupPath = Join-Path $BackupDir $timestamp (Split-Path -Leaf $ProfilePath)
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupPath) | Out-Null
+    Copy-Item -LiteralPath $ProfilePath -Destination $backupPath -Force
+    Write-Log -Tag $Tag -Message "Backed up $ProfilePath -> $backupPath"
+  }
+
+  if ($beginIdx -ge 0 -and $endIdx -gt $beginIdx) {
+    Write-Log -Tag $Tag -Message "Updating existing managed block in $ProfilePath"
+    $before = $beginIdx -gt 0 ? $existing[0..($beginIdx - 1)] : @()
+    $after = $endIdx -lt $existing.Count - 1 ? $existing[($endIdx + 1)..($existing.Count - 1)] : @()
+    @($before + $block + $after) | Set-Content -Path $ProfilePath
+  } else {
+    Write-Log -Tag $Tag -Message "Appending managed block to $ProfilePath"
+    Add-Content -Path $ProfilePath -Value ""
+    Add-Content -Path $ProfilePath -Value $block
+  }
+}
+
 # Body lines of the `y` shell wrapper (yazi's official cwd-file wrapper)
 # for "pwsh" or "bash", extended with the jumps from Get-YaziJumpTable:
 # `y gz` picks a recent directory with zoxide + fzf and opens yazi there

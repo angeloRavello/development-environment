@@ -90,45 +90,6 @@ if ($extraBlocks.Count -gt 0) {
 }
 Sync-DotLink -Source $keymapSource -Target "~/.config/yazi/keymap.toml" -BackupDir $paths.BackupDir
 
-# Idempotently writes $Content between two marker comment lines in
-# $ProfilePath: if the markers are already there (from a previous run),
-# everything between them is replaced in place - so re-running this after
-# the wrapper's definition changes updates it instead of piling up
-# duplicate function definitions. If the markers aren't there yet, the
-# whole block is appended.
-function Set-ManagedBlock {
-  param(
-    [Parameter(Mandatory)][string]$ProfilePath,
-    [Parameter(Mandatory)][string]$BeginMarker,
-    [Parameter(Mandatory)][string]$EndMarker,
-    [Parameter(Mandatory)][string[]]$Content
-  )
-
-  $parent = Split-Path -Parent $ProfilePath
-  if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
-  if (-not (Test-Path $ProfilePath)) { New-Item -ItemType File -Path $ProfilePath -Force | Out-Null }
-
-  # @() is load-bearing: Get-Content of an empty file (a brand new profile,
-  # created just above) returns $null, and [array]::IndexOf($null, ...)
-  # throws - which failed the whole yazi stage on fresh machines, so `y`
-  # was never installed there.
-  $existing = @(Get-Content -Path $ProfilePath)
-  $beginIdx = [array]::IndexOf($existing, $BeginMarker)
-  $endIdx = [array]::IndexOf($existing, $EndMarker)
-  $block = @($BeginMarker) + $Content + @($EndMarker)
-
-  if ($beginIdx -ge 0 -and $endIdx -gt $beginIdx) {
-    Write-Log -Tag "yazi" -Message "Updating existing managed block in $ProfilePath"
-    $before = $beginIdx -gt 0 ? $existing[0..($beginIdx - 1)] : @()
-    $after = $endIdx -lt $existing.Count - 1 ? $existing[($endIdx + 1)..($existing.Count - 1)] : @()
-    @($before + $block + $after) | Set-Content -Path $ProfilePath
-  } else {
-    Write-Log -Tag "yazi" -Message "Appending managed block to $ProfilePath"
-    Add-Content -Path $ProfilePath -Value ""
-    Add-Content -Path $ProfilePath -Value $block
-  }
-}
-
 # The `y` wrapper also takes yazi's "g" jumps as an argument (`y gz`, `y g1`,
 # `y ge`, ...). They are read from the keymap just deployed, so the shell
 # and yazi always agree - see Get-YaziJumpTable / New-YaziWrapperLines in
@@ -148,7 +109,7 @@ if ($IsWindows) {
   $allHostsProfile = $PROFILE.CurrentUserAllHosts
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into pwsh profile: $allHostsProfile"
   $pwshWrapper = New-YaziWrapperLines -Shell pwsh -Jumps $yaziJumps
-  Set-ManagedBlock -ProfilePath $allHostsProfile -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper
+  Set-ManagedBlock -ProfilePath $allHostsProfile -BeginMarker $beginMarker -EndMarker $endMarker -Content $pwshWrapper -BackupDir $paths.BackupDir -Tag "yazi"
 
   # Migration: earlier versions wrote the block into the console-only
   # $PROFILE. Remove it there so `y` isn't defined twice.
@@ -170,7 +131,7 @@ if ($IsLinux) {
   $bashrc = Join-Path $HOME ".bashrc"
   Write-Log -Tag "yazi" -Message "Installing 'y' wrapper into $bashrc"
   $bashWrapper = New-YaziWrapperLines -Shell bash -Jumps $yaziJumps
-  Set-ManagedBlock -ProfilePath $bashrc -BeginMarker $beginMarker -EndMarker $endMarker -Content $bashWrapper
+  Set-ManagedBlock -ProfilePath $bashrc -BeginMarker $beginMarker -EndMarker $endMarker -Content $bashWrapper -BackupDir $paths.BackupDir -Tag "yazi"
 }
 
 Write-Log -Tag "yazi" -Message "Done. Open a NEW terminal (or reload your profile) for the 'y' command to be available."
