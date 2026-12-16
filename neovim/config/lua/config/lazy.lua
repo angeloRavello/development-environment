@@ -34,6 +34,11 @@ require("lazy").setup({
     { import = "lazyvim.plugins.extras.lang.rust" },
     { import = "lazyvim.plugins.extras.lang.zig" },
     { import = "lazyvim.plugins.extras.lang.java" },
+    -- Markdown: render-markdown (<leader>um toggle), markdownlint-cli2 lint
+    -- and format, marksman LSP. plugins/markdown.lua only overrides it:
+    -- without this import <leader>um does not exist and markdown files are
+    -- never linted or formatted.
+    { import = "lazyvim.plugins.extras.lang.markdown" },
     -- import/override with your plugins
     { import = "plugins" },
   },

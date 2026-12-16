@@ -1,5 +1,7 @@
 # development-environment
 
+**English** · [Español](README.es.md)
+
 Dotfiles + bootstrap repo. Two steps set up a brand new Windows 11 or
 Ubuntu/Linux machine with the tools below (all of them, or just the ones
 you pick) - no administrator/root account
@@ -15,31 +17,31 @@ for that; it was removed - see "Why no external tool" below.)
 
 ## What gets installed
 
-| Tool | How | Windows | Linux |
-|---|---|---|---|
-| `git` | portable download, no admin | `PortableGit-*-64-bit.7z.exe` from git-for-windows | `apt` (sudo) or manual if no sudo |
-| `mise` | portable zip / official installer | `mise-*-windows-x64.zip` | `curl https://mise.run \| sh` |
-| `fonts` | JetBrainsMono Nerd Font from `ryanoasis/nerd-fonts` releases, **per-user** (no admin) - needed for Neovim/LazyVim icons; set as the default font in Windows Terminal and WezTerm | `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + `HKCU` registration | `~/.local/share/fonts` + `fc-cache` |
-| `wezterm` | portable download, **always nightly** (see below) | `WezTerm-windows-nightly.zip` | portable `.AppImage`, nightly (no apt, no sudo) |
-| `atac` | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed) | via mise | via mise |
-| `gh` (GitHub CLI) | `mise use --global github:cli/cli` (same generic backend, no registry entry needed) | via mise | via mise |
-| `python`, `rust`, `zig` | `mise use --global <tool>` | via mise | via mise |
-| `java` | `mise install` the Eclipse Temurin majors listed in `JAVA__VERSIONS` (default 8, 11, 17, 21, 25) side-by-side, or `mise link` a JDK you already have (`JAVA__LOCAL_PATHS`); `JAVA__DEFAULT` set as `mise use --global` default and as the `JAVA_HOME` user variable; keeps 2 patches per major; uninstalls dropped/superseded JDKs; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise | via mise |
-| `maven` | `mise use --global maven@latest` (keeps only the newest), or `mise link` an existing Maven (`MAVEN__LOCAL_PATH`) - [`maven/README.md`](maven/README.md) | via mise | via mise |
-| `fzf` | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md) | via mise | via mise |
-| `zoxide` | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md) | via mise | via mise |
-| `yazi` | `mise use --global yazi` + config + `y` shell wrapper (see below) | via mise | via mise |
-| `lazygit` | `mise use --global lazygit` (used by LazyVim's `<leader>gg`) | via mise | via mise |
-| `lazysql` | `mise use --global aqua:jorgerojas26/lazysql` (terminal SQL client) - [`lazysql/README.md`](lazysql/README.md) | via mise | via mise |
-| `inlyne` | `mise use --global github:Inlyne-Project/inlyne` (GPU markdown viewer; no registry/aqua entry) + config deployed to `%APPDATA%\inlyne\inlyne.toml` - [`inlyne/README.md`](inlyne/README.md) | via mise | via mise (needs fontconfig/xkbcommon/wayland or X11 libs) |
-| `tmux` | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that | n/a (no-op) | via mise |
-| `tree-sitter` | `mise use --global tree-sitter` (registry: `aqua:tree-sitter/tree-sitter`); nvim-treesitter builds parsers with it - [`tree-sitter/README.md`](tree-sitter/README.md) | via mise | via mise |
-| `node` | `mise use --global node@lts` (Mason installs `markdownlint-cli2`, `pyright`, `markdown-toc` with npm) | via mise | via mise |
-| `ripgrep` | `mise use --global ripgrep` (`rg`, Neovim's grep pickers and grug-far) | via mise | via mise |
-| `fd` | `mise use --global fd` (Neovim's file pickers) | via mise | via mise |
-| `neovim` + `LazyVim` | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below) | via mise | via mise |
-| `azure-cli` (optional) | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md) | via mise | via mise |
-| `kubectl` (optional) | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md) | via mise | via mise |
+| Tool                    | How                                                                                                                                                                                                                                                                                                                                                                                                                    | Windows                                                        | Linux                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
+| `git`                   | portable download, no admin                                                                                                                                                                                                                                                                                                                                                                                            | `PortableGit-*-64-bit.7z.exe` from git-for-windows             | `apt` (sudo) or manual if no sudo                         |
+| `mise`                  | portable zip / official installer                                                                                                                                                                                                                                                                                                                                                                                      | `mise-*-windows-x64.zip`                                       | `curl https://mise.run \| sh`                             |
+| `fonts`                 | JetBrainsMono Nerd Font from `ryanoasis/nerd-fonts` releases, **per-user** (no admin) - needed for Neovim/LazyVim icons; set as the default font in Windows Terminal and WezTerm                                                                                                                                                                                                                                       | `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + `HKCU` registration | `~/.local/share/fonts` + `fc-cache`                       |
+| `wezterm`               | portable download, **always nightly** (see below); removed instead when `CORPORATE__RESTRICTED=true`                                                                                                                                                                                                                                                                                                                   | `WezTerm-windows-nightly.zip`                                  | portable `.AppImage`, nightly (no apt, no sudo)           |
+| `atac`                  | `mise use --global github:Julien-cpsn/ATAC` (mise's generic GitHub-release backend, no registry entry needed)                                                                                                                                                                                                                                                                                                          | via mise                                                       | via mise                                                  |
+| `gh` (GitHub CLI)       | `mise use --global github:cli/cli` (same generic backend, no registry entry needed)                                                                                                                                                                                                                                                                                                                                    | via mise                                                       | via mise                                                  |
+| `python`, `rust`, `zig` | `mise use --global <tool>`                                                                                                                                                                                                                                                                                                                                                                                             | via mise                                                       | via mise                                                  |
+| `java`                  | `mise install` the Eclipse Temurin majors listed in `JAVA__VERSIONS` (default 8, 11, 17, 21, 25) side-by-side, or `mise link` a JDK you already have (`JAVA__LOCAL_PATHS`); `JAVA__DEFAULT` set as `mise use --global` default and as the `JAVA_HOME` user variable; keeps 2 patches per major; uninstalls dropped/superseded JDKs; imports `~/.config/java/certs` into every JDK - [`java/README.md`](java/README.md) | via mise                                                       | via mise                                                  |
+| `maven`                 | `mise use --global maven@latest` (keeps only the newest), or `mise link` an existing Maven (`MAVEN__LOCAL_PATH`) - [`maven/README.md`](maven/README.md)                                                                                                                                                                                                                                                                | via mise                                                       | via mise                                                  |
+| `fzf`                   | `mise use --global fzf` (fuzzy finder; used by yazi's `g z` and tmux's palette) - [`fzf/README.md`](fzf/README.md)                                                                                                                                                                                                                                                                                                     | via mise                                                       | via mise                                                  |
+| `zoxide`                | `mise use --global zoxide` (recent-directory jumps inside yazi) - [`zoxide/README.md`](zoxide/README.md)                                                                                                                                                                                                                                                                                                               | via mise                                                       | via mise                                                  |
+| `yazi`                  | `mise use --global yazi` + config + `y` shell wrapper (see below)                                                                                                                                                                                                                                                                                                                                                      | via mise                                                       | via mise                                                  |
+| `lazygit`               | `mise use --global lazygit` (used by LazyVim's `<leader>gg`)                                                                                                                                                                                                                                                                                                                                                           | via mise                                                       | via mise                                                  |
+| `lazysql`               | `mise use --global aqua:jorgerojas26/lazysql` (terminal SQL client) - [`lazysql/README.md`](lazysql/README.md)                                                                                                                                                                                                                                                                                                         | via mise                                                       | via mise                                                  |
+| `tmux`                  | `mise use --global tmux` (registry: `aqua:tmux/tmux-builds`) + config. **Linux only** - no native Windows build; WezTerm's own multiplexer covers that                                                                                                                                                                                                                                                                 | n/a (no-op)                                                    | via mise                                                  |
+| `tree-sitter`           | `mise use --global tree-sitter` (registry: `aqua:tree-sitter/tree-sitter`); nvim-treesitter builds parsers with it - [`tree-sitter/README.md`](tree-sitter/README.md)                                                                                                                                                                                                                                                  | via mise                                                       | via mise                                                  |
+| `node`                  | `mise use --global node@lts` (Mason installs `markdownlint-cli2`, `pyright`, `markdown-toc` with npm)                                                                                                                                                                                                                                                                                                                  | via mise                                                       | via mise                                                  |
+| `ripgrep`               | `mise use --global ripgrep` (`rg`, Neovim's grep pickers and grug-far)                                                                                                                                                                                                                                                                                                                                                 | via mise                                                       | via mise                                                  |
+| `fd`                    | `mise use --global fd` (Neovim's file pickers)                                                                                                                                                                                                                                                                                                                                                                         | via mise                                                       | via mise                                                  |
+| `rumdl`                 | `mise use --global rumdl` (aligns markdown tables: `<leader>cT` in Neovim, `rumdl fmt` in this repo)                                                                                                                                                                                                                                                                                                                   | via mise                                                       | via mise                                                  |
+| `neovim` + `LazyVim`    | `mise use --global neovim` + clone/update [LazyVim/starter](https://github.com/LazyVim/starter) (see below)                                                                                                                                                                                                                                                                                                            | via mise                                                       | via mise                                                  |
+| `azure-cli` (optional)  | `mise use --global azure-cli` (portable release, bundled Python) - login/proxy/certificate guide in [`azure-cli/README.md`](azure-cli/README.md)                                                                                                                                                                                                                                                                       | via mise                                                       | via mise                                                  |
+| `kubectl` (optional)    | `mise use --global kubectl` + `azure-kubelogin` (AKS Entra ID login) - [`kubectl/README.md`](kubectl/README.md)                                                                                                                                                                                                                                                                                                        | via mise                                                       | via mise                                                  |
 
 **Optional tools** (`azure-cli`, `kubectl`, and on Windows `windows-optimize` /
 `edge-tabs`, see [`windows/README.md`](windows/README.md)) are not part of `-All` nor of
@@ -80,6 +82,16 @@ copied as a zip would otherwise be refused by the `RemoteSigned` policy it
 sets - and logs how many files it unblocked. It then asks for your
 configuration (see below). If a script is ever refused anyway, run it with
 the policy bypassed: `pwsh -ExecutionPolicy Bypass -File .\main.ps1`.
+
+If Windows still refuses a script as "not digitally signed" (for example
+because the repo was copied as a zip and you run a script before
+`prereq.ps1`), unblock every file in the repo by hand - no admin needed;
+replace the path with wherever your copy lives:
+
+```powershell
+Get-ChildItem -Path "$env:USERPROFILE\development-environment" -Recurse -File |
+    Unblock-File
+```
 
 Then open a **new terminal** (so the updated PATH is picked up) and, from
 the repo root:
@@ -175,15 +187,20 @@ start/finish/elapsed lines.
    1. Environment variables (always first): `$env:DOTFILES` (persisted)
       and, on Windows only, `XDG_CONFIG_HOME`/`XDG_DATA_HOME`/
       `XDG_CACHE_HOME`/`XDG_STATE_HOME` so tools resolve config from
-      `~/.config/<tool>` the same way they do by default on Linux.
+      `~/.config/<tool>` the same way they do by default on Linux. Also on
+      Windows: `ssl-revoke-best-effort` in `%USERPROFILE%\.curlrc`, so
+      Windows' `curl.exe` does not fail with `CRYPT_E_NO_REVOCATION_CHECK`
+      behind a proxy or SSL inspection (the same fix git gets with
+      `http.schannelCheckRevoke`). An existing `.curlrc` is kept; only that
+      line is added.
    2. **mise** - a *hard* dependency: atac/gh/python/rust/zig/java/maven/
-      fzf/zoxide/yazi/tmux/lazygit/lazysql/inlyne/tree-sitter/neovim all need it. If this stage
+      fzf/zoxide/yazi/tmux/lazygit/lazysql/tree-sitter/rumdl/neovim all need it. If this stage
       fails, the whole run aborts immediately instead of limping through
       stages that can't possibly work without it.
    3. **git** - also hard: neovim (and tmux's plugins) need `git` on PATH
       to clone/update.
    4. **fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter, node, ripgrep, fd, neovim**, in that order -
+      maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, tree-sitter, node, ripgrep, fd, rumdl, neovim**, in that order -
       *soft* stages: a failure here is logged and the run keeps going,
       since none of these block each other. `windows-terminal` no-ops on
       Linux and `tmux` no-ops on Windows (no native build - WezTerm's own
@@ -302,10 +319,11 @@ JAVA__DEFAULT=25                              # system default (java/javac, JAVA
 JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
 MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
 YAZI__SHORTCUTS=                              # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9, ";"-separated
+CORPORATE__RESTRICTED=                        # OPTIONAL, may be empty (= false): true on a corporate machine, WezTerm is removed instead of installed
 ```
 
 Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
-Linux; `GIT__*`, `JAVA__*`, `MAVEN__*` and `YAZI__*` on both). Each directory value can be **relative** (joined
+Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `YAZI__*` and `CORPORATE__*` on both). Each directory value can be **relative** (joined
 with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
@@ -363,6 +381,15 @@ yazi stage turns them into `g 1` .. `g 9` jumps (`Go to <folder name>`).
 is skipped with a WARN when the yazi stage runs, and the numbers stay
 contiguous. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`. Details:
 [`yazi/README.md`](yazi/README.md).
+
+**Corporate machine (optional key).** `CORPORATE__RESTRICTED` is a fourth key
+that may be empty or absent (= `false`). Set it to `true` on a corporate
+machine whose antivirus/EDR or restricted permissions get in the way: the
+`wezterm` stage (picked in the menu, `-Tool wezterm` or `-All`) then installs
+nothing and **removes** WezTerm instead - see
+[WezTerm on a corporate machine](#wezterm-on-a-corporate-machine).
+`prereq` asks for it once (`true`, `false` or Enter = empty; `-` clears) and
+rejects anything else.
 In practice:
 
 - **`DOWNLOADS_DIR`** ends up holding the raw `.zip`/`.tar.gz`/self-extracting
@@ -422,6 +449,21 @@ fetches the **nightly** build instead, on both Windows and Linux.
   stable, winget, scoop) fails the `wezterm` stage with its path in the
   error. The old `~/.local/opt/wezterm` location is removed automatically.
   A copy on the machine PATH needs admin to remove.
+
+### WezTerm on a corporate machine
+
+With `CORPORATE__RESTRICTED=true` in `application.properties`, the `wezterm`
+stage logs a WARN, installs nothing, and removes what it finds in your user
+folders: `<INSTALL_DIR>/wezterm` and the old `~/.local/opt/wezterm` (plus
+their user PATH entries), cached `WezTerm-*` downloads in `DOWNLOADS_DIR`,
+the Start Menu shortcut, and WezTerm's data folder (`~/.local/share/wezterm`,
+logs and mux sockets). The config (`~/.config/wezterm`, `~/.wezterm.lua`) is
+**moved** to `BACKUP_DIR/<timestamp>/`, not deleted. Running WezTerm windows
+are never closed: a folder still in use is a WARN, and the next run finishes
+the job. A copy installed elsewhere (winget, scoop, machine-wide) is only
+reported, since removing it needs its own uninstaller or admin. Use Windows
+Terminal instead: it has the same keybindings (see
+[`windows-terminal/README.md`](windows-terminal/README.md)).
 
 ## yazi's `y` shell wrapper (quick `cd` on quit)
 
@@ -531,21 +573,21 @@ Every tool is installed and upgraded by this repo (mise or `install.ps1`),
 so telemetry and built-in update checks are turned off: they only add
 network calls and notices. Checked against each tool's own source/docs.
 
-| Tool | What it did by default | Turned off with |
-| --- | --- | --- |
-| all | - | `DO_NOT_TRACK=1` (bootstrap, environment variables stage) |
-| gh | Telemetry on every command; release check every 24h; extension update check | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
-| azure-cli | Usage telemetry (`core.collect_telemetry`); survey prompts. Auto-upgrade is opt-in, left off | `AZURE_CORE_COLLECT_TELEMETRY=false`, `AZURE_OUTPUT_SHOW_SURVEY_MESSAGE=false` |
-| npm (node) | Daily npm release check with an upgrade notice | `NPM_CONFIG_UPDATE_NOTIFIER=false` |
-| lazysql | Usage counts (start, connection, heartbeat); release check | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1` |
-| tree-sitter | Nothing (no telemetry, no update check; only an HTTP server for the playground, no outbound client, at v0.27.2) | - |
-| mise | Release check on `mise --version` / `mise doctor` only | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it) |
-| lazygit | Release check every 14 days | `update.method: never` in `lazygit/config.yml` |
-| WezTerm | Release check every 24h (against stable, wrong for nightly) | `config.check_for_updates = false` |
-| LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update` |
+| Tool                | What it did by default                                                                                          | Turned off with                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| all                 | -                                                                                                               | `DO_NOT_TRACK=1` (bootstrap, environment variables stage)                            |
+| gh                  | Telemetry on every command; release check every 24h; extension update check                                     | `GH_TELEMETRY=false`, `GH_NO_UPDATE_NOTIFIER=1`, `GH_NO_EXTENSION_UPDATE_NOTIFIER=1` |
+| azure-cli           | Usage telemetry (`core.collect_telemetry`); survey prompts. Auto-upgrade is opt-in, left off                    | `AZURE_CORE_COLLECT_TELEMETRY=false`, `AZURE_OUTPUT_SHOW_SURVEY_MESSAGE=false`       |
+| npm (node)          | Daily npm release check with an upgrade notice                                                                  | `NPM_CONFIG_UPDATE_NOTIFIER=false`                                                   |
+| lazysql             | Usage counts (start, connection, heartbeat); release check                                                      | `LAZYSQL_NO_TELEMETRY=1`, `LAZYSQL_NO_UPDATE_CHECK=1`                                |
+| tree-sitter         | Nothing (no telemetry, no update check; only an HTTP server for the playground, no outbound client, at v0.27.2) | -                                                                                    |
+| mise                | Release check on `mise --version` / `mise doctor` only                                                          | `MISE_DISABLE_UPDATE_WARNING=1` (mise 2026.11+; older versions ignore it)            |
+| lazygit             | Release check every 14 days                                                                                     | `update.method: never` in `lazygit/config.yml`                                       |
+| WezTerm             | Release check every 24h (against stable, wrong for nightly)                                                     | `config.check_for_updates = false`                                                   |
+| LazyVim (lazy.nvim) | `git fetch` of every plugin at startup and hourly                                                               | `checker = { enabled = false }`; use `:Lazy check` / `:Lazy update`                  |
 
 No telemetry or update check found in: git (portable), fzf, zoxide, yazi,
-tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd, inlyne (none in the code; it only fetches remote images referenced by the markdown), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
+tmux, atac, kubectl, Azure kubelogin, Node.js, ripgrep, fd, rumdl (only `rumdl vscode` checks for updates; nothing here runs it), Neovim, rustup/cargo, zig, Maven. jdtls telemetry is opt-in and off by
 default. Windows Terminal has no app-level setting: it follows the Windows
 diagnostic data setting.
 
@@ -588,6 +630,8 @@ lib/
                     Get-LocalMavenInfo, Set-MiseLink)
 <tool>/
   install.ps1    - installs the tool, deploys its config via Sync-DotLink
+  README.md      - optional English cheat sheet
+  README.es.md   - the same cheat sheet in Spanish
   <config files> - whatever that tool's install.ps1 deploys
 ```
 
@@ -607,6 +651,18 @@ lib/
    `Sync-DotLink` for just the subfolders/files you're overriding -
    always in that order, so the clone exists before your overrides land
    on top of it.
+4. If you write a `<tool>/README.md`, add its translation
+   `<tool>/README.es.md` too (see "Documentation in two languages" below).
+
+## Documentation in two languages
+
+English is the primary language: every `README.md` (and
+`neovim/TROUBLESHOOTING.md`) is the source of truth. Next to it sits a
+`.es.md` with the same structure in Spanish, and the first line under each
+title links to the other language. Commands, key names, shortcuts, paths
+and log messages are not translated: they are what the code prints and
+expects. If a `.es.md` and its English original disagree, the English one
+wins.
 
 ## Gotchas
 

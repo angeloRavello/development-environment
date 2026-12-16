@@ -1,0 +1,10 @@
+# rumdl config for this repo's own docs: only MD060 (tables aligned in the
+# raw text). Run `rumdl fmt` from the repo root to align every table, or
+# `rumdl check` to only list misaligned ones. markdownlint-cli2 checks the
+# same style through .markdownlint-cli2.yaml.
+[global]
+enable = ["MD060"]
+
+[MD060]
+enabled = true
+style = "aligned"

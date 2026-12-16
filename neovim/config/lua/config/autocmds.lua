@@ -134,3 +134,15 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.opt_local.wrap = false
   end,
 })
+
+-- Spell checking off by default. LazyVim's "wrap_spell" autocmd turns it on
+-- for text, plaintex, typst, gitcommit and markdown (English only, so
+-- Spanish headings and comments were underlined); this one loads after it
+-- and wins. Turn it on per buffer with <leader>us.
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("devenv_no_spell", { clear = true }),
+  pattern = { "text", "plaintex", "typst", "gitcommit", "markdown" },
+  callback = function()
+    vim.opt_local.spell = false
+  end,
+})

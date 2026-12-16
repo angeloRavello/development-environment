@@ -1,0 +1,11 @@
+# markdownlint-cli2 rules for this repo's own docs. Read on top of the base
+# config that Neovim passes with --config (neovim/config/markdownlint-cli2.yaml)
+# and by a plain `markdownlint-cli2 "**/*.md"` run from the repo root.
+config:
+  # Line length - too noisy for prose, and wrapping is left to the editor.
+  MD013: false
+  # Tables aligned in the raw text, so they read well unrendered. markdownlint
+  # cannot fix this style: run `rumdl fmt` (see .rumdl.toml), or <leader>cT
+  # in Neovim.
+  MD060:
+    style: aligned

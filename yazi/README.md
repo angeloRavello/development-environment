@@ -1,14 +1,26 @@
 # yazi
 
+**English** · [Español](README.es.md)
+
 Cheat sheet for what this repo configures on top of yazi's defaults, plus
 how to verify the setup. Config lives in `~/.config/yazi` on both OSes.
 
 ## Shell
 
-| Command | Action |
-| --- | --- |
-| `y` | Open yazi; on quit, the shell `cd`s to the last directory you were in |
-| `yazi` | Open yazi; on quit, the shell stays where it was |
+| Command                | Action                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `y`                    | Open yazi; on quit, the shell `cd`s to the last directory you were in            |
+| `yazi`                 | Open yazi; on quit, the shell stays where it was                                 |
+| `y gz`                 | Pick a recent directory (zoxide + fzf) and open yazi there. `Esc` opens nothing  |
+| `y g1` … `y g9`        | Open yazi in your `YAZI__SHORTCUTS` folder 1 … 9                                 |
+| `y ge`, `y gw`, `y gC` | Open yazi in any other `g` jump of the table below (Desktop, Downloads, a drive) |
+
+`y <keys>` accepts every jump of the `g` menu below as one word without the
+space: `g z` inside yazi is `y gz` in the shell. The list is built from the
+deployed `keymap.toml`, so both always match. Case matters (`y gC` is the
+C: drive). Only a single argument that is not an existing path counts: with
+a folder named `gz` in the current directory, `y gz` opens that folder, and
+`y <path>` still opens yazi in any path.
 
 ## Jump to a directory (`g` menu)
 
@@ -16,20 +28,20 @@ Press `g` and wait to see the full menu. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` and `g g` are yazi defaults. The rest come from this
 repo.
 
-| Key | Action |
-| --- | --- |
-| `g z` | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel |
-| `Z` | Same as `g z` (yazi default) |
-| `z` | fzf over files and folders under the current directory (yazi default) |
-| `g e` | `~/Desktop` |
-| `g w` | `~/Downloads` |
-| `g h` | `~` (default) |
-| `g c` | `~/.config` (default) |
-| `g d` | `~/Downloads` (default) |
-| `g <Space>` | Type a path to `cd` into (default) |
-| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time) |
-| `g 1` .. `g 9` | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
-| `H` / `L` | Back / forward in this session's directory history (default) |
+| Key               | Action                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `g z`             | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel                              |
+| `Z`               | Same as `g z` (yazi default)                                                                                     |
+| `z`               | fzf over files and folders under the current directory (yazi default)                                            |
+| `g e`             | `~/Desktop`                                                                                                      |
+| `g w`             | `~/Downloads`                                                                                                    |
+| `g h`             | `~` (default)                                                                                                    |
+| `g c`             | `~/.config` (default)                                                                                            |
+| `g d`             | `~/Downloads` (default)                                                                                          |
+| `g <Space>`       | Type a path to `cd` into (default)                                                                               |
+| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time)                             |
+| `g 1` .. `g 9`    | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
+| `H` / `L`         | Back / forward in this session's directory history (default)                                                     |
 
 ### Custom folder shortcuts: `YAZI__SHORTCUTS`
 
@@ -64,8 +76,8 @@ shell hook is not installed. The list is ranked by frecency (frequency plus
 recency) and persists across sessions. On Windows the fzf list has no
 preview pane; that preview only exists on Unix in the plugin.
 
-Typical flow from a new pane: `y` → `g z` → pick → `q`. The shell is now in
-that directory.
+Typical flow from a new pane: `y gz` (or `y` → `g z`) → pick → `q`. The
+shell is now in that directory.
 
 ## Changes made in this setup
 
@@ -91,6 +103,10 @@ that directory.
 4. **`init.lua`** (new, deployed to `~/.config/yazi/init.lua`) enables
    zoxide's `update_db`.
 5. **`keymap.toml`** adds `g z`, `g e` and `g w`.
+6. **`y` takes a jump as argument** (`y gz`, `y g1`, ...). `install.ps1`
+   reads the `g` jumps from the deployed keymap and writes them into the
+   `y` function, so re-run `pwsh ./main.ps1 -Tool yazi` after changing
+   `YAZI__SHORTCUTS` and open a new terminal.
 
 ## How to test
 

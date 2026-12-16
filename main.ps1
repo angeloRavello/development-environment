@@ -32,12 +32,13 @@
     3. git        - also hard: neovim's install step needs `git` on PATH to
                     clone LazyVim (tmux clones its plugins with it too).
     4. fonts, wezterm, windows-terminal, atac, gh, python, rust, zig, java,
-       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, inlyne, tree-sitter,
-       node, ripgrep, fd, neovim - "soft" stages: a
+       maven, fzf, zoxide, yazi, tmux, lazygit, lazysql, tree-sitter,
+       node, ripgrep, fd, rumdl, neovim - "soft" stages: a
        failure is logged and the run keeps going, since none of these block
        each other. windows-terminal no-ops on Linux (nothing to configure)
        and tmux no-ops on Windows (no native build); neovim is last
-       because it depends on mise, git, tree-sitter, node, ripgrep and fd.
+       because it depends on mise, git, tree-sitter, node, ripgrep, fd and
+       rumdl.
 
   Selections (-Tool / menu) run the selected tools in canonical order. For
   every hard dependency (mise, git) the selection needs that is NOT already
@@ -89,7 +90,7 @@ $Catalog = @(
   New-CatalogEntry -Name "mise"             -Hard -Description "Tool/version manager; installs most tools below"
   New-CatalogEntry -Name "git"              -Hard -Description "Portable Git (apt on Linux)"
   New-CatalogEntry -Name "fonts"            -Description "JetBrainsMono Nerd Font, per-user"
-  New-CatalogEntry -Name "wezterm"          -Description "WezTerm terminal (nightly) + config"
+  New-CatalogEntry -Name "wezterm"          -Description "WezTerm terminal (nightly) + config; removed instead when CORPORATE__RESTRICTED=true"
   New-CatalogEntry -Name "windows-terminal" -Platform "windows" -Description "Windows Terminal settings and keybindings"
   New-CatalogEntry -Name "atac"             -Needs @("mise") -Description "ATAC API client (TUI)"
   New-CatalogEntry -Name "gh"               -Needs @("mise") -Description "GitHub CLI"
@@ -104,12 +105,12 @@ $Catalog = @(
   New-CatalogEntry -Name "tmux"             -Needs @("mise", "git") -Platform "linux" -Description "tmux + config + plugins"
   New-CatalogEntry -Name "lazygit"          -Needs @("mise") -Description "Git TUI (used by LazyVim)"
   New-CatalogEntry -Name "lazysql"          -Needs @("mise") -Description "Terminal SQL client"
-  New-CatalogEntry -Name "inlyne"           -Needs @("mise") -Description "Inlyne markdown viewer (GPU) + config"
   New-CatalogEntry -Name "tree-sitter"      -Needs @("mise") -Description "tree-sitter CLI (nvim-treesitter builds parsers with it)"
   New-CatalogEntry -Name "node"             -Needs @("mise") -Description "Node.js LTS, global (Mason installs npm packages with it)"
   New-CatalogEntry -Name "ripgrep"          -Needs @("mise") -Command "rg" -Description "ripgrep (rg): Neovim's grep pickers"
   New-CatalogEntry -Name "fd"               -Needs @("mise") -Description "fd: Neovim's file pickers"
-  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd") -Description "Neovim + LazyVim + config"
+  New-CatalogEntry -Name "rumdl"            -Needs @("mise") -Description "rumdl: aligns markdown tables (<leader>cT in Neovim)"
+  New-CatalogEntry -Name "neovim"           -Needs @("mise", "git", "tree-sitter", "node", "ripgrep", "fd", "rumdl") -Description "Neovim + LazyVim + config"
   # Optional ("Other installs": menu number or -Tool only). Keep them LAST:
   # the menu numbers the whole catalog in this order.
   New-CatalogEntry -Name "azure-cli"        -Needs @("mise") -Optional -Description "Azure CLI (az); login guide in azure-cli/README.md"
@@ -306,6 +307,9 @@ Invoke-Stage -Name "environment variables" -Action {
     Set-UserEnvVar -Name "XDG_DATA_HOME"   -Value (Join-Path $env:USERPROFILE ".local\share")
     Set-UserEnvVar -Name "XDG_CACHE_HOME"  -Value (Join-Path $env:USERPROFILE ".cache")
     Set-UserEnvVar -Name "XDG_STATE_HOME"  -Value (Join-Path $env:USERPROFILE ".local\state")
+    # Windows' curl.exe: don't fail when the revocation server is unreachable
+    # (proxy / SSL inspection). Used by nvim-treesitter, Mason and others.
+    Set-CurlRevokeBestEffort -Path (Join-Path $env:USERPROFILE ".curlrc")
   }
   if ($IsLinux) {
     Write-Log -Tag "bootstrap" -Message "Linux: leaving XDG_* vars alone (tools default to ~/.config etc. on their own)"

@@ -65,6 +65,108 @@ function Assert-WeztermNightly {
   Write-Log -Tag "wezterm" -Message "A new shell resolves 'wezterm' to the nightly: $resolved"
 }
 
+# CORPORATE__RESTRICTED=true (application.properties): a corporate machine
+# whose antivirus/EDR or permissions get in WezTerm's way. The stage then
+# installs nothing and removes every WezTerm trace this repo (or an earlier
+# version of it) left behind, so picking "wezterm" in the menu or running -All
+# is safe there:
+#   - the install folders (<InstallDir>/wezterm and the legacy
+#     ~/.local/opt/wezterm) and their user PATH entries;
+#   - the cached downloads (WezTerm-* in DownloadsDir);
+#   - the Start Menu shortcut (Windows);
+#   - WezTerm's own data folder (logs, mux sockets): ~/.local/share/wezterm
+#     and $XDG_DATA_HOME/wezterm;
+#   - the config (~/.config/wezterm, ~/.wezterm.lua) is MOVED to
+#     <BackupDir>/<timestamp>/..., never deleted, like every config this repo
+#     replaces.
+# Running WezTerm processes are never killed (this script may be running
+# inside one): a locked folder is a WARN, and the next run finishes the job.
+# A copy outside the user's folders (winget/machine-wide install) needs its
+# own uninstaller or admin: reported with a WARN, not touched.
+function Remove-WeztermEverywhere {
+  param(
+    [Parameter(Mandatory)][string[]]$InstallDirs,
+    [Parameter(Mandatory)][string]$DownloadsDir,
+    [Parameter(Mandatory)][string]$BackupDir,
+    [Parameter(Mandatory)][string]$HomeDir
+  )
+
+  $removed = 0
+  $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+
+  $seen = @{}
+  foreach ($dir in $InstallDirs) {
+    $key = Get-NormalizedPathEntry $dir
+    if ($seen.ContainsKey($key)) { continue }
+    $seen[$key] = $true
+    Remove-UserPath $dir
+    if (Test-Path -LiteralPath $dir) {
+      Write-Log -Tag "wezterm" -Message "Removing install folder $dir"
+      try {
+        Remove-Item -LiteralPath $dir -Recurse -Force
+        $removed++
+      } catch {
+        Write-Log -Tag "wezterm" -Level "WARN" -Message "Could not fully remove $dir (close every WezTerm window, then re-run): $($_.Exception.Message)"
+      }
+    }
+  }
+
+  if (Test-Path -LiteralPath $DownloadsDir) {
+    foreach ($file in @(Get-ChildItem -LiteralPath $DownloadsDir -File -Filter "WezTerm-*")) {
+      Write-Log -Tag "wezterm" -Message "Removing cached download $($file.FullName)"
+      Remove-Item -LiteralPath $file.FullName -Force
+      $removed++
+    }
+  }
+
+  if ($IsWindows -and $env:APPDATA) {
+    $shortcut = Join-Path $env:APPDATA "Microsoft" "Windows" "Start Menu" "Programs" "WezTerm.lnk"
+    if (Test-Path -LiteralPath $shortcut) {
+      Write-Log -Tag "wezterm" -Message "Removing Start Menu shortcut $shortcut"
+      Remove-Item -LiteralPath $shortcut -Force
+      $removed++
+    }
+  }
+
+  $dataDirs = @(Join-Path $HomeDir ".local" "share" "wezterm")
+  if ($env:XDG_DATA_HOME) { $dataDirs += Join-Path $env:XDG_DATA_HOME "wezterm" }
+  foreach ($dir in ($dataDirs | Select-Object -Unique)) {
+    if (-not (Test-Path -LiteralPath $dir)) { continue }
+    Write-Log -Tag "wezterm" -Message "Removing WezTerm data folder $dir (logs, mux sockets)"
+    try {
+      Remove-Item -LiteralPath $dir -Recurse -Force
+      $removed++
+    } catch {
+      Write-Log -Tag "wezterm" -Level "WARN" -Message "Could not fully remove $dir (close every WezTerm window, then re-run): $($_.Exception.Message)"
+    }
+  }
+
+  foreach ($relative in @((Join-Path ".config" "wezterm"), ".wezterm.lua")) {
+    $config = Join-Path $HomeDir $relative
+    if (-not (Test-Path -LiteralPath $config)) { continue }
+    $backupPath = Join-Path $BackupDir $timestamp $relative
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupPath) | Out-Null
+    Write-Log -Tag "wezterm" -Message "Moving config $config -> $backupPath"
+    Move-Item -LiteralPath $config -Destination $backupPath -Force
+    $removed++
+  }
+
+  if ($removed -eq 0) {
+    Write-Log -Tag "wezterm" -Message "Nothing of WezTerm found in your user folders - nothing to remove"
+  }
+
+  $other = Resolve-CommandOnNewShell "wezterm"
+  if ($other) {
+    Write-Log -Tag "wezterm" -Level "WARN" -Message "A new shell still finds WezTerm at $other - not installed by this repo (winget, scoop or a machine-wide install). Remove it with its own uninstaller (winget uninstall wez.wezterm, scoop uninstall wezterm, Settings > Apps) or ask IT if it needs admin."
+  }
+}
+
+if (Test-CorporateRestricted) {
+  Write-Log -Tag "wezterm" -Level "WARN" -Message "CORPORATE__RESTRICTED=true in application.properties: WezTerm is NOT installed on this machine, and anything of it found in your user folders is removed (config moved to $($paths.BackupDir))"
+  Remove-WeztermEverywhere -InstallDirs @($destDir, (Join-Path (Get-HomeDir) ".local" "opt" "wezterm")) -DownloadsDir $paths.DownloadsDir -BackupDir $paths.BackupDir -HomeDir (Get-HomeDir)
+  return
+}
+
 # Before INSTALL_DIR existed (application.properties), WezTerm was installed
 # to ~/.local/opt/wezterm. With INSTALL_DIR pointing elsewhere, that old
 # copy stays on PATH, ahead of the new one, so `wezterm` kept running a
