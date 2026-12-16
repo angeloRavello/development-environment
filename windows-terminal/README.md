@@ -25,23 +25,40 @@ different modifier.
 
 ## Tabs
 
-| Key                             | Action                                                  |
-| ------------------------------- | ------------------------------------------------------- |
-| `Ctrl+Shift+T`                  | New tab (default profile: PowerShell 7)                 |
-| `Ctrl+Shift+O`                  | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab |
-| `Ctrl+Shift+N` / `Ctrl+Shift+B` | Next / previous ("back") tab                            |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Next / previous tab (extra)                             |
+| Key                               | Action                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Ctrl+Shift+T`                    | New tab (default profile: cmd, with nav's `cmd-init`)                                     |
+| `Ctrl+Shift+O`                    | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab                                   |
+| `Ctrl+Shift+N` / `Ctrl+Shift+B`   | Next / previous ("back") tab                                                              |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`     | Next / previous tab (extra)                                                               |
+| `pw7` / `pw5` (typed)             | New PowerShell 7 / Windows PowerShell tab in the current folder ([nav](../nav/README.md)) |
+| `Ctrl+Shift+P` -> "Duplicate tab" | New tab of the same profile in the same folder                                            |
 
 ## Other
 
 | Key                             | Action                                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `Ctrl+Shift+P`                  | Command palette                                                                                |
+| `Ctrl+Shift+P`                  | Command palette: type to search every action, `Enter` runs it                                  |
 | `Ctrl+Shift+F`                  | Find in the scrollback (case-insensitive by default)                                           |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste (`Ctrl+C` also copies while text is selected)                                     |
 | `Ctrl+V`                        | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode |
 | `Ctrl+Shift+PgUp` / `PgDn`      | Scroll one page (WT default)                                                                   |
 | `Ctrl+,`                        | Settings (WT default)                                                                          |
+| `Alt+Enter` / `F11`             | Full screen (WT default; WezTerm also uses `Alt+Enter`)                                        |
+
+## Profiles and panes
+
+- Default profile: **cmd**, started as
+  `cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"` (prompt with the path,
+  doskey aliases, `t` navigator: see [`../nav/README.md`](../nav/README.md)).
+  "PowerShell 7" stays in the `Ctrl+Shift+O` menu.
+- Panes **without** focus get grey plain text and a hollow cursor
+  (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
+  `cursorShape` `emptyBox`), so with two panes side by side the focused one
+  stands out; colored output keeps its colors. WT has no setting for the
+  width or color of the pane border.
+- Both shells report their folder to WT (OSC 9;9), so "Duplicate tab" and a
+  duplicated pane open in the same folder.
 
 ## Overridden and unbound defaults
 

@@ -25,23 +25,40 @@ distinto modificador.
 
 ## Pestañas
 
-| Tecla                           | Acción                                                               |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `Ctrl+Shift+T`                  | Pestaña nueva (perfil por defecto: PowerShell 7)                     |
-| `Ctrl+Shift+O`                  | Menú de perfiles: pestaña nueva de PowerShell 7 / PowerShell 5 / cmd |
-| `Ctrl+Shift+N` / `Ctrl+Shift+B` | Pestaña siguiente / anterior ("back")                                |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Pestaña siguiente / anterior (extra)                                 |
+| Tecla                             | Acción                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Ctrl+Shift+T`                    | Pestaña nueva (perfil por defecto: cmd, con el `cmd-init` de nav)                                    |
+| `Ctrl+Shift+O`                    | Menú de perfiles: pestaña nueva de PowerShell 7 / PowerShell 5 / cmd                                 |
+| `Ctrl+Shift+N` / `Ctrl+Shift+B`   | Pestaña siguiente / anterior ("back")                                                                |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`     | Pestaña siguiente / anterior (extra)                                                                 |
+| `pw7` / `pw5` (escrito)           | Pestaña nueva de PowerShell 7 / Windows PowerShell en la carpeta actual ([nav](../nav/README.es.md)) |
+| `Ctrl+Shift+P` -> "Duplicate tab" | Pestaña nueva del mismo perfil en la misma carpeta                                                   |
 
 ## Otros
 
 | Tecla                           | Acción                                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Ctrl+Shift+P`                  | Paleta de comandos                                                                                |
+| `Ctrl+Shift+P`                  | Paleta de comandos: escribe para buscar cualquier acción, `Enter` la ejecuta                      |
 | `Ctrl+Shift+F`                  | Buscar en el historial de la terminal (sin distinguir mayúsculas por defecto)                     |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copiar / pegar (`Ctrl+C` también copia mientras hay texto seleccionado)                           |
 | `Ctrl+V`                        | **Sin** asignar: llega al programa. PowerShell pega con él; Neovim entra en modo visual de bloque |
 | `Ctrl+Shift+PgUp` / `PgDn`      | Desplazar una página (default de WT)                                                              |
 | `Ctrl+,`                        | Configuración (default de WT)                                                                     |
+| `Alt+Enter` / `F11`             | Pantalla completa (default de WT; WezTerm también usa `Alt+Enter`)                                |
+
+## Perfiles y paneles
+
+- Perfil por defecto: **cmd**, arrancado como
+  `cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"` (prompt con la ruta,
+  alias de doskey, navegador `t`: ver [`../nav/README.es.md`](../nav/README.es.md)).
+  "PowerShell 7" sigue en el menú de `Ctrl+Shift+O`.
+- Los paneles **sin** foco muestran el texto normal en gris y un cursor hueco
+  (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
+  `cursorShape` `emptyBox`), así que con dos paneles lado a lado se nota cuál
+  tiene el foco; la salida con colores mantiene sus colores. WT no tiene
+  opción para el grosor ni el color del borde del panel.
+- Las dos shells le informan su carpeta a WT (OSC 9;9), así que "Duplicate
+  tab" y un panel duplicado abren en la misma carpeta.
 
 ## Defaults sobrescritos y desasignados
 

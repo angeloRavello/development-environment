@@ -7,7 +7,13 @@
 #     prereq.ps1 installs, resolved dynamically via `Get-Command pwsh`
 #     (never hardcoded - depending on whether pwsh was already on PATH
 #     before this repo ran, it can end up in different places).
-#   - That profile set as the default profile.
+#   - A "cmd" profile that loads nav's cmd-init.cmd (`cmd /k`: prompt with
+#     the path, doskey aliases, the `t` navigator - see nav/README.md; no
+#     registry AutoRun), set as the default profile.
+#   - profiles.defaults.unfocusedAppearance: the panes WITHOUT focus get a
+#     grey default text color and a hollow cursor, so with two panes side
+#     by side it is obvious which one has focus (WT has no pane-border
+#     width setting; the accent-colored line is all it draws).
 #   - JetBrainsMono Nerd Font (installed by fonts/install.ps1) as the
 #     default font for every profile, so Neovim's icons render.
 #   - The Ctrl+Shift+<letter> pane/tab keybindings shared with WezTerm,
@@ -69,6 +75,7 @@ if ($IsWindows) {
       # across re-runs so this always updates the SAME profile entry
       # instead of appending a duplicate one every time.
       $profileGuid = "{574e775e-4f2a-5b96-ac1e-a2962a402336}"
+      $cmdProfileGuid = "{3b1c6f0e-8d2a-4e57-9c41-6a0f5d2e7b19}"
 
       $settings = @{}
       if (Test-Path $settingsPath) {
@@ -81,7 +88,7 @@ if ($IsWindows) {
       if (-not $settings["profiles"].ContainsKey("list")) { $settings["profiles"]["list"] = @() }
       $profileList = [System.Collections.Generic.List[object]]::new()
       foreach ($p in $settings["profiles"]["list"]) {
-        if ($p["guid"] -ne $profileGuid) { $profileList.Add($p) }
+        if ($p["guid"] -ne $profileGuid -and $p["guid"] -ne $cmdProfileGuid) { $profileList.Add($p) }
       }
       $profileList.Add(@{
         guid              = $profileGuid
@@ -90,8 +97,33 @@ if ($IsWindows) {
         icon              = $pwshExe
         startingDirectory = "%USERPROFILE%"
       })
+      # cmd + nav's cmd-init.cmd (deployed to ~/.local/bin by nav/install.ps1).
+      # WT expands the %VARS% itself. Without cmd-init the tab is a plain
+      # cmd that prints "not recognized" once - run the nav stage.
+      $cmdInit = Join-Path (Get-HomeDir) ".local" "bin" "cmd-init.cmd"
+      if (-not (Test-Path -LiteralPath $cmdInit)) {
+        Write-Log -Tag "windows-terminal" -Level "WARN" -Message "$cmdInit not found - the cmd profile needs it: run pwsh ./main.ps1 -Tool nav"
+      }
+      $profileList.Add(@{
+        guid              = $cmdProfileGuid
+        name              = "cmd"
+        commandline       = '%SystemRoot%\System32\cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"'
+        icon              = '%SystemRoot%\System32\cmd.exe'
+        startingDirectory = "%USERPROFILE%"
+      })
       $settings["profiles"]["list"] = $profileList
-      $settings["defaultProfile"] = $profileGuid
+      $settings["defaultProfile"] = $cmdProfileGuid
+
+      # Panes without focus: grey default text + hollow cursor (WT docs,
+      # "Unfocused appearance"). Only these two keys are owned; anything else
+      # the user put in unfocusedAppearance is kept. ANSI-colored text keeps
+      # its colors - just the plain text dims.
+      $defaults = $settings["profiles"]["defaults"] ?? @{}
+      $unfocused = $defaults["unfocusedAppearance"] ?? @{}
+      $unfocused["foreground"] = "#8A8A8A"
+      $unfocused["cursorShape"] = "emptyBox"
+      $defaults["unfocusedAppearance"] = $unfocused
+      $settings["profiles"]["defaults"] = $defaults
 
       # Nerd Font as the default for EVERY profile (profiles.defaults, not
       # just ours): Neovim/LazyVim icons are drawn by WT itself, also in
@@ -188,7 +220,7 @@ if ($IsWindows) {
       # Keys this script owns: everything above, plus bindings earlier
       # versions of this script added and no longer do - Win+` (Quake mode)
       # and Ctrl+Alt+P (new pwsh7 tab, redundant with Ctrl+Shift+T since
-      # pwsh7 is the default profile).
+      # pwsh7 used to be the default profile).
       $retiredActionId = "User.dotfiles.NewPwsh7Tab"
       $managedKeys = @($bindings.Keys) + $unbound + @('win+`', "ctrl+alt+p")
 
@@ -250,7 +282,7 @@ if ($IsWindows) {
       }
 
       ($settings | ConvertTo-Json -Depth 32) | Set-Content -Path $settingsPath -Encoding utf8
-      Write-Log -Tag "windows-terminal" -Message "Done: PowerShell 7 is now the default profile. Ctrl+Shift+O opens the profile menu (pwsh7 / PowerShell 5 / cmd). Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
+      Write-Log -Tag "windows-terminal" -Message "Done: cmd (with nav's cmd-init) is now the default profile; PowerShell 7 is still in the profile menu (or type pw7). Ctrl+Shift+O opens the profile menu (pwsh7 / PowerShell 5 / cmd). Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
     }
   }
 }

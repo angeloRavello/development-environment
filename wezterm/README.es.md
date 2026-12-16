@@ -42,6 +42,7 @@ En una computadora corporativa (`CORPORATE__RESTRICTED=true` en
 | `Ctrl+V`                        | **Sin** asignar: llega al programa. PowerShell pega con él; Neovim entra en modo visual de bloque                                                         |
 | `Ctrl+Shift+X`                  | Modo copia (default de WezTerm)                                                                                                                           |
 | `Ctrl+Shift+R`                  | Recargar la config (default de WezTerm)                                                                                                                   |
+| `Alt+Enter`                     | Pantalla completa (default de WezTerm; misma tecla que Windows Terminal)                                                                                  |
 
 Escritorio remoto / Cloud PC: cuando `SESSIONNAME` empieza por `RDP`,
 `wezterm.lua` pone `animation_fps = 1` (por defecto 10), para que las

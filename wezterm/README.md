@@ -42,6 +42,7 @@ see [WezTerm on a corporate machine](../README.md#wezterm-on-a-corporate-machine
 | `Ctrl+V`                        | **Not** bound: goes to the program. PowerShell pastes with it; Neovim starts visual-block mode                     |
 | `Ctrl+Shift+X`                  | Copy mode (WezTerm default)                                                                                        |
 | `Ctrl+Shift+R`                  | Reload config (WezTerm default)                                                                                    |
+| `Alt+Enter`                     | Full screen (WezTerm default; same key as Windows Terminal)                                                        |
 
 Remote Desktop / Cloud PC: when `SESSIONNAME` starts with `RDP`, `wezterm.lua`
 sets `animation_fps = 1` (default 10), so eased animations do not stream
