@@ -4,8 +4,8 @@
 
 Un navegador de carpetas rápido para Windows Terminal, igual en PowerShell 7
 y en cmd, sin Clink: `t` abre una sola pantalla de fzf con las subcarpetas de
-la carpeta actual arriba, luego tus unidades y atajos, y al final las
-carpetas recientes. Además, `z`/`zi` de
+la carpeta actual, precedidas por tus carpetas de atajos y seguidas por las
+unidades y tus carpetas recientes. Además, `z`/`zi` de
 zoxide, un historial de carpetas recientes que se alimenta con cada cambio de
 carpeta y unos alias cortos para cmd. Solo Windows (la etapa `nav` no hace
 nada en Linux).
@@ -21,25 +21,30 @@ nada en Linux).
 | `Esc` / `Ctrl+Q`                  | Salir; la shell cambia a la carpeta que muestra el encabezado |
 | `Ctrl+C`                          | Salir sin cambiar de carpeta                                  |
 
-El encabezado muestra la carpeta actual (cian) y las teclas. Las subcarpetas
-salen en azul y terminan en `\`, `..` sale atenuado, la sección
-`-- drives and shortcuts --` (verde) tiene todas las unidades y tus carpetas
-de atajos, y la línea
-`-- recent --` separa las carpetas recientes (amarillo, ruta completa, la más
-reciente primero). El filtro se limpia en cada recarga. Solo carpetas, sin
+El encabezado muestra la carpeta actual (cian) y las teclas. Secciones, en
+orden:
+
+| Sección           | Contenido                                                       |
+| ----------------- | --------------------------------------------------------------- |
+| `-- shortcuts --` | tus carpetas de atajos (verde); oculta si no hay ninguna        |
+| `-- folders --`   | `..` (atenuado) y las subcarpetas (azul, terminan en `\`)       |
+| `-- drives --`    | las demás unidades (magenta), como `[D:]`                       |
+| `-- recent --`    | carpetas recientes (amarillo, ruta completa, la última primero) |
+
+Sin atajos, la lista empieza directamente con las carpetas. El filtro se
+limpia en cada recarga. Solo carpetas, sin
 vista previa. Las carpetas ocultas o de sistema (como `AppData`) no se
 listan: `for /d` las omite; para entrar escribe la ruta con `cd`.
 
-Para cambiar de unidad, escribe su letra y dos puntos (`d:`) y presiona
-`Enter`.
+Para cambiar de unidad, escribe `[` y su letra (`[d`) y presiona `Enter`.
 
 ### Carpetas de atajos
 
-Son las carpetas de `YAZI__SHORTCUTS` en `application.properties`, las mismas
+Son las carpetas de `FOLDER__SHORTCUTS` en `application.properties`, las mismas
 que yazi abre con `g 1`..`g 9`:
 
 ```properties
-YAZI__SHORTCUTS=~/projects;D:\work\my notes
+FOLDER__SHORTCUTS=~/projects;D:\work\my notes
 ```
 
 Después de editar la clave: `pwsh ./main.ps1 -Tool nav,yazi`.

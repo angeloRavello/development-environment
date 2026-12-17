@@ -1,6 +1,6 @@
 @echo off
-rem t [/print] - folder navigator: the subfolders of the current folder on
-rem top, then drives and shortcuts, then your recent folders (fzf filter).
+rem t [/print] - folder navigator: your shortcuts on top, then the subfolders
+rem of the current folder, the drives and your recent folders (fzf filter).
 rem   Enter        open the folder (any entry) and list it
 rem   Backspace    with an empty filter: go up one folder
 rem   Esc/Ctrl+Q   leave, staying in the folder shown
