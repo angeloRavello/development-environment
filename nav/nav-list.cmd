@@ -18,7 +18,8 @@ rem fzf's header (--header-lines 1): the folder being shown.
 rem
 rem Sections, in order: shortcuts (only when there are any), folders, drives,
 rem recent. A drive is shown as "[D:]" so that typing "[d" finds it and not
-rem the shortcuts and recents on that drive.
+rem the shortcuts and recents on that drive. Only two tones, alternating by
+rem section: default text and a soft blue (256-color 110).
 rem
 rem %NAV_DRIVES% is the line printed by `fsutil fsinfo drives` (set by t.cmd);
 rem its first word is localized, so only tokens that are a drive root count.
@@ -52,22 +53,22 @@ rem Paths are only ever expanded through for-variables below: a %VAR%
 rem holding "&" or ")" would break the line it is expanded in.
 for /f "tokens=1,2 delims=|" %%C in ("%SHOWN%|%NEW%") do (
   >"%NAV_STATE%" echo(%%C
-  echo(^|%NAV_ESC%[1;36m%%C%NAV_ESC%[0m
+  echo(^|%%C
   if exist "%NAV_SHORTCUTS%" for /f "usebackq delims=" %%R in ("%NAV_SHORTCUTS%") do (
     if /i not "%%R"=="%%C" if exist "%%R\*" (
       if not defined HAS_SHORTCUTS echo(^|%NAV_ESC%[90m-- shortcuts --%NAV_ESC%[0m
       set "HAS_SHORTCUTS=1"
-      echo(%%R^|%NAV_ESC%[32m%%R%NAV_ESC%[0m
+      echo(%%R^|%%R
     )
   )
   if defined HAS_SHORTCUTS echo(^|%NAV_ESC%[90m-- folders --%NAV_ESC%[0m
-  if not defined ROOT for %%U in ("%%D\..") do echo(%%~fU^|%NAV_ESC%[2m..%NAV_ESC%[0m
-  for /d %%S in ("%%D\*") do echo(%%~fS^|%NAV_ESC%[34m%%~nxS\%NAV_ESC%[0m
+  if not defined ROOT for %%U in ("%%D\..") do echo(%%~fU^|%NAV_ESC%[38;5;110m..%NAV_ESC%[0m
+  for /d %%S in ("%%D\*") do echo(%%~fS^|%NAV_ESC%[38;5;110m%%~nxS\%NAV_ESC%[0m
   echo(^|%NAV_ESC%[90m-- drives --%NAV_ESC%[0m
-  for %%L in (%NAV_DRIVES%) do if "%%~dpL"=="%%L" if /i not "%%L"=="%%C" echo(%%L^|%NAV_ESC%[35m[%%~dL]%NAV_ESC%[0m
+  for %%L in (%NAV_DRIVES%) do if "%%~dpL"=="%%L" if /i not "%%L"=="%%C" echo(%%L^|[%%~dL]
   echo(^|%NAV_ESC%[90m-- recent --%NAV_ESC%[0m
   if exist "%NAV_RECENT%" for /f "usebackq delims=" %%R in ("%NAV_RECENT%") do (
-    if /i not "%%R"=="%%C" if exist "%%R\*" echo(%%R^|%NAV_ESC%[33m%%R%NAV_ESC%[0m
+    if /i not "%%R"=="%%C" if exist "%%R\*" echo(%%R^|%NAV_ESC%[38;5;110m%%R%NAV_ESC%[0m
   )
 )
 exit /b 0

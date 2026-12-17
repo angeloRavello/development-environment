@@ -41,7 +41,7 @@ for /f "delims=" %%c in ("%CD%") do (>"%NAV_STATE%" echo(%%c)
 rem Full screen (no --height): fzf on Windows cannot read non-ASCII input
 rem otherwise (fzf CHANGELOG 0.54.2). Esc is rebound to accept (exit 0, or 1
 rem when nothing matches) so it can be told apart from Ctrl+C (130).
-fzf --ansi --layout=reverse --no-sort --cycle --no-multi ^
+fzf --ansi --color header:-1 --layout=reverse --no-sort --cycle --no-multi ^
   --delimiter "[|]" --with-nth 2 --header-lines 1 ^
   --header "enter: open | bksp: up | esc: stay here | ctrl-c: cancel" ^
   --prompt "> " ^

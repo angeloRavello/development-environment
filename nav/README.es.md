@@ -21,15 +21,15 @@ nada en Linux).
 | `Esc` / `Ctrl+Q`                  | Salir; la shell cambia a la carpeta que muestra el encabezado |
 | `Ctrl+C`                          | Salir sin cambiar de carpeta                                  |
 
-El encabezado muestra la carpeta actual (cian) y las teclas. Secciones, en
-orden:
+El encabezado muestra la carpeta actual y las teclas. Secciones, en orden,
+alternando el color normal del texto y un azul suave:
 
-| Sección           | Contenido                                                       |
-| ----------------- | --------------------------------------------------------------- |
-| `-- shortcuts --` | tus carpetas de atajos (verde); oculta si no hay ninguna        |
-| `-- folders --`   | `..` (atenuado) y las subcarpetas (azul, terminan en `\`)       |
-| `-- drives --`    | las demás unidades (magenta), como `[D:]`                       |
-| `-- recent --`    | carpetas recientes (amarillo, ruta completa, la última primero) |
+| Sección           | Contenido                                                         |
+| ----------------- | ----------------------------------------------------------------- |
+| `-- shortcuts --` | tus carpetas de atajos; oculta si no hay ninguna                  |
+| `-- folders --`   | `..` y las subcarpetas, terminan en `\` (azul suave)              |
+| `-- drives --`    | las demás unidades, como `[D:]`                                   |
+| `-- recent --`    | carpetas recientes (azul suave, ruta completa, la última primero) |
 
 Sin atajos, la lista empieza directamente con las carpetas. El filtro se
 limpia en cada recarga. Solo carpetas, sin

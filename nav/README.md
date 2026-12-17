@@ -19,14 +19,15 @@ Windows only (the `nav` stage no-ops on Linux).
 | `Esc` / `Ctrl+Q`                   | Leave, the shell changes to the folder shown in the header |
 | `Ctrl+C`                           | Leave without changing folder                              |
 
-The header shows the current folder (cyan) and the keys. Sections, in order:
+The header shows the current folder and the keys. Sections, in order,
+alternating the default text color and a soft blue:
 
-| Section           | Content                                                    |
-| ----------------- | ---------------------------------------------------------- |
-| `-- shortcuts --` | your shortcut folders (green); hidden when there are none  |
-| `-- folders --`   | `..` (dim) and the subfolders (blue, ending in `\`)        |
-| `-- drives --`    | every other drive (magenta), as `[D:]`                     |
-| `-- recent --`    | recent folders (yellow, full path, newest first)           |
+| Section           | Content                                             |
+| ----------------- | --------------------------------------------------- |
+| `-- shortcuts --` | your shortcut folders; hidden when there are none   |
+| `-- folders --`   | `..` and the subfolders, ending in `\` (soft blue)  |
+| `-- drives --`    | every other drive, as `[D:]`                        |
+| `-- recent --`    | recent folders (soft blue, full path, newest first) |
 
 Without shortcuts the list starts directly with the folders. The filter
 clears on every reload. Folders only, no preview. Hidden/system folders (like `AppData`) are

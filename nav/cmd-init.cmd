@@ -9,7 +9,7 @@ rem
 rem What it sets, for this cmd window only:
 rem   - code page 65001 (UTF-8): folder names with accents in t / z / zi and
 rem     the recent-folders file;
-rem   - prompt: folder in color, plus the OSC 9;9 sequence that tells Windows
+rem   - prompt: the default one, plus the OSC 9;9 sequence that tells Windows
 rem     Terminal the current folder (Duplicate Tab / Split Pane can then open
 rem     there; Windows Terminal docs, "Opening a tab or pane in the same
 rem     directory");
@@ -24,7 +24,7 @@ chcp 65001 >nul
 for /f %%e in ('echo prompt $E ^| cmd') do set "NAV_ESC=%%e"
 set "NAV_RECENT=%USERPROFILE%\.local\state\nav\recent-dirs.txt"
 
-prompt $e]9;9;$P$e\$e[36m$P$e[0m$G
+prompt $e]9;9;$P$e\$P$G
 
 doskey cd=nav-cd.cmd $*
 doskey chdir=nav-cd.cmd $*
