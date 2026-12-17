@@ -210,7 +210,7 @@ function ConvertTo-LocalPathList {
   return $list
 }
 
-# Error message when $Path is not a valid YAZI__SHORTCUTS entry shape for the
+# Error message when $Path is not a valid FOLDER__SHORTCUTS entry shape for the
 # current OS ("~", "~/...", "~\...", or an absolute path: X:\... / X:/... /
 # \\server\share on Windows, /... on Linux), else $null. Existence is NOT
 # checked here (yazi/install.ps1 warns and skips a missing folder).
@@ -225,7 +225,7 @@ function Get-ShortcutPathShapeError {
   return "'$Path' must be an absolute Linux path (starting with /) or start with ~."
 }
 
-# Turns a YAZI__SHORTCUTS value ("<path>[;<path>...]") into yazi keymap
+# Turns a FOLDER__SHORTCUTS value ("<path>[;<path>...]") into yazi keymap
 # blocks: the i-th USABLE folder (1-based, contiguous) becomes
 # `g <i>` -> `cd "<path>"`, described as "Go to <leaf folder name>". "~"
 # resolves to $HomeDir; paths are written with forward slashes inside a
@@ -243,11 +243,11 @@ function Get-YaziShortcutBlocks {
   for ($i = 0; $i -lt $items.Count; $i++) {
     $raw = $items[$i]
     if ($blocks.Count -ge $max) {
-      Write-Log -Tag "yazi" -Level "WARN" -Message "YAZI__SHORTCUTS: only $max shortcuts (g 1 - g 9) are supported - ignoring the remaining $($items.Count - $i) entr$(if ($items.Count - $i -eq 1) { 'y' } else { 'ies' }) starting at '$raw'"
+      Write-Log -Tag "yazi" -Level "WARN" -Message "FOLDER__SHORTCUTS: only $max shortcuts (g 1 - g 9) are supported - ignoring the remaining $($items.Count - $i) entr$(if ($items.Count - $i -eq 1) { 'y' } else { 'ies' }) starting at '$raw'"
       break
     }
     $shapeError = Get-ShortcutPathShapeError -Path $raw
-    if ($shapeError) { Write-Log -Tag "yazi" -Level "WARN" -Message "YAZI__SHORTCUTS: skipping $shapeError"; continue }
+    if ($shapeError) { Write-Log -Tag "yazi" -Level "WARN" -Message "FOLDER__SHORTCUTS: skipping $shapeError"; continue }
     $full = if ($raw.StartsWith('~')) { $HomeDir + $raw.Substring(1) } else { $raw }
     if ($IsWindows) { $full = $full.Replace('\', '/') }
     # Drop trailing slashes, but keep a root ("D:/" - "D:" alone is
@@ -255,8 +255,8 @@ function Get-YaziShortcutBlocks {
     if ($full -match '^[A-Za-z]:/*$') { $full = $full.Substring(0, 2) + '/' }
     elseif ($full -match '^/+$') { $full = '/' }
     else { $full = $full.TrimEnd('/') }
-    if ($full -match '["\\]') { Write-Log -Tag "yazi" -Level "WARN" -Message "YAZI__SHORTCUTS: skipping '$raw' (a double quote or backslash in the path cannot be passed to yazi's cd)"; continue }
-    if (-not (Test-Path -LiteralPath $full -PathType Container)) { Write-Log -Tag "yazi" -Level "WARN" -Message "YAZI__SHORTCUTS: skipping '$raw' ('$full' does not exist or is not a folder)"; continue }
+    if ($full -match '["\\]') { Write-Log -Tag "yazi" -Level "WARN" -Message "FOLDER__SHORTCUTS: skipping '$raw' (a double quote or backslash in the path cannot be passed to yazi's cd)"; continue }
+    if (-not (Test-Path -LiteralPath $full -PathType Container)) { Write-Log -Tag "yazi" -Level "WARN" -Message "FOLDER__SHORTCUTS: skipping '$raw' ('$full' does not exist or is not a folder)"; continue }
     $leaf = ($full -split '/') | Where-Object { $_ } | Select-Object -Last 1
     if (-not $leaf -or $leaf -match '^[A-Za-z]:$') { $leaf = $full }
     $n = $blocks.Count + 1
@@ -772,6 +772,9 @@ function Test-AppConfigComplete {
   if ($otherKeys.Count -gt 0) {
     Write-Log -Tag "bootstrap" -Level "WARN" -Message "application.properties still has $otherPrefix keys ($($otherKeys -join ', ')) for the other OS - they are ignored here; the next interactive prereq run removes them."
   }
+  if ([string]$config["YAZI__SHORTCUTS"]) {
+    Write-Log -Tag "bootstrap" -Level "WARN" -Message "application.properties: YAZI__SHORTCUTS was renamed to FOLDER__SHORTCUTS and is ignored - rename the key to keep your shortcuts."
+  }
   $bad = @()
   foreach ($key in $keys) {
     $value = $config[$key]
@@ -785,7 +788,7 @@ function Test-AppConfigComplete {
     try { $null = ConvertTo-JavaConfig -Versions $config["JAVA__VERSIONS"] -Default $config["JAVA__DEFAULT"] }
     catch { $bad += "JAVA__VERSIONS/JAVA__DEFAULT ($($_.Exception.Message))" }
   }
-  # JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH / YAZI__SHORTCUTS (and CORPORATE__RESTRICTED,
+  # JAVA__LOCAL_PATHS / MAVEN__LOCAL_PATH / FOLDER__SHORTCUTS (and CORPORATE__RESTRICTED,
   # below) are the OPTIONAL keys: absent
   # or empty is fine (the tool is downloaded instead). When set, every path
   # must be an existing JDK / Maven home. Which major a JDK is (and that it
@@ -798,12 +801,12 @@ function Test-AppConfigComplete {
   foreach ($p in @(ConvertTo-LocalPathList -Value ([string]$config["MAVEN__LOCAL_PATH"]))) {
     if (-not (Test-Path -LiteralPath (Join-Path $p "bin" $mvnExe) -PathType Leaf)) { $bad += "MAVEN__LOCAL_PATH ('$p' is not an existing Maven home: bin/$mvnExe not found)" }
   }
-  # YAZI__SHORTCUTS is optional too: absent or empty is fine. When set, only
+  # FOLDER__SHORTCUTS is optional too: absent or empty is fine. When set, only
   # the SHAPE of each path is validated (existence is yazi/install.ps1's
   # business: a missing folder is skipped with a WARN there).
-  foreach ($p in @(ConvertTo-LocalPathList -Value ([string]$config["YAZI__SHORTCUTS"]))) {
+  foreach ($p in @(ConvertTo-LocalPathList -Value ([string]$config["FOLDER__SHORTCUTS"]))) {
     $shapeError = Get-ShortcutPathShapeError -Path $p
-    if ($shapeError) { $bad += "YAZI__SHORTCUTS ($shapeError)" }
+    if ($shapeError) { $bad += "FOLDER__SHORTCUTS ($shapeError)" }
   }
   # CORPORATE__RESTRICTED is optional: absent or empty means false. When set
   # it must be true or false.

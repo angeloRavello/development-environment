@@ -13,7 +13,7 @@ dos SO.
 | `y`                    | Abre yazi; al salir, la shell hace `cd` al último directorio en el que estabas                 |
 | `yazi`                 | Abre yazi; al salir, la shell se queda donde estaba                                            |
 | `y gz`                 | Elige un directorio reciente (zoxide + fzf) y abre yazi ahí. `Esc` no abre nada                |
-| `y g1` … `y g9`        | Abre yazi en tu carpeta 1 … 9 de `YAZI__SHORTCUTS`                                             |
+| `y g1` … `y g9`        | Abre yazi en tu carpeta 1 … 9 de `FOLDER__SHORTCUTS`                                           |
 | `y ge`, `y gw`, `y gC` | Abre yazi en cualquier otro salto `g` de la tabla de abajo (Escritorio, Descargas, una unidad) |
 
 `y <teclas>` acepta todos los saltos del menú `g` de abajo como una sola
@@ -30,22 +30,22 @@ Presiona `g` y espera para ver el menú completo. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` y `g g` son defaults de yazi. El resto vienen de este
 repo.
 
-| Tecla             | Acción                                                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `g z`             | Directorios recientes (zoxide + fzf): escribe para filtrar, `Enter` para saltar, `Esc` para cancelar                        |
-| `Z`               | Igual que `g z` (default de yazi)                                                                                           |
-| `z`               | fzf sobre los archivos y carpetas bajo el directorio actual (default de yazi)                                               |
-| `g e`             | `~/Desktop`                                                                                                                 |
-| `g w`             | `~/Downloads`                                                                                                               |
-| `g h`             | `~` (default)                                                                                                               |
-| `g c`             | `~/.config` (default)                                                                                                       |
-| `g d`             | `~/Downloads` (default)                                                                                                     |
-| `g <Space>`       | Escribe una ruta a la que hacer `cd` (default)                                                                              |
-| `g C`, `g D`, ... | Solo Windows: raíz de cada unidad fija (letra mayúscula, generado al instalar)                                              |
-| `g 1` .. `g 9`    | Las carpetas listadas en `YAZI__SHORTCUTS` (`application.properties`), en orden; la etiqueta es `Go to <nombre de carpeta>` |
-| `H` / `L`         | Atrás / adelante en el historial de directorios de esta sesión (default)                                                    |
+| Tecla             | Acción                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `g z`             | Directorios recientes (zoxide + fzf): escribe para filtrar, `Enter` para saltar, `Esc` para cancelar                          |
+| `Z`               | Igual que `g z` (default de yazi)                                                                                             |
+| `z`               | fzf sobre los archivos y carpetas bajo el directorio actual (default de yazi)                                                 |
+| `g e`             | `~/Desktop`                                                                                                                   |
+| `g w`             | `~/Downloads`                                                                                                                 |
+| `g h`             | `~` (default)                                                                                                                 |
+| `g c`             | `~/.config` (default)                                                                                                         |
+| `g d`             | `~/Downloads` (default)                                                                                                       |
+| `g <Space>`       | Escribe una ruta a la que hacer `cd` (default)                                                                                |
+| `g C`, `g D`, ... | Solo Windows: raíz de cada unidad fija (letra mayúscula, generado al instalar)                                                |
+| `g 1` .. `g 9`    | Las carpetas listadas en `FOLDER__SHORTCUTS` (`application.properties`), en orden; la etiqueta es `Go to <nombre de carpeta>` |
+| `H` / `L`         | Atrás / adelante en el historial de directorios de esta sesión (default)                                                      |
 
-### Atajos de carpetas propios: `YAZI__SHORTCUTS`
+### Atajos de carpetas propios: `FOLDER__SHORTCUTS`
 
 Clave opcional en `application.properties`: hasta 9 carpetas, separadas por
 `;`, cada una una ruta absoluta para el SO actual o que empiece por `~` (tu
@@ -53,7 +53,7 @@ carpeta de usuario). Los espacios en una ruta no son problema, no hace
 falta entrecomillar.
 
 ```
-YAZI__SHORTCUTS=~/projects;D:\work\my notes
+FOLDER__SHORTCUTS=~/projects;D:\work\my notes
 ```
 
 `yazi/install.ps1` escribe cada una en el `keymap.toml` desplegado como
@@ -111,7 +111,7 @@ La shell ya está en ese directorio.
 6. **`y` acepta un salto como argumento** (`y gz`, `y g1`, ...).
    `install.ps1` lee los saltos `g` del keymap desplegado y los escribe en
    la función `y`, así que vuelve a ejecutar `pwsh ./main.ps1 -Tool yazi`
-   después de cambiar `YAZI__SHORTCUTS` y abre una terminal nueva.
+   después de cambiar `FOLDER__SHORTCUTS` y abre una terminal nueva.
 
 ## Cómo probarlo
 
@@ -152,7 +152,7 @@ los cambios de `YAZI_CONFIG_HOME` y del PATH solo llegan a procesos nuevos.
    esperado en una máquina nueva hasta que se haya hecho el paso 4.
 7. Solo Windows: presiona `g` y verifica que `g C` / `g D` (uno por unidad
    fija), `g e` y `g w` aparecen en el menú.
-8. Si `YAZI__SHORTCUTS` está definida, presiona `g` y verifica que aparecen
+8. Si `FOLDER__SHORTCUTS` está definida, presiona `g` y verifica que aparecen
    `g 1`.. y que cada uno salta a su carpeta.
 
 Para deshacer el cambio de ruta de config en Windows, borra la variable de

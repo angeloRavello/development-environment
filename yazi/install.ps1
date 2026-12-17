@@ -61,7 +61,7 @@ Sync-DotLink -Source (Join-Path $PSScriptRoot "init.lua") -Target "~/.config/yaz
 # before picking this - lowercase "g c" is already bound to cd ~/.config
 # and "g d" to cd ~/Downloads, so lowercase drive letters would have
 # silently overridden those.
-#   - Both OSes: "g 1" .. "g 9" for the folders listed in YAZI__SHORTCUTS
+#   - Both OSes: "g 1" .. "g 9" for the folders listed in FOLDER__SHORTCUTS
 #     (application.properties; optional, ";"-separated, absolute or "~"
 #     paths). Digits don't collide with any default "g" binding (checked
 #     against keymap-default.toml of yazi 26.5.6: g g/h/c/d/<Space>/f only).
@@ -81,7 +81,7 @@ desc = "Go to ${letter}:\\"
 "@
   })
 }
-$extraBlocks += @(Get-YaziShortcutBlocks -Value ([string](Get-AppConfig)["YAZI__SHORTCUTS"]))
+$extraBlocks += @(Get-YaziShortcutBlocks -Value ([string](Get-AppConfig)["FOLDER__SHORTCUTS"]))
 if ($extraBlocks.Count -gt 0) {
   $generatedKeymap = Join-Path ([System.IO.Path]::GetTempPath()) "yazi-keymap-generated.toml"
   $combined = (Get-Content -Path $keymapSource -Raw).TrimEnd() + "`n`n" + ($extraBlocks -join "`n`n") + "`n"

@@ -319,12 +319,12 @@ JAVA__VERSIONS=8,11,17,21,25                 # Temurin majors java/install.ps1 i
 JAVA__DEFAULT=25                              # system default (java/javac, JAVA_HOME); must be in the list
 JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
 MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
-YAZI__SHORTCUTS=                              # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9, ";"-separated
+FOLDER__SHORTCUTS=                            # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9 and nav's t, ";"-separated
 CORPORATE__RESTRICTED=                        # OPTIONAL, may be empty (= false): true on a corporate machine, WezTerm is removed instead of installed
 ```
 
 Each OS reads only its own section (`WINDOWS__*` on Windows, `LINUX__*` on
-Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `YAZI__*` and `CORPORATE__*` on both). Each directory value can be **relative** (joined
+Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `FOLDER__*` and `CORPORATE__*` on both). Each directory value can be **relative** (joined
 with `$HOME`/`%USERPROFILE%`, as above) or an **absolute path**, e.g.:
 
 ```
@@ -374,7 +374,7 @@ existing value) and rejects paths that do not exist or lack `bin/java(.exe)` /
 `bin/mvn(.cmd)`. Details: [`java/README.md`](java/README.md),
 [`maven/README.md`](maven/README.md).
 
-**yazi shortcuts (optional key).** `YAZI__SHORTCUTS` is a third key that may be
+**yazi shortcuts (optional key).** `FOLDER__SHORTCUTS` is a third key that may be
 empty or absent: up to 9 folders, `;`-separated, each an absolute path for the
 OS or starting with `~` (home), e.g. `~/projects;D:\work\my notes`. The
 yazi stage turns them into `g 1` .. `g 9` jumps (`Go to <folder name>`).
@@ -621,7 +621,7 @@ prereq.ps1        - Windows: installs pwsh7 (stock PS 5.1); no hand-off
 prereq.sh         - Linux: installs pwsh7 (bash); no hand-off
 main.ps1          - the orchestrator: tool table, menu/-All/-Tool/-List,
                     stage order, logging, summary
-application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity/SSL_VERIFY, JAVA__ versions/local JDKs, MAVEN__ local path, YAZI__ shortcuts
+application.properties.sample - tracked template: WINDOWS__/LINUX__ dirs, GIT__ identity/SSL_VERIFY, JAVA__ versions/local JDKs, MAVEN__ local path, FOLDER__ shortcuts
 application.properties        - per-machine copy of the sample (gitignored)
 lib/
   common.ps1      - shared functions (Write-Log, Invoke-Stage, Sync-DotLink,

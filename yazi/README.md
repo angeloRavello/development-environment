@@ -12,7 +12,7 @@ how to verify the setup. Config lives in `~/.config/yazi` on both OSes.
 | `y`                    | Open yazi; on quit, the shell `cd`s to the last directory you were in            |
 | `yazi`                 | Open yazi; on quit, the shell stays where it was                                 |
 | `y gz`                 | Pick a recent directory (zoxide + fzf) and open yazi there. `Esc` opens nothing  |
-| `y g1` … `y g9`        | Open yazi in your `YAZI__SHORTCUTS` folder 1 … 9                                 |
+| `y g1` … `y g9`        | Open yazi in your `FOLDER__SHORTCUTS` folder 1 … 9                               |
 | `y ge`, `y gw`, `y gC` | Open yazi in any other `g` jump of the table below (Desktop, Downloads, a drive) |
 
 `y <keys>` accepts every jump of the `g` menu below as one word without the
@@ -28,29 +28,29 @@ Press `g` and wait to see the full menu. `g h`, `g c`, `g d`, `g t`,
 `g <Space>`, `g f` and `g g` are yazi defaults. The rest come from this
 repo.
 
-| Key               | Action                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `g z`             | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel                              |
-| `Z`               | Same as `g z` (yazi default)                                                                                     |
-| `z`               | fzf over files and folders under the current directory (yazi default)                                            |
-| `g e`             | `~/Desktop`                                                                                                      |
-| `g w`             | `~/Downloads`                                                                                                    |
-| `g h`             | `~` (default)                                                                                                    |
-| `g c`             | `~/.config` (default)                                                                                            |
-| `g d`             | `~/Downloads` (default)                                                                                          |
-| `g <Space>`       | Type a path to `cd` into (default)                                                                               |
-| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time)                             |
-| `g 1` .. `g 9`    | The folders listed in `YAZI__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
-| `H` / `L`         | Back / forward in this session's directory history (default)                                                     |
+| Key               | Action                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `g z`             | Recent directories (zoxide + fzf): type to filter, `Enter` to jump, `Esc` to cancel                                |
+| `Z`               | Same as `g z` (yazi default)                                                                                       |
+| `z`               | fzf over files and folders under the current directory (yazi default)                                              |
+| `g e`             | `~/Desktop`                                                                                                        |
+| `g w`             | `~/Downloads`                                                                                                      |
+| `g h`             | `~` (default)                                                                                                      |
+| `g c`             | `~/.config` (default)                                                                                              |
+| `g d`             | `~/Downloads` (default)                                                                                            |
+| `g <Space>`       | Type a path to `cd` into (default)                                                                                 |
+| `g C`, `g D`, ... | Windows only: root of each fixed drive (uppercase letter, generated at install time)                               |
+| `g 1` .. `g 9`    | The folders listed in `FOLDER__SHORTCUTS` (`application.properties`), in order; the label is `Go to <folder name>` |
+| `H` / `L`         | Back / forward in this session's directory history (default)                                                       |
 
-### Custom folder shortcuts: `YAZI__SHORTCUTS`
+### Custom folder shortcuts: `FOLDER__SHORTCUTS`
 
 Optional key in `application.properties`: up to 9 folders, `;`-separated,
 each an absolute path for the current OS or starting with `~` (your home
 folder). Spaces in a path are fine, no quoting needed.
 
 ```
-YAZI__SHORTCUTS=~/projects;D:\work\my notes
+FOLDER__SHORTCUTS=~/projects;D:\work\my notes
 ```
 
 `yazi/install.ps1` writes each one into the deployed `keymap.toml` as
@@ -106,7 +106,7 @@ shell is now in that directory.
 6. **`y` takes a jump as argument** (`y gz`, `y g1`, ...). `install.ps1`
    reads the `g` jumps from the deployed keymap and writes them into the
    `y` function, so re-run `pwsh ./main.ps1 -Tool yazi` after changing
-   `YAZI__SHORTCUTS` and open a new terminal.
+   `FOLDER__SHORTCUTS` and open a new terminal.
 
 ## How to test
 
@@ -147,7 +147,7 @@ Run these from a **new terminal** after the install, because
    expected on a fresh machine until step 4 has been done.
 7. Windows only: press `g` and check that `g C` / `g D` (one per fixed
    drive), `g e` and `g w` appear in the menu.
-8. If `YAZI__SHORTCUTS` is set, press `g` and check that `g 1`.. appear, and
+8. If `FOLDER__SHORTCUTS` is set, press `g` and check that `g 1`.. appear, and
    that each one jumps to its folder.
 
 To undo the Windows config-path change, delete the `YAZI_CONFIG_HOME` user

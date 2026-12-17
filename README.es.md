@@ -339,12 +339,12 @@ JAVA__VERSIONS=8,11,17,21,25                 # Temurin majors java/install.ps1 i
 JAVA__DEFAULT=25                              # system default (java/javac, JAVA_HOME); must be in the list
 JAVA__LOCAL_PATHS=                            # OPTIONAL, may be empty: existing JDK homes, ";"-separated
 MAVEN__LOCAL_PATH=                            # OPTIONAL, may be empty: an existing Maven home
-YAZI__SHORTCUTS=                              # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9, ";"-separated
+FOLDER__SHORTCUTS=                            # OPTIONAL, may be empty: up to 9 folders for yazi's g 1..g 9 and nav's t, ";"-separated
 CORPORATE__RESTRICTED=                        # OPTIONAL, may be empty (= false): true on a corporate machine, WezTerm is removed instead of installed
 ```
 
 Cada SO lee solo su propia sección (`WINDOWS__*` en Windows, `LINUX__*` en
-Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `YAZI__*` y `CORPORATE__*` en los dos). Cada valor de
+Linux; `GIT__*`, `JAVA__*`, `MAVEN__*`, `FOLDER__*` y `CORPORATE__*` en los dos). Cada valor de
 directorio puede ser **relativo** (se une con `$HOME`/`%USERPROFILE%`, como
 arriba) o una **ruta absoluta**, p. ej.:
 
@@ -401,7 +401,7 @@ valor existente) y rechaza rutas que no existen o que no tienen
 [`java/README.es.md`](java/README.es.md),
 [`maven/README.es.md`](maven/README.es.md).
 
-**Atajos de yazi (clave opcional).** `YAZI__SHORTCUTS` es una tercera clave
+**Atajos de yazi (clave opcional).** `FOLDER__SHORTCUTS` es una tercera clave
 que puede estar vacía o ausente: hasta 9 carpetas, separadas por `;`, cada
 una una ruta absoluta para el SO o que empiece por `~` (tu carpeta de
 usuario), p. ej. `~/projects;D:\work\my notes`. La etapa de yazi las
@@ -672,7 +672,7 @@ prereq.ps1        - Windows: instala pwsh7 (PS 5.1 de serie); no pasa el control
 prereq.sh         - Linux: instala pwsh7 (bash); no pasa el control
 main.ps1          - el orquestador: tabla de herramientas, menú/-All/-Tool/-List,
                     orden de etapas, logs, resumen
-application.properties.sample - plantilla versionada: dirs WINDOWS__/LINUX__, identidad/SSL_VERIFY de GIT__, versiones/JDK locales de JAVA__, ruta local de MAVEN__, atajos de YAZI__
+application.properties.sample - plantilla versionada: dirs WINDOWS__/LINUX__, identidad/SSL_VERIFY de GIT__, versiones/JDK locales de JAVA__, ruta local de MAVEN__, atajos de FOLDER__
 application.properties        - copia del sample por máquina (en el gitignore)
 lib/
   common.ps1      - funciones compartidas (Write-Log, Invoke-Stage, Sync-DotLink,

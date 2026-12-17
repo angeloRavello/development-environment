@@ -7,7 +7,7 @@
 #     `z`, `zi`, `pw5`, `pw7` and cmd-init.cmd resolve in cmd and pwsh;
 #   - nav.ps1 -> ~/.config/nav/nav.ps1, dot-sourced from the pwsh profile
 #     (managed block, profile backed up first when it changes);
-#   - the YAZI__SHORTCUTS folders (application.properties, same key as
+#   - the FOLDER__SHORTCUTS folders (application.properties, same key as
 #     yazi's g 1..g 9) -> ~/.config/nav/shortcuts.txt, listed by `t`.
 # No registry AutoRun: cmd loads cmd-init.cmd only through the Windows
 # Terminal "cmd" profile (`cmd /k`), written by windows-terminal/install.ps1.
@@ -36,9 +36,9 @@ Sync-DotLink -Source (Join-Path $PSScriptRoot "nav.ps1") -Target "~/.config/nav/
 # One folder per line, UTF-8 without BOM (nav-list.cmd reads it with
 # `for /f`). A folder that does not exist is kept: `t` checks on every
 # listing, so e.g. an external drive shows up once it is plugged in.
-$shortcuts = @(foreach ($raw in @(ConvertTo-LocalPathList -Value ([string](Get-AppConfig)["YAZI__SHORTCUTS"]))) {
+$shortcuts = @(foreach ($raw in @(ConvertTo-LocalPathList -Value ([string](Get-AppConfig)["FOLDER__SHORTCUTS"]))) {
   $shapeError = Get-ShortcutPathShapeError -Path $raw
-  if ($shapeError) { Write-Log -Tag "nav" -Level "WARN" -Message "YAZI__SHORTCUTS: skipping $shapeError"; continue }
+  if ($shapeError) { Write-Log -Tag "nav" -Level "WARN" -Message "FOLDER__SHORTCUTS: skipping $shapeError"; continue }
   $full = if ($raw.StartsWith('~')) { (Get-HomeDir) + $raw.Substring(1) } else { $raw }
   $full = $full.Replace('/', '\').TrimEnd('\')
   if ($full -match '^[A-Za-z]:$') { $full += '\' }
