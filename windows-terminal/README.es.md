@@ -15,8 +15,8 @@ distinto modificador.
 
 | Tecla                            | Acción                                              |
 | -------------------------------- | --------------------------------------------------- |
-| `Ctrl+Shift+D`                   | Dividir a la derecha                                |
-| `Ctrl+Shift+S`                   | Dividir hacia abajo                                 |
+| `Ctrl+Shift+D`                   | Dividir a la derecha, mismo perfil y carpeta        |
+| `Ctrl+Shift+S`                   | Dividir hacia abajo, mismo perfil y carpeta         |
 | `Ctrl+Shift+H` / `Ctrl+Shift+L`  | Panel anterior / siguiente, en orden (da la vuelta) |
 | `Ctrl+Shift+J` / `Ctrl+Shift+K`  | Panel de abajo / de arriba                          |
 | `Ctrl+Shift+←` / `↓` / `↑` / `→` | Redimensionar el panel                              |
@@ -58,7 +58,7 @@ distinto modificador.
   tiene el foco; la salida con colores mantiene sus colores. WT no tiene
   opción para el grosor ni el color del borde del panel.
 - Las dos shells le informan su carpeta a WT (OSC 9;9), así que "Duplicate
-  tab" y un panel duplicado abren en la misma carpeta.
+  tab" y un panel dividido abren en la misma carpeta.
 
 ## Defaults sobrescritos y desasignados
 

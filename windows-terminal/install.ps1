@@ -170,8 +170,10 @@ if ($IsWindows) {
       # Ctrl+Shift+O opens the profile dropdown (pwsh7 / PowerShell 5 / cmd)
       # instead, same key as WezTerm's launcher.
       $bindings = [ordered]@{
-        "ctrl+shift+d"     = "Terminal.SplitPaneRight"
-        "ctrl+shift+s"     = "Terminal.SplitPaneDown"
+        # Duplicate, not SplitPane*: that one opens the default profile in its
+        # startingDirectory; this keeps the profile and the folder (OSC 9;9).
+        "ctrl+shift+d"     = "Terminal.DuplicatePaneRight"
+        "ctrl+shift+s"     = "Terminal.DuplicatePaneDown"
         "ctrl+shift+h"     = "Terminal.MoveFocusPreviousInOrder"
         "ctrl+shift+j"     = "Terminal.MoveFocusDown"
         "ctrl+shift+k"     = "Terminal.MoveFocusUp"

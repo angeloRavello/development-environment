@@ -15,8 +15,8 @@ different modifier.
 
 | Key                              | Action                                        |
 | -------------------------------- | --------------------------------------------- |
-| `Ctrl+Shift+D`                   | Split right                                   |
-| `Ctrl+Shift+S`                   | Split down                                    |
+| `Ctrl+Shift+D`                   | Split right, same profile and folder          |
+| `Ctrl+Shift+S`                   | Split down, same profile and folder           |
 | `Ctrl+Shift+H` / `Ctrl+Shift+L`  | Previous / next pane, in order (wraps around) |
 | `Ctrl+Shift+J` / `Ctrl+Shift+K`  | Pane below / above                            |
 | `Ctrl+Shift+←` / `↓` / `↑` / `→` | Resize pane                                   |
@@ -57,8 +57,8 @@ different modifier.
   `cursorShape` `emptyBox`), so with two panes side by side the focused one
   stands out; colored output keeps its colors. WT has no setting for the
   width or color of the pane border.
-- Both shells report their folder to WT (OSC 9;9), so "Duplicate tab" and a
-  duplicated pane open in the same folder.
+- Both shells report their folder to WT (OSC 9;9), so "Duplicate tab" and
+  a split pane open in the same folder.
 
 ## Overridden and unbound defaults
 
