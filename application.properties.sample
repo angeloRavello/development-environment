@@ -88,7 +88,8 @@
 # e.g. ~/projects). Spaces in a path are fine, no quoting needed. A folder that
 # does not exist is skipped with a WARN and the following ones move up (the
 # numbers stay contiguous); entries past the ninth usable one are ignored with
-# a WARN. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`.
+# a WARN. On Windows `t` (nav/) lists the same folders. After changing it,
+# re-run `pwsh ./main.ps1 -Tool yazi,nav`.
 #
 # CORPORATE__RESTRICTED (OPTIONAL, may be empty = false): true or false
 # (case-insensitive, stored lowercase). true marks a corporate machine whose

@@ -4,26 +4,42 @@
 
 A fast folder navigator for Windows Terminal, the same in PowerShell 7 and
 cmd, without Clink: `t` opens one fzf screen with the subfolders of the
-current folder on top and your recent folders below. Plus zoxide's `z`/`zi`,
-a recent-folders history fed by every folder change, and small cmd aliases.
+current folder on top, then your drives and shortcuts, then recent folders.
+Plus zoxide's `z`/`zi`, a recent-folders history fed by every folder change, and small cmd aliases.
 Windows only (the `nav` stage no-ops on Linux).
 
 ## Keys inside `t`
 
-| Key                                 | Action                                                           |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `Up` / `Down`                       | Move                                                             |
-| type text                           | Filter subfolders and recents together                           |
-| `Enter` / double-click              | Open the folder (subfolder, `..` or recent) and list it          |
-| `Backspace` (empty filter) or `..`  | Go up one folder                                                 |
-| `Esc` / `Ctrl+Q`                    | Leave, the shell changes to the folder shown in the header       |
-| `Ctrl+C`                            | Leave without changing folder                                    |
+| Key                                | Action                                                     |
+| ---------------------------------- | ---------------------------------------------------------- |
+| `Up` / `Down`                      | Move                                                       |
+| type text                          | Filter the whole list                                      |
+| `Enter` / double-click             | Open the folder (any entry) and list it                    |
+| `Backspace` (empty filter) or `..` | Go up one folder                                           |
+| `Esc` / `Ctrl+Q`                   | Leave, the shell changes to the folder shown in the header |
+| `Ctrl+C`                           | Leave without changing folder                              |
 
 The header shows the current folder (cyan) and the keys. Subfolders are blue
-and end in `\`, `..` is dim, the `-- recent --` line separates the recent
-folders (yellow, full path, newest first). The filter clears on every
+and end in `\`, `..` is dim, the `-- drives and shortcuts --` section (green)
+holds every drive and your shortcut folders, and the `-- recent --` line
+separates the recent folders (yellow, full path, newest first). The filter clears on every
 reload. Folders only, no preview. Hidden/system folders (like `AppData`) are
 not listed: `for /d` skips them; type the path with `cd` instead.
+
+To change drive, type its letter and colon (`d:`) and press `Enter`.
+
+### Shortcut folders
+
+They are the `YAZI__SHORTCUTS` folders of `application.properties`, the same
+ones yazi opens with `g 1`..`g 9`:
+
+```properties
+YAZI__SHORTCUTS=~/projects;D:\work\my notes
+```
+
+After editing the key: `pwsh ./main.ps1 -Tool nav,yazi`. `nav/install.ps1`
+writes them to `~/.config/nav/shortcuts.txt`; a folder that does not exist is
+hidden until it does. Drives need no setup: they are read each time `t` starts.
 
 ## Commands and aliases
 

@@ -380,8 +380,9 @@ OS or starting with `~` (home), e.g. `~/projects;D:\work\my notes`. The
 yazi stage turns them into `g 1` .. `g 9` jumps (`Go to <folder name>`).
 `prereq` only checks the *shape* of each path; a folder that does not exist
 is skipped with a WARN when the yazi stage runs, and the numbers stay
-contiguous. After changing it, re-run `pwsh ./main.ps1 -Tool yazi`. Details:
-[`yazi/README.md`](yazi/README.md).
+contiguous. On Windows the folder navigator `t` lists the same folders. After
+changing it, re-run `pwsh ./main.ps1 -Tool yazi,nav`. Details:
+[`yazi/README.md`](yazi/README.md), [`nav/README.md`](nav/README.md#shortcut-folders).
 
 **Corporate machine (optional key).** `CORPORATE__RESTRICTED` is a fourth key
 that may be empty or absent (= `false`). Set it to `true` on a corporate

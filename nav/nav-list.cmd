@@ -16,6 +16,10 @@ rem a Windows path, so it is a safe field separator (fzf --delimiter "[|]",
 rem --with-nth 2 shows only the text, {1} is the path). The first line is
 rem fzf's header (--header-lines 1): the folder being shown.
 rem
+rem %NAV_DRIVES% is the line printed by `fsutil fsinfo drives` (set by t.cmd);
+rem its first word is localized, so only tokens that are a drive root count.
+rem %NAV_SHORTCUTS% is the YAZI__SHORTCUTS folder list (nav/install.ps1).
+rem
 rem Keep this file ASCII-only: cmd reads batch files in the console code
 rem page. %NAV_ESC% is the escape character (for the colors), set by t.cmd.
 setlocal DisableDelayedExpansion
@@ -24,6 +28,8 @@ set "CUR="
 if defined NAV_STATE if exist "%NAV_STATE%" set /p CUR=<"%NAV_STATE%"
 if not defined CUR set "CUR=%CD%"
 if not defined NAV_RECENT set "NAV_RECENT=%USERPROFILE%\.local\state\nav\recent-dirs.txt"
+
+if not defined NAV_SHORTCUTS set "NAV_SHORTCUTS=%USERPROFILE%\.config\nav\shortcuts.txt"
 
 set "ARG=%~1"
 if not defined ARG set "ARG=%CUR%"
@@ -44,6 +50,11 @@ for /f "tokens=1,2 delims=|" %%C in ("%SHOWN%|%NEW%") do (
   echo(^|%NAV_ESC%[1;36m%%C%NAV_ESC%[0m
   if not defined ROOT for %%U in ("%%D\..") do echo(%%~fU^|%NAV_ESC%[2m..%NAV_ESC%[0m
   for /d %%S in ("%%D\*") do echo(%%~fS^|%NAV_ESC%[34m%%~nxS\%NAV_ESC%[0m
+  echo(^|%NAV_ESC%[90m-- drives and shortcuts --%NAV_ESC%[0m
+  for %%L in (%NAV_DRIVES%) do if "%%~dpL"=="%%L" if /i not "%%L"=="%%C" echo(%%L^|%NAV_ESC%[32m%%L%NAV_ESC%[0m
+  if exist "%NAV_SHORTCUTS%" for /f "usebackq delims=" %%R in ("%NAV_SHORTCUTS%") do (
+    if /i not "%%R"=="%%C" if exist "%%R\*" echo(%%R^|%NAV_ESC%[32m%%R%NAV_ESC%[0m
+  )
   echo(^|%NAV_ESC%[90m-- recent --%NAV_ESC%[0m
   if exist "%NAV_RECENT%" for /f "usebackq delims=" %%R in ("%NAV_RECENT%") do (
     if /i not "%%R"=="%%C" if exist "%%R\*" echo(%%R^|%NAV_ESC%[33m%%R%NAV_ESC%[0m

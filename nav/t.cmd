@@ -1,7 +1,7 @@
 @echo off
 rem t [/print] - folder navigator: the subfolders of the current folder on
-rem top, your recent folders below a separator, filtered with fzf.
-rem   Enter        open the folder (subfolder, ".." or recent) and list it
+rem top, then drives and shortcuts, then your recent folders (fzf filter).
+rem   Enter        open the folder (any entry) and list it
 rem   Backspace    with an empty filter: go up one folder
 rem   Esc/Ctrl+Q   leave, staying in the folder shown
 rem   Ctrl+C       leave without changing folder
@@ -30,6 +30,11 @@ rem Bash); nav-list.cmd needs cmd.
 set "SHELL="
 if not defined NAV_ESC for /f %%e in ('echo prompt $E ^| cmd') do set "NAV_ESC=%%e"
 if not defined NAV_RECENT set "NAV_RECENT=%USERPROFILE%\.local\state\nav\recent-dirs.txt"
+if not defined NAV_SHORTCUTS set "NAV_SHORTCUTS=%USERPROFILE%\.config\nav\shortcuts.txt"
+rem Drive list ("Drives: C:\ D:\"), read once per run: fsutil only asks Windows
+rem for the letters, so a disconnected network drive cannot stall it.
+set "NAV_DRIVES="
+for /f "delims=" %%l in ('%SystemRoot%\System32\fsutil.exe fsinfo drives 2^>nul') do set "NAV_DRIVES=%%l"
 set "NAV_STATE=%TEMP%\nav-%RANDOM%-%RANDOM%.txt"
 for /f "delims=" %%c in ("%CD%") do (>"%NAV_STATE%" echo(%%c)
 

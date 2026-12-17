@@ -408,8 +408,10 @@ usuario), p. ej. `~/projects;D:\work\my notes`. La etapa de yazi las
 convierte en saltos `g 1` .. `g 9` (`Go to <nombre de carpeta>`). `prereq`
 solo verifica la *forma* de cada ruta; una carpeta que no existe se omite
 con un WARN cuando se ejecuta la etapa de yazi, y los números siguen siendo
-consecutivos. Después de cambiarla, ejecuta de nuevo
-`pwsh ./main.ps1 -Tool yazi`. Detalles: [`yazi/README.es.md`](yazi/README.es.md).
+consecutivos. En Windows, el navegador de carpetas `t` lista las mismas
+carpetas. Después de cambiarla, ejecuta de nuevo
+`pwsh ./main.ps1 -Tool yazi,nav`. Detalles:
+[`yazi/README.es.md`](yazi/README.es.md), [`nav/README.es.md`](nav/README.es.md#carpetas-de-atajos).
 
 **Computadora corporativa (clave opcional).** `CORPORATE__RESTRICTED` es una
 cuarta clave que puede estar vacía o ausente (= `false`). Ponla en `true` en
