@@ -34,9 +34,18 @@
 # User/profiles/<id>. A running VS Code rewrites storage.json from memory, so
 # profiles are skipped with a WARN while it runs (close it and re-run).
 #
+# Java (Default profile, so NoAI-NoGit gets it too; Lite stays without):
+# the five extensions of $EditorJavaExtensions (lib/common.ps1) through
+# `code --install-extension` when missing, plus Get-EditorJavaSettings: the
+# mise JDKs as runtimes, jdtls on the highest JDK >= 21 with a 1G heap
+# (JDTLS_XMX), and `java.server.launchMode: LightWeight`, so opening a
+# folder of microservices imports no Maven project until "Switch to Standard
+# Mode". Those Java keys are re-applied to NoAI-NoGit on every run.
+#
 # -UserDir: VS Code's User folder, for tests against a throwaway
 # --user-data-dir; defaults to %APPDATA%\Code\User / ~/.config/Code/User.
-param([string]$UserDir)
+# -ExtensionsDir: tests only, passed to the CLI as --extensions-dir.
+param([string]$UserDir, [string]$ExtensionsDir)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
@@ -163,11 +172,25 @@ if ($code) {
 }
 
 # --- settings -----------------------------------------------------------------
+$cliArgs = @()
+if ($PSBoundParameters.ContainsKey("UserDir")) { $cliArgs += @("--user-data-dir", (Split-Path -Parent $UserDir)) }
+if ($ExtensionsDir) { $cliArgs += @("--extensions-dir", $ExtensionsDir) }
 if (-not $UserDir) {
   $UserDir = if ($IsWindows) { Join-Path $env:APPDATA "Code" "User" } else { Join-Path (Get-HomeDir) ".config" "Code" "User" }
 }
+
+# --- Java extensions (Default profile) ------------------------------------------
+if ($code) {
+  # Code.exe is the GUI; the CLI is bin\code.cmd beside it (Linux: bin/code).
+  $cli = if ($code -like "*.exe") { Join-Path (Split-Path -Parent $code) "bin" "code.cmd" } else { $code }
+  Install-EditorExtensions -Cli $cli -Ids $EditorJavaExtensions -CliArgs $cliArgs -Tag $tag
+}
+$javaSettings = Get-EditorJavaSettings
+
 $defaultSettings = Join-Path $UserDir "settings.json"
-[void](Set-JsonSettingValues -Path $defaultSettings -Values (Read-SettingsFile "default.json") -BackupDir $paths.BackupDir -Tag $tag)
+$defaultValues = Read-SettingsFile "default.json"
+foreach ($key in $javaSettings.Keys) { $defaultValues[$key] = $javaSettings[$key] }
+[void](Set-JsonSettingValues -Path $defaultSettings -Values $defaultValues -BackupDir $paths.BackupDir -Tag $tag)
 
 if (Test-VscodeRunning) {
   Write-Log -Tag $tag -Level "WARN" -Message "VS Code is running: profiles Lite and NoAI-NoGit skipped (it would overwrite storage.json). Close every VS Code window and re-run: pwsh ./main.ps1 -Tool vscode"
@@ -185,8 +208,10 @@ if (Test-VscodeRunning) {
       Copy-Item -Path $defaultSettings -Destination $plainSettings -Force
       Write-Log -Tag $tag -Message "Profile NoAI-NoGit starts with a copy of $defaultSettings"
     }
-    [void](Set-JsonSettingValues -Path $plainSettings -Values (Read-SettingsFile "no-ai-no-git.json") -BackupDir $paths.BackupDir -Tag $tag)
+    $plainValues = Read-SettingsFile "no-ai-no-git.json"
+    foreach ($key in $javaSettings.Keys) { $plainValues[$key] = $javaSettings[$key] }
+    [void](Set-JsonSettingValues -Path $plainSettings -Values $plainValues -BackupDir $paths.BackupDir -Tag $tag)
   }
 }
 
-Write-Log -Tag $tag -Message "Done. Open with: code --profile Lite <folder> / code --profile NoAI-NoGit <folder>. Switching profiles: see vscode/README.md."
+Write-Log -Tag $tag -Message "Done. Open with: code --profile Lite <folder> / code --profile NoAI-NoGit <folder>. Java starts in LightWeight mode. Profiles, Java and workspaces: see vscode/README.md."

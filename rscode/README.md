@@ -31,6 +31,18 @@ mise never updates anything by itself: the config says
 `"github:rokartur/rscode" = "latest"`, which only means "newest release when
 you ask for it".
 
+## Java and Maven
+
+The stage also installs the Java extensions from Open VSX (`redhat.java`,
+Maven, Debugger, Test Runner, Project Manager for Java) and the same Java
+settings as VS Code: mise JDKs as runtimes, jdtls on the highest JDK >= 21
+with a 1G heap, **LightWeight** mode until `Java: Switch to Standard Mode`.
+Checked here: the extensions install and jdtls' syntax server starts on a
+Maven project; the rest (Standard mode, debug, tests) was not exercised in
+RSCode. Modes, reading without a language server (`rscode --disable-extensions
+<folder>`: the built-in Java grammar still colors it) and `.code-workspace`
+files (RSCode opens them too) work as in [`vscode/README.md`](../vscode/README.md).
+
 ## Settings and data
 
 | Path                                  | What                                                                        |

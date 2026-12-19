@@ -21,11 +21,22 @@
 # which the update service treats as "disabled". Telemetry: no sender found
 # at v1.151.0.4 (product.json has no telemetry keys), nothing to turn off.
 #
-# User data lives in ~/.rscode on both OSes (main.rs default_user_data), so
-# the settings file is ~/.rscode/User/settings.json. It is the user's own
-# file: only `update.mode` is touched, and the file is rewritten (after a
-# backup) only when that value differs. A file that does not parse is left
-# alone with a WARN.
+# User data lives in $HOME/.rscode on both OSes (main.rs default_user_data:
+# HOME, else USERPROFILE), so the settings file is ~/.rscode/User/settings.json.
+# It is the user's own file: only the keys below are set, through
+# Set-JsonSettingValues (rewritten after a backup only when a value differs;
+# a file that does not parse is left alone with a WARN).
+#
+# Java: the five extensions of $EditorJavaExtensions (lib/common.ps1), from
+# Open VSX (RSCode's gallery), through `rscode --install-extension` when
+# missing, plus Get-EditorJavaSettings (mise JDKs as runtimes, jdtls on the
+# highest JDK >= 21 with a 1G heap, LightWeight launch mode, Red Hat
+# telemetry off) - the same as vscode/install.ps1. RSCode runs extensions in
+# a Bun extension host: redhat.java running there is not tested by this repo.
+#
+# -UserDataDir / -ExtensionsDir: tests only, a throwaway --user-data-dir /
+# --extensions-dir for the CLI and the settings file.
+param([string]$UserDataDir, [string]$ExtensionsDir)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot ".." "lib" "common.ps1")
 
@@ -35,7 +46,23 @@ $tool = "github:rokartur/rscode"
 Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", $tool) -Label "mise use --global $tool"
 
 $paths = Get-BootstrapPaths
-$settingsPath = Join-Path (Get-HomeDir) ".rscode" "User" "settings.json"
-[void](Set-JsonSettingValues -Path $settingsPath -Values ([ordered]@{ "update.mode" = "none" }) -BackupDir $paths.BackupDir -Tag $tag)
+$cliArgs = @()
+if ($UserDataDir) { $cliArgs += @("--user-data-dir", $UserDataDir) }
+if ($ExtensionsDir) { $cliArgs += @("--extensions-dir", $ExtensionsDir) }
+
+# The real launcher is the install's bin/rscode(.cmd), not mise's shim.
+$cli = & mise which rscode 2>$null | Select-Object -First 1
+if ($LASTEXITCODE -eq 0 -and $cli) {
+  Install-EditorExtensions -Cli $cli.Trim() -Ids $EditorJavaExtensions -CliArgs $cliArgs -Tag $tag
+} else {
+  Write-Log -Tag $tag -Level "WARN" -Message "mise which rscode found nothing - Java extensions not installed; open a NEW terminal and re-run"
+}
+
+$dataDir = if ($UserDataDir) { $UserDataDir } else { Join-Path (Get-HomeDir) ".rscode" }
+$settingsPath = Join-Path $dataDir "User" "settings.json"
+$values = [ordered]@{ "update.mode" = "none" }
+$javaSettings = Get-EditorJavaSettings
+foreach ($key in $javaSettings.Keys) { $values[$key] = $javaSettings[$key] }
+[void](Set-JsonSettingValues -Path $settingsPath -Values $values -BackupDir $paths.BackupDir -Tag $tag)
 
 Write-Log -Tag $tag -Message "Done. Open a NEW terminal and run: rscode <folder>. Update/reinstall/remove: see rscode/README.md."

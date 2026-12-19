@@ -1295,6 +1295,102 @@ function Set-JsonSettingValues {
   return $true
 }
 
+# Java extensions for VS Code-family editors (vscode/, rscode/). All five
+# are on the VS Code Marketplace and on Open VSX (RSCode's gallery).
+$script:EditorJavaExtensions = @(
+  "redhat.java",
+  "vscjava.vscode-maven",
+  "vscjava.vscode-java-debug",
+  "vscjava.vscode-java-test",
+  "vscjava.vscode-java-dependency"
+)
+
+# Installed JDK majors, ascending: @{ Major = 21; Path = <link> }. Mirrors
+# neovim/config/lua/plugins/java.lua: mise's per-major links `temurin-<N>`
+# and `local-<N>` under <mise data>/installs/java (MISE_DATA_DIR, else
+# XDG_DATA_HOME/mise, else ~/.local/share/mise), `local-<N>` wins for its
+# major, and an entry counts only when bin/java(.exe) exists through it.
+function Get-InstalledJdks {
+  $data = $env:MISE_DATA_DIR
+  if (-not $data) {
+    $data = if ($env:XDG_DATA_HOME) { Join-Path $env:XDG_DATA_HOME "mise" } else { Join-Path (Get-HomeDir) ".local" "share" "mise" }
+  }
+  $dir = Join-Path $data "installs" "java"
+  if (-not (Test-Path $dir)) { return @() }
+  $exe = if ($IsWindows) { "java.exe" } else { "java" }
+  $byMajor = @{}
+  foreach ($entry in Get-ChildItem -Path $dir -Directory) {
+    if ($entry.Name -notmatch '^(temurin|local)-(\d+)$') { continue }
+    $kind = $Matches[1]
+    $major = [int]$Matches[2]
+    if (-not (Test-Path (Join-Path $entry.FullName "bin" $exe))) { continue }
+    if ($byMajor.ContainsKey($major) -and $kind -ne "local") { continue }
+    $byMajor[$major] = @{ Major = $major; Path = $entry.FullName }
+  }
+  return @($byMajor.Keys | Sort-Object | ForEach-Object { $byMajor[$_] })
+}
+
+# The redhat.java settings this repo owns, from the installed JDKs: every
+# major as a runtime (JavaSE-1.8 for 8), the default = the one JAVA_HOME
+# points at (else the highest); jdtls on the highest JDK >= 21 (when none,
+# the key is left out and redhat.java uses its embedded JRE); jdtls heap from
+# JDTLS_XMX (default 1G, as in Neovim) on vscode-java's default JVM flags;
+# LightWeight launch mode (syntax only, no Maven import, until "Switch to
+# Standard Mode"); Red Hat telemetry off.
+function Get-EditorJavaSettings {
+  $settings = [ordered]@{
+    "java.server.launchMode"   = "LightWeight"
+    "redhat.telemetry.enabled" = $false
+  }
+  $xmx = if ($env:JDTLS_XMX) { $env:JDTLS_XMX } else { "1G" }
+  $settings["java.jdt.ls.vmargs"] = "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx$xmx -Xms100m -Xlog:disable"
+
+  $jdks = @(Get-InstalledJdks)
+  if ($jdks.Count -eq 0) { return $settings }
+  $defaultMajor = $jdks[-1].Major
+  if ($env:JAVA_HOME) {
+    $javaHome = [System.IO.Path]::GetFullPath($env:JAVA_HOME).TrimEnd('\', '/')
+    $match = $jdks | Where-Object { [System.IO.Path]::GetFullPath($_.Path).TrimEnd('\', '/') -eq $javaHome } | Select-Object -First 1
+    if ($match) { $defaultMajor = $match.Major }
+  }
+  $settings["java.configuration.runtimes"] = @($jdks | ForEach-Object {
+      $runtime = [ordered]@{
+        name = if ($_.Major -eq 8) { "JavaSE-1.8" } else { "JavaSE-$($_.Major)" }
+        path = $_.Path
+      }
+      if ($_.Major -eq $defaultMajor) { $runtime["default"] = $true }
+      $runtime
+    })
+  $launcher = $jdks | Where-Object { $_.Major -ge 21 } | Select-Object -Last 1
+  if ($launcher) { $settings["java.jdt.ls.java.home"] = $launcher.Path }
+  return $settings
+}
+
+# Installs the extensions in $Ids that `<Cli> --list-extensions` does not
+# show, through the editor's own CLI (`code` / `rscode`), into its default
+# profile. $CliArgs is prepended to every call (tests: --user-data-dir /
+# --extensions-dir). One failed install is a WARN, the rest still run.
+function Install-EditorExtensions {
+  param(
+    [Parameter(Mandatory)][string]$Cli,
+    [Parameter(Mandatory)][string[]]$Ids,
+    [string[]]$CliArgs = @(),
+    [Parameter(Mandatory)][string]$Tag
+  )
+  $installed = @(& $Cli @CliArgs --list-extensions 2>$null | ForEach-Object { $_.Trim().ToLowerInvariant() })
+  foreach ($id in $Ids) {
+    if ($installed -contains $id.ToLowerInvariant()) {
+      Write-Log -Tag $Tag -Message "OK extension $id installed"
+      continue
+    }
+    try {
+      Invoke-ExternalCommand -Exe $Cli -Arguments (@($CliArgs) + @("--install-extension", $id)) -Label "$Cli --install-extension $id"
+    } catch {
+      Write-Log -Tag $Tag -Level "WARN" -Message "Installing extension $id failed: $($_.Exception.Message)"
+    }
+  }
+}
+
 # Runs an external program (mise, git, apt-get, ...) and prints clear
 # boundary markers around it, so it's unambiguous in the console where this
 # repo's own log lines end and the program's OWN output begins - and

@@ -5,7 +5,7 @@
 Optional tool: not in the menu's `A` or `-All`. `pwsh ./main.ps1 -Tool vscode`
 installs VS Code only when it is missing (Windows: Microsoft's per-user
 setup, no admin; Linux: the official `.tar.gz` in `INSTALL_DIR/vscode`), then
-adds two profiles and turns off Workspace Trust. An existing VS Code is never
+sets up Java/Maven, adds two profiles and turns off Workspace Trust. An existing VS Code is never
 reinstalled, and VS Code keeps updating itself. **Close every VS Code window
 before running it**: a running VS Code overwrites the profile list, so the
 profiles are skipped with a WARN.
@@ -38,6 +38,81 @@ changes in `Default` do not reach it.
 VS Code remembers the profile per folder: open a folder once with
 `--profile Lite` and it opens with `Lite` from then on, until you switch it.
 The current profile's name shows on the gear icon.
+
+## Java and Maven
+
+The `Default` profile (and so `NoAI-NoGit`, which shares its extensions)
+gets Red Hat's Java extension (`redhat.java`, the jdtls language server) plus
+Maven, Debugger, Test Runner and Project Manager for Java. The same JDK setup
+as Neovim: every mise JDK as a runtime (`java.configuration.runtimes`, the
+`JAVA_HOME` one as default), jdtls on the highest JDK >= 21 with a 1G heap
+(`JDTLS_XMX` to change it), Maven = mise's `mvn` on PATH, Red Hat telemetry
+off. `Lite` has no extensions: Java there is only colors (see below).
+
+jdtls starts in **LightWeight** mode (`java.server.launchMode`): syntax only
+(colors, outline, folding, go to symbol in the file), no Maven import, no
+build. Opening a folder of microservices costs one small process.
+
+| How                                                              | Action                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `Ctrl+Shift+P` > `Java: Switch to Standard Mode`                 | Full jdtls now: imports the Maven projects, builds, refactors, debug, tests |
+| `{ }` Java icon in the status bar                                | The same, with the mouse                                                    |
+| `Ctrl+Shift+P` > `Developer: Reload Window`                      | Back to LightWeight (not verified here)                                     |
+| `"java.server.launchMode": "Standard"` in a workspace's settings | That workspace always starts in Standard mode                               |
+| `Ctrl+Shift+P` > `Java: Clean Java Language Server Workspace`    | jdtls lost: wipe its cache and re-import                                    |
+
+## Read code without a language server
+
+Coloring does not need jdtls: VS Code colors keywords, strings, comments,
+class and method names in their declarations, annotations and types with
+its built-in Java grammar. What only a language server adds is semantic
+coloring (a field vs a local variable, a static call) and navigation across
+files. So:
+
+| Want                                      | Use                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| Colors only, nothing else running         | `code --profile Lite <folder>`                                      |
+| Colors + outline, still light             | `Default` profile, LightWeight (as installed)                       |
+| Everything                                | `Default` profile + `Java: Switch to Standard Mode`                 |
+
+## Workspaces: several microservices and repos
+
+A `.code-workspace` file lists folders from anywhere on disk (each one a
+root in the Explorer, its own git repo):
+
+```json
+{
+  "folders": [
+    { "path": "ms-customers" },
+    { "path": "ms-orders" },
+    { "path": "D:/work/shared/common-lib" }
+  ],
+  "settings": {
+    "java.import.exclusions": [
+      "**/node_modules/**",
+      "**/.metadata/**",
+      "**/archetype-resources/**",
+      "**/META-INF/maven/**",
+      "**/ms-orders/**"
+    ]
+  }
+}
+```
+
+Relative paths are relative to the `.code-workspace` file. Open it with
+`code <name>.code-workspace` (or `File > Open Workspace from File...`).
+
+| Want                                                   | How                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Add a folder from anywhere                             | `File > Add Folder to Workspace...`, then `File > Save Workspace As...`              |
+| Take a folder out completely                           | Right-click its root in the Explorer > `Remove Folder from Workspace`                |
+| Keep it visible but out of jdtls (Standard mode)       | Add `**/<folder>/**` to `java.import.exclusions` in the workspace's `settings`       |
+| Switch between sets of services                        | One `.code-workspace` file per set (e.g. `payments.code-workspace`)                  |
+
+`java.import.exclusions` replaces the default list, so keep its four
+default entries (above) when you add yours. In Standard mode jdtls imports
+every Maven project of every folder that is not excluded: with many
+services, exclude the ones you are not touching.
 
 ## Workspace Trust is off
 
