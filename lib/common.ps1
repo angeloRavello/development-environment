@@ -1238,6 +1238,63 @@ function Sync-DotLink {
   Copy-Item -Path $Source -Destination $resolvedTarget -Recurse -Force
 }
 
+# Sets a few top-level keys in a JSON settings file the user also edits by
+# hand (VS Code / RSCode settings.json), unlike Sync-DotLink, which owns the
+# whole file. Keys not in $Values are kept. JSONC (comments, trailing
+# commas) is read fine by pwsh7, but the rewrite drops comments, so the
+# file is rewritten only when a value differs, and backed up first to
+# <BackupDir>/<timestamp>/<path under home> (as Sync-DotLink does).
+# A file that does not parse is left untouched with a WARN.
+# Returns $true when the file holds the values afterwards.
+function Set-JsonSettingValues {
+  param(
+    [Parameter(Mandatory)][string]$Path,
+    [Parameter(Mandatory)][System.Collections.IDictionary]$Values,
+    [Parameter(Mandatory)][string]$BackupDir,
+    [Parameter(Mandatory)][string]$Tag
+  )
+  $settings = [ordered]@{}
+  if (Test-Path $Path) {
+    $raw = Get-Content -Path $Path -Raw
+    if (-not [string]::IsNullOrWhiteSpace($raw)) {
+      try {
+        $settings = $raw | ConvertFrom-Json -AsHashtable -Depth 64
+      } catch {
+        Write-Log -Tag $Tag -Level "WARN" -Message "$Path does not parse ($($_.Exception.Message)) - left untouched; set $(@($Values.Keys) -join ', ') by hand"
+        return $false
+      }
+    }
+  }
+
+  $changed = @()
+  foreach ($key in $Values.Keys) {
+    $want = ConvertTo-Json -InputObject $Values[$key] -Compress -Depth 64
+    $have = if ($settings.Contains($key)) { ConvertTo-Json -InputObject $settings[$key] -Compress -Depth 64 } else { $null }
+    if ($have -ne $want) {
+      $settings[$key] = $Values[$key]
+      $changed += $key
+    }
+  }
+  if ($changed.Count -eq 0) {
+    Write-Log -Tag $Tag -Message "OK $Path already has $(@($Values.Keys) -join ', ')"
+    return $true
+  }
+
+  if (Test-Path $Path) {
+    $relative = [System.IO.Path]::GetRelativePath((Get-HomeDir), $Path)
+    if ($relative.StartsWith("..") -or [System.IO.Path]::IsPathRooted($relative)) { $relative = Split-Path -Leaf $Path }
+    $backupPath = Join-Path $BackupDir (Get-Date -Format "yyyyMMdd-HHmmss") $relative
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupPath) | Out-Null
+    Copy-Item -Path $Path -Destination $backupPath -Force
+    Write-Log -Tag $Tag -Message "Backed up $Path -> $backupPath (comments are not kept by the rewrite)"
+  } else {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+  }
+  [System.IO.File]::WriteAllText($Path, ($settings | ConvertTo-Json -Depth 64), [System.Text.UTF8Encoding]::new($false))
+  Write-Log -Tag $Tag -Message "SET $($changed -join ', ') in $Path"
+  return $true
+}
+
 # Runs an external program (mise, git, apt-get, ...) and prints clear
 # boundary markers around it, so it's unambiguous in the console where this
 # repo's own log lines end and the program's OWN output begins - and

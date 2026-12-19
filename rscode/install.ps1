@@ -36,36 +36,6 @@ Invoke-ExternalCommand -Exe "mise" -Arguments @("use", "--global", $tool) -Label
 
 $paths = Get-BootstrapPaths
 $settingsPath = Join-Path (Get-HomeDir) ".rscode" "User" "settings.json"
-$settings = [ordered]@{}
-if (Test-Path $settingsPath) {
-  $raw = Get-Content -Path $settingsPath -Raw
-  if (-not [string]::IsNullOrWhiteSpace($raw)) {
-    try {
-      $settings = $raw | ConvertFrom-Json -AsHashtable -Depth 64
-    } catch {
-      Write-Log -Tag $tag -Level "WARN" -Message "$settingsPath does not parse ($($_.Exception.Message)) - left untouched; add `"update.mode`": `"none`" to it by hand"
-      $settings = $null
-    }
-  }
-}
-
-if ($null -ne $settings) {
-  if ($settings["update.mode"] -eq "none") {
-    Write-Log -Tag $tag -Message "OK update.mode = none in $settingsPath"
-  } else {
-    if (Test-Path $settingsPath) {
-      $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
-      $backupPath = Join-Path $paths.BackupDir $timestamp "rscode-settings.json"
-      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupPath) | Out-Null
-      Copy-Item -Path $settingsPath -Destination $backupPath -Force
-      Write-Log -Tag $tag -Message "Backed up $settingsPath -> $backupPath (comments in it are not kept by the rewrite)"
-    } else {
-      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $settingsPath) | Out-Null
-    }
-    $settings["update.mode"] = "none"
-    [System.IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 64), [System.Text.UTF8Encoding]::new($false))
-    Write-Log -Tag $tag -Message "SET update.mode = none in $settingsPath (mise owns the version)"
-  }
-}
+[void](Set-JsonSettingValues -Path $settingsPath -Values ([ordered]@{ "update.mode" = "none" }) -BackupDir $paths.BackupDir -Tag $tag)
 
 Write-Log -Tag $tag -Message "Done. Open a NEW terminal and run: rscode <folder>. Update/reinstall/remove: see rscode/README.md."

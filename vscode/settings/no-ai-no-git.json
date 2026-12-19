@@ -1,0 +1,8 @@
+{
+  "chat.disableAIFeatures": true,
+  "workbench.settings.enableNaturalLanguageSearch": false,
+  "git.enabled": false,
+  "git.autoRepositoryDetection": false,
+  "git.openRepositoryInParentFolders": "never",
+  "github.gitAuthentication": false
+}
