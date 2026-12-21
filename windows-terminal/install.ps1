@@ -10,6 +10,8 @@
 #   - A "cmd" profile that loads nav's cmd-init.cmd (`cmd /k`: prompt with
 #     the path, doskey aliases, the `t` navigator - see nav/README.md; no
 #     registry AutoRun), set as the default profile.
+#   - A "Git Bash" profile (bin\bash.exe -i -l of the Git for Windows that
+#     `git` resolves to), skipped with a WARN when there is none.
 #   - profiles.defaults.unfocusedAppearance: the panes WITHOUT focus get a
 #     grey default text color and a hollow cursor, so with two panes side
 #     by side it is obvious which one has focus (WT has no pane-border
@@ -76,6 +78,7 @@ if ($IsWindows) {
       # instead of appending a duplicate one every time.
       $profileGuid = "{574e775e-4f2a-5b96-ac1e-a2962a402336}"
       $cmdProfileGuid = "{3b1c6f0e-8d2a-4e57-9c41-6a0f5d2e7b19}"
+      $gitBashProfileGuid = "{9e4d2a71-5c3b-4f86-a0e2-7b1d6c8f3a54}"
 
       $settings = @{}
       if (Test-Path $settingsPath) {
@@ -88,7 +91,7 @@ if ($IsWindows) {
       if (-not $settings["profiles"].ContainsKey("list")) { $settings["profiles"]["list"] = @() }
       $profileList = [System.Collections.Generic.List[object]]::new()
       foreach ($p in $settings["profiles"]["list"]) {
-        if ($p["guid"] -ne $profileGuid -and $p["guid"] -ne $cmdProfileGuid) { $profileList.Add($p) }
+        if ($p["guid"] -notin @($profileGuid, $cmdProfileGuid, $gitBashProfileGuid)) { $profileList.Add($p) }
       }
       $profileList.Add(@{
         guid              = $profileGuid
@@ -111,6 +114,37 @@ if ($IsWindows) {
         icon              = '%SystemRoot%\System32\cmd.exe'
         startingDirectory = "%USERPROFILE%"
       })
+      # Git Bash from whichever Git for Windows `git` resolves to (this repo's
+      # portable one under <InstallDir>/git, or a machine-wide install): its
+      # root is the first parent of git.exe (cmd\, mingw64\bin\ or bin\) that
+      # holds bin\bash.exe, the launcher that sets MSYSTEM/PATH before
+      # starting usr\bin\bash.exe. `-i -l` = interactive login shell, so
+      # ~/.bash_profile and ~/.bashrc load, as in git-bash.exe.
+      $gitBashExe = $null
+      $gitCmd = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      $gitCandidates = [System.Collections.Generic.List[string]]::new()
+      if ($gitCmd) {
+        $dir = Split-Path -Parent $gitCmd.Source
+        for ($i = 0; $i -lt 3 -and $dir; $i++) { $gitCandidates.Add($dir); $dir = Split-Path -Parent $dir }
+      }
+      $gitCandidates.Add((Join-Path $paths.InstallDir "git"))
+      foreach ($root in $gitCandidates) {
+        $candidate = Join-Path $root "bin" "bash.exe"
+        if (Test-Path -LiteralPath $candidate) { $gitBashRoot = $root; $gitBashExe = $candidate; break }
+      }
+      if ($gitBashExe) {
+        $gitBashIcon = Join-Path $gitBashRoot "mingw64" "share" "git" "git-for-windows.ico"
+        $profileList.Add(@{
+          guid              = $gitBashProfileGuid
+          name              = "Git Bash"
+          commandline       = "`"$gitBashExe`" -i -l"
+          icon              = (Test-Path -LiteralPath $gitBashIcon) ? $gitBashIcon : $gitBashExe
+          startingDirectory = "%USERPROFILE%"
+        })
+        Write-Log -Tag "windows-terminal" -Message "Git Bash profile: $gitBashExe"
+      } else {
+        Write-Log -Tag "windows-terminal" -Level "WARN" -Message "Git Bash not found (no bin\bash.exe next to git) - skipping its profile: run pwsh ./main.ps1 -Tool git"
+      }
       $settings["profiles"]["list"] = $profileList
       $settings["defaultProfile"] = $cmdProfileGuid
 
@@ -167,7 +201,7 @@ if ($IsWindows) {
       # No Ctrl+Alt+<key> bindings: Windows reports AltGr as Ctrl+Alt, and on
       # the user's US-International layout AltGr+P/digits/comma type
       # ö ¡ ² ³ ¤ € ¼ ½ ¾ ‘ ç - a Ctrl+Alt binding there can eat the character.
-      # Ctrl+Shift+O opens the profile dropdown (pwsh7 / PowerShell 5 / cmd)
+      # Ctrl+Shift+O opens the profile dropdown (pwsh7 / PowerShell 5 / cmd / Git Bash)
       # instead, same key as WezTerm's launcher.
       $bindings = [ordered]@{
         # Duplicate, not SplitPane*: that one opens the default profile in its
@@ -284,7 +318,7 @@ if ($IsWindows) {
       }
 
       ($settings | ConvertTo-Json -Depth 32) | Set-Content -Path $settingsPath -Encoding utf8
-      Write-Log -Tag "windows-terminal" -Message "Done: cmd (with nav's cmd-init) is now the default profile; PowerShell 7 is still in the profile menu (or type pw7). Ctrl+Shift+O opens the profile menu (pwsh7 / PowerShell 5 / cmd). Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
+      Write-Log -Tag "windows-terminal" -Message "Done: cmd (with nav's cmd-init) is now the default profile; PowerShell 7 is still in the profile menu (or type pw7). Ctrl+Shift+O opens the profile menu (pwsh7 / PowerShell 5 / cmd / Git Bash). Pane/tab keybindings applied (Ctrl+Shift+<letter>; Alt+Shift+<letter> left free for tmux). New terminal launches (Explorer's 'Open in Terminal', bare 'wt', etc.) open as a tab in the current window, not a new one. WT no longer starts on login or minimizes to the system tray - minimizing goes to the taskbar, closing all windows exits WT."
     }
   }
 }

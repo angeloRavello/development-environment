@@ -28,7 +28,7 @@ different modifier.
 | Key                               | Action                                                                                    |
 | --------------------------------- | ----------------------------------------------------------------------------------------- |
 | `Ctrl+Shift+T`                    | New tab (default profile: cmd, with nav's `cmd-init`)                                     |
-| `Ctrl+Shift+O`                    | Profile menu: new PowerShell 7 / PowerShell 5 / cmd tab                                   |
+| `Ctrl+Shift+O`                    | Profile menu: new PowerShell 7 / PowerShell 5 / cmd / Git Bash tab                        |
 | `Ctrl+Shift+N` / `Ctrl+Shift+B`   | Next / previous ("back") tab                                                              |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`     | Next / previous tab (extra)                                                               |
 | `pw7` / `pw5` (typed)             | New PowerShell 7 / Windows PowerShell tab in the current folder ([nav](../nav/README.md)) |
@@ -52,6 +52,10 @@ different modifier.
   `cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"` (prompt with the path,
   doskey aliases, `t` navigator: see [`../nav/README.md`](../nav/README.md)).
   "PowerShell 7" stays in the `Ctrl+Shift+O` menu.
+- **Git Bash** profile, also in that menu: `"<git>\bin\bash.exe" -i -l` of the
+  Git for Windows that `git` resolves to (skipped with a WARN if there is none).
+  It does not report its folder to WT, so a split from Git Bash starts in
+  `%USERPROFILE%`.
 - Panes **without** focus get grey plain text and a hollow cursor
   (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
   `cursorShape` `emptyBox`), so with two panes side by side the focused one

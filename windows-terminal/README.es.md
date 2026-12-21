@@ -28,7 +28,7 @@ distinto modificador.
 | Tecla                             | Acción                                                                                               |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `Ctrl+Shift+T`                    | Pestaña nueva (perfil por defecto: cmd, con el `cmd-init` de nav)                                    |
-| `Ctrl+Shift+O`                    | Menú de perfiles: pestaña nueva de PowerShell 7 / PowerShell 5 / cmd                                 |
+| `Ctrl+Shift+O`                    | Menú de perfiles: pestaña nueva de PowerShell 7 / PowerShell 5 / cmd / Git Bash                      |
 | `Ctrl+Shift+N` / `Ctrl+Shift+B`   | Pestaña siguiente / anterior ("back")                                                                |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`     | Pestaña siguiente / anterior (extra)                                                                 |
 | `pw7` / `pw5` (escrito)           | Pestaña nueva de PowerShell 7 / Windows PowerShell en la carpeta actual ([nav](../nav/README.es.md)) |
@@ -52,6 +52,10 @@ distinto modificador.
   `cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"` (prompt con la ruta,
   alias de doskey, navegador `t`: ver [`../nav/README.es.md`](../nav/README.es.md)).
   "PowerShell 7" sigue en el menú de `Ctrl+Shift+O`.
+- Perfil **Git Bash**, también en ese menú: `"<git>\bin\bash.exe" -i -l` del
+  Git for Windows al que resuelve `git` (se omite con un WARN si no hay ninguno).
+  No le informa su carpeta a WT, así que un panel dividido desde Git Bash
+  arranca en `%USERPROFILE%`.
 - Los paneles **sin** foco muestran el texto normal en gris y un cursor hueco
   (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
   `cursorShape` `emptyBox`), así que con dos paneles lado a lado se nota cuál
