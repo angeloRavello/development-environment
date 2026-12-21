@@ -53,7 +53,10 @@ different modifier.
   doskey aliases, `t` navigator: see [`../nav/README.md`](../nav/README.md)).
   "PowerShell 7" stays in the `Ctrl+Shift+O` menu.
 - **Git Bash** profile, also in that menu: `"<git>\bin\bash.exe" -i -l` of the
-  Git for Windows that `git` resolves to (skipped with a WARN if there is none).
+  portable Git that `git/install.ps1` extracts into `<INSTALL_DIR>\git` (git is not
+  installed through mise: no mise backend unpacks PortableGit, and MinGit has no
+  bash); if it is missing, of the Git for Windows `git` resolves to (skipped with
+  a WARN if there is none).
   It does not report its folder to WT, so a split from Git Bash starts in
   `%USERPROFILE%`.
 - Panes **without** focus get grey plain text and a hollow cursor

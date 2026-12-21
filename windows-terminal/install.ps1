@@ -10,8 +10,9 @@
 #   - A "cmd" profile that loads nav's cmd-init.cmd (`cmd /k`: prompt with
 #     the path, doskey aliases, the `t` navigator - see nav/README.md; no
 #     registry AutoRun), set as the default profile.
-#   - A "Git Bash" profile (bin\bash.exe -i -l of the Git for Windows that
-#     `git` resolves to), skipped with a WARN when there is none.
+#   - A "Git Bash" profile: bin\bash.exe -i -l of this repos portable git
+#     (<InstallDir>/git), else of the Git for Windows `git` resolves to;
+#     skipped with a WARN when there is none.
 #   - profiles.defaults.unfocusedAppearance: the panes WITHOUT focus get a
 #     grey default text color and a hollow cursor, so with two panes side
 #     by side it is obvious which one has focus (WT has no pane-border
@@ -114,31 +115,34 @@ if ($IsWindows) {
         icon              = '%SystemRoot%\System32\cmd.exe'
         startingDirectory = "%USERPROFILE%"
       })
-      # Git Bash from whichever Git for Windows `git` resolves to (this repo's
-      # portable one under <InstallDir>/git, or a machine-wide install): its
-      # root is the first parent of git.exe (cmd\, mingw64\bin\ or bin\) that
-      # holds bin\bash.exe, the launcher that sets MSYSTEM/PATH before
+      # Git Bash from this repo's portable Git for Windows (git/install.ps1
+      # extracts PortableGit into <InstallDir>/git, never through mise: no
+      # mise backend extracts its .7z.exe, and MinGit has no bash). Only when
+      # that is missing, from whichever Git for Windows `git` resolves to
+      # (e.g. a machine-wide install): the first parent of git.exe (cmd\,
+      # mingw64\bin\ or bin\) that holds bin\bash.exe, the launcher that sets MSYSTEM/PATH before
       # starting usr\bin\bash.exe. `-i -l` = interactive login shell, so
       # ~/.bash_profile and ~/.bashrc load, as in git-bash.exe.
       $gitBashExe = $null
       $gitCmd = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
       $gitCandidates = [System.Collections.Generic.List[string]]::new()
+      $gitCandidates.Add((Join-Path $paths.InstallDir "git"))
       if ($gitCmd) {
         $dir = Split-Path -Parent $gitCmd.Source
         for ($i = 0; $i -lt 3 -and $dir; $i++) { $gitCandidates.Add($dir); $dir = Split-Path -Parent $dir }
       }
-      $gitCandidates.Add((Join-Path $paths.InstallDir "git"))
       foreach ($root in $gitCandidates) {
         $candidate = Join-Path $root "bin" "bash.exe"
         if (Test-Path -LiteralPath $candidate) { $gitBashRoot = $root; $gitBashExe = $candidate; break }
       }
       if ($gitBashExe) {
-        $gitBashIcon = Join-Path $gitBashRoot "mingw64" "share" "git" "git-for-windows.ico"
+        # Git for Windows 2.56 moved its files from mingw64\ to ucrt64\.
+        $gitBashIcon = @("ucrt64", "mingw64") | ForEach-Object { Join-Path $gitBashRoot $_ "share" "git" "git-for-windows.ico" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
         $profileList.Add(@{
           guid              = $gitBashProfileGuid
           name              = "Git Bash"
           commandline       = "`"$gitBashExe`" -i -l"
-          icon              = (Test-Path -LiteralPath $gitBashIcon) ? $gitBashIcon : $gitBashExe
+          icon              = $gitBashIcon ?? $gitBashExe
           startingDirectory = "%USERPROFILE%"
         })
         Write-Log -Tag "windows-terminal" -Message "Git Bash profile: $gitBashExe"

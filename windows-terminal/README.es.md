@@ -53,7 +53,10 @@ distinto modificador.
   alias de doskey, navegador `t`: ver [`../nav/README.es.md`](../nav/README.es.md)).
   "PowerShell 7" sigue en el menú de `Ctrl+Shift+O`.
 - Perfil **Git Bash**, también en ese menú: `"<git>\bin\bash.exe" -i -l` del
-  Git for Windows al que resuelve `git` (se omite con un WARN si no hay ninguno).
+  Git portable que `git/install.ps1` extrae en `<INSTALL_DIR>\git` (git no se
+  instala con mise: ningún backend de mise descomprime PortableGit, y MinGit no
+  trae bash); si falta, del Git for Windows al que resuelve `git` (se omite con
+  un WARN si no hay ninguno).
   No le informa su carpeta a WT, así que un panel dividido desde Git Bash
   arranca en `%USERPROFILE%`.
 - Los paneles **sin** foco muestran el texto normal en gris y un cursor hueco
