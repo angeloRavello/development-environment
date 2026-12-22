@@ -45,8 +45,8 @@ files (RSCode opens them too) work as in [`vscode/README.md`](../vscode/README.m
 
 ## Settings and data
 
-Font size of the editor and the Markdown preview, and how to set both from one
-value: [FONT-SIZE.md](FONT-SIZE.md).
+Font sizes (editor, Markdown preview, terminal, others; the UI cannot scale),
+and how to set them from one value: [FONT-SIZE.md](FONT-SIZE.md).
 
 | Path                                  | What                                                                        |
 | ------------------------------------- | --------------------------------------------------------------------------- |

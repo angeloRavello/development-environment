@@ -47,8 +47,8 @@ también los abre) funcionan como en [`vscode/README.es.md`](../vscode/README.es
 
 ## Configuración y datos
 
-Tamaño de letra del editor y del preview de Markdown, y cómo poner los dos desde
-un solo valor: [FONT-SIZE.es.md](FONT-SIZE.es.md).
+Tamaños de letra (editor, preview de Markdown, terminal, otros; la UI no escala),
+y cómo ponerlos desde un solo valor: [FONT-SIZE.es.md](FONT-SIZE.es.md).
 
 | Ruta                                  | Qué es                                                                      |
 | ------------------------------------- | --------------------------------------------------------------------------- |
