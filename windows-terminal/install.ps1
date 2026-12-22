@@ -111,6 +111,10 @@ if ($IsWindows) {
       $profileList.Add(@{
         guid              = $cmdProfileGuid
         name              = "cmd"
+        # cmd and bash `exit` return the LAST command's error code, and WT's
+        # default closeOnExit ("automatic") keeps the tab open on a non-zero
+        # code ("You can now close this terminal with Ctrl+D..."): close always.
+        closeOnExit       = "always"
         commandline       = '%SystemRoot%\System32\cmd.exe /k "%USERPROFILE%\.local\bin\cmd-init.cmd"'
         icon              = '%SystemRoot%\System32\cmd.exe'
         startingDirectory = "%USERPROFILE%"
@@ -141,6 +145,7 @@ if ($IsWindows) {
         $profileList.Add(@{
           guid              = $gitBashProfileGuid
           name              = "Git Bash"
+          closeOnExit       = "always"
           commandline       = "`"$gitBashExe`" -i -l"
           icon              = $gitBashIcon ?? $gitBashExe
           startingDirectory = "%USERPROFILE%"

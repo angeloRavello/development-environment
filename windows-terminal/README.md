@@ -59,6 +59,9 @@ different modifier.
   a WARN if there is none).
   It does not report its folder to WT, so a split from Git Bash starts in
   `%USERPROFILE%`.
+- cmd and Git Bash close their tab on `exit` whatever the exit code (`closeOnExit`
+  `always`): both return the last commands error code, and WTs default kept the
+  tab open with `You can now close this terminal with Ctrl+D, or press Enter to restart`.
 - Panes **without** focus get grey plain text and a hollow cursor
   (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
   `cursorShape` `emptyBox`), so with two panes side by side the focused one

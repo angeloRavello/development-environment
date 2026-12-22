@@ -59,6 +59,9 @@ distinto modificador.
   un WARN si no hay ninguno).
   No le informa su carpeta a WT, así que un panel dividido desde Git Bash
   arranca en `%USERPROFILE%`.
+- cmd y Git Bash cierran su pestaña con `exit` sea cual sea el código de salida
+  (`closeOnExit` `always`): los dos devuelven el código de error del último comando, y
+  el default de WT dejaba la pestaña abierta con `You can now close this terminal with Ctrl+D, or press Enter to restart`.
 - Los paneles **sin** foco muestran el texto normal en gris y un cursor hueco
   (`profiles.defaults.unfocusedAppearance`: `foreground` `#8A8A8A`,
   `cursorShape` `emptyBox`), así que con dos paneles lado a lado se nota cuál
