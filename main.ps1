@@ -118,6 +118,7 @@ $Catalog = @(
   New-CatalogEntry -Name "kubectl"          -Needs @("mise") -Optional -Description "kubectl + Azure kubelogin (AKS)"
   New-CatalogEntry -Name "rscode"           -Needs @("mise") -Optional -Description "RSCode editor (VS Code ported to Rust/GPUI) + Java/Maven extensions; see rscode/README.md"
   New-CatalogEntry -Name "vscode"           -Optional -Command "code" -Description "VS Code (only if missing) + Java/Maven (LightWeight jdtls) + Lite and NoAI-NoGit profiles, Workspace Trust off"
+  New-CatalogEntry -Name "toolbox"          -Optional -Platform "windows" -Command "jetbrains-toolbox" -Description "JetBrains Toolbox App (only if missing, Windows), anonymous statistics off; see toolbox/README.md"
   New-CatalogEntry -Name "windows-optimize" -Optional -Platform "windows" -Folder "windows" -Script "optimize.ps1" -Description "Per-user Windows tweaks (privacy, Start, Explorer, Alt+Tab); see windows/README.md"
   New-CatalogEntry -Name "edge-tabs"        -Optional -Platform "windows" -Folder "windows" -Script "optimize.ps1" -Arguments @{ Tweak = @("EdgeTabsAltTab") } -Description "Only the Edge tweak: Alt+Tab shows windows, not every Edge tab"
 )
